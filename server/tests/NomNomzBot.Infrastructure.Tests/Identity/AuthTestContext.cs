@@ -35,6 +35,7 @@ using NomNomzBot.Infrastructure.Platform.Auth;
 using NomNomzBot.Infrastructure.Platform.Configuration;
 using NomNomzBot.Infrastructure.Platform.Persistence.Converters;
 using NomNomzBot.Infrastructure.Platform.Persistence.Extensions;
+using NomNomzBot.Infrastructure.Platform.Persistence.Interceptors;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Gdpr;
 
@@ -157,6 +158,7 @@ internal static class AuthTestBuilder
         AuthDbContext db = new(
             new DbContextOptionsBuilder<AuthDbContext>()
                 .UseSqlite(SharedCacheConnectionString(databaseName))
+                .AddInterceptors(new PlatformConnectionInterceptor(TimeProvider.System))
                 .Options
         );
         // Microsoft.Data.Sqlite turns FK enforcement ON for every connection it opens. This harness is

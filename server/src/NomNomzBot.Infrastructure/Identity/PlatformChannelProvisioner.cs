@@ -73,8 +73,16 @@ public sealed class PlatformChannelProvisioner(
             // The bot is out of all the streamer's platforms or of none.
             Enabled = profile?.Enabled ?? true,
         };
-        await db.FollowOwnerAsync(channel, clock.GetUtcNow().UtcDateTime, cancellationToken);
+        DateTime now = clock.GetUtcNow().UtcDateTime;
+        await db.FollowOwnerAsync(channel, now, cancellationToken);
         db.Channels.Add(channel);
+        await ChannelConnectionWriter.SetDisplayNameAsync(
+            db,
+            channel,
+            displayName,
+            now,
+            cancellationToken
+        );
 
         try
         {

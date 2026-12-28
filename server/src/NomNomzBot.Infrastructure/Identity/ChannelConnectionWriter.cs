@@ -12,6 +12,7 @@
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Platform;
@@ -80,6 +81,16 @@ internal static class ChannelConnectionWriter
         // The connections first: a channel that changes in between then gives its newer value.
         await LoadConnectionsAsync(db, ownerUserIds, ct);
         List<Channel> channels = await ChannelsAfterSaveAsync(db, ownerUserIds, now, ct);
+        List<PlatformConnection> known = [.. db.Set<PlatformConnection>().Local];
+
+        PlatformConnection Claim(Channel channel)
+        {
+            if (ClaimKnown(known, channel, channels, now) is { } found)
+                return found;
+            PlatformConnection added = new() { DisplayName = channel.Name };
+            db.Set<PlatformConnection>().Add(added);
+            return added;
+        }
 
         foreach (IGrouping<Guid, Channel> owned in channels.GroupBy(row => row.OwnerUserId))
         {
@@ -91,15 +102,31 @@ internal static class ChannelConnectionWriter
             foreach (Channel channel in live)
             {
                 bool isLinked = platforms.Add(channel.Provider) && channel != live[0];
-                Copy(
-                    channel,
-                    isLinked ? live[0].Id : channel.Id,
-                    Claim(db, channel, channels, now)
-                );
+                Copy(channel, isLinked ? live[0].Id : channel.Id, Claim(channel));
             }
             foreach (Channel channel in owned.Where(channel => channel.DeletedAt is not null))
-                Copy(channel, channel.Id, Claim(db, channel, channels, now));
+                Copy(channel, channel.Id, Claim(channel));
         }
+    }
+
+    /// <summary>
+    /// Sets the full name the platform shows for this channel; <see cref="Channel.Name"/> can be shorter.
+    /// The channel gets its connection here when it has none. Nothing is saved here.
+    /// </summary>
+    public static async Task SetDisplayNameAsync(
+        IApplicationDbContext db,
+        Channel channel,
+        string displayName,
+        DateTime now,
+        CancellationToken ct
+    )
+    {
+        await SyncAsync((DbContext)db, [channel.OwnerUserId], now, ct);
+        db
+            .PlatformConnections.Local.Where(connection => IsFor(connection, channel))
+            .OrderBy(connection => connection.DeletedAt is not null)
+            .First()
+            .DisplayName = displayName;
     }
 
     private static Task LoadConnectionsAsync(
@@ -125,9 +152,9 @@ internal static class ChannelConnectionWriter
             )
             .LoadAsync(ct);
 
-    /// <summary>The channel's one connection: found, or added. Any further one it has is retired.</summary>
-    private static PlatformConnection Claim(
-        DbContext db,
+    /// <summary>The channel's one connection, or null. Any further one it has is retired.</summary>
+    private static PlatformConnection? ClaimKnown(
+        List<PlatformConnection> known,
         Channel channel,
         List<Channel> channels,
         DateTime now
@@ -135,10 +162,7 @@ internal static class ChannelConnectionWriter
     {
         List<PlatformConnection> own =
         [
-            .. db
-                .ChangeTracker.Entries<PlatformConnection>()
-                .Where(entry => entry.State != EntityState.Deleted)
-                .Select(entry => entry.Entity)
+            .. known
                 .Where(connection =>
                     IsFor(connection, channel)
                     || (
@@ -151,12 +175,7 @@ internal static class ChannelConnectionWriter
         ];
         foreach (PlatformConnection extra in own.Skip(1))
             extra.DeletedAt ??= now;
-        if (own.Count > 0)
-            return own[0];
-
-        PlatformConnection added = new() { DisplayName = channel.Name };
-        db.Set<PlatformConnection>().Add(added);
-        return added;
+        return own.FirstOrDefault();
     }
 
     private static void Copy(Channel channel, Guid channelId, PlatformConnection connection)

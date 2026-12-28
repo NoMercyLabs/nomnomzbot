@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Identity.Entities;
 
@@ -35,53 +34,12 @@ internal static class ChannelOnboardingWriter
         channel.IsOnboarded = true;
         channel.BotJoinedAt ??= now;
 
-        await EnsurePlatformConnectionAsync(db, channel, displayName, cancellationToken);
-    }
-
-    /// <summary>
-    /// Creates the channel's platform connection for its own (Provider, ExternalChannelId) when missing, or
-    /// refreshes its display name. The lookup looks past soft delete because the unique index does too.
-    /// </summary>
-    public static async Task EnsurePlatformConnectionAsync(
-        IApplicationDbContext db,
-        Channel channel,
-        string displayName,
-        CancellationToken cancellationToken
-    )
-    {
-        if (string.IsNullOrEmpty(channel.ExternalChannelId))
-            return;
-
-        PlatformConnection? connection = await db
-            .PlatformConnections.IgnoreQueryFilters()
-            .FirstOrDefaultAsync(
-                p =>
-                    p.Provider == channel.Provider
-                    && p.ExternalChannelId == channel.ExternalChannelId,
-                cancellationToken
-            );
-
-        if (connection is not null)
-        {
-            if (connection.ChannelId == channel.Id && connection.DisplayName != displayName)
-                connection.DisplayName = displayName;
-            return;
-        }
-
-        bool hasPrimary = await db.PlatformConnections.AnyAsync(
-            p => p.ChannelId == channel.Id && p.IsPrimary,
+        await ChannelConnectionWriter.SetDisplayNameAsync(
+            db,
+            channel,
+            displayName,
+            now,
             cancellationToken
-        );
-
-        db.PlatformConnections.Add(
-            new()
-            {
-                ChannelId = channel.Id,
-                Provider = channel.Provider,
-                ExternalChannelId = channel.ExternalChannelId,
-                DisplayName = displayName,
-                IsPrimary = !hasPrimary,
-            }
         );
     }
 }

@@ -13,7 +13,6 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Entities;
-using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Infrastructure.Platform.Eventing;
 
@@ -45,15 +44,6 @@ internal static class ExpiredChannels
 
         expired.TwitchChannelId = null;
         expired.ExternalChannelId = $"expired:{expired.Id}";
-        List<PlatformConnection> connections = await db
-            .PlatformConnections.IgnoreQueryFilters()
-            .Where(connection =>
-                connection.ChannelId == expired.Id
-                && connection.Provider == AuthEnums.Platform.Twitch
-            )
-            .ToListAsync(ct);
-        foreach (PlatformConnection connection in connections)
-            connection.ExternalChannelId = expired.ExternalChannelId;
 
         // They name the channel only by its Twitch id, so from here on they would look like the fresh channel's.
         List<EventSubInboxMessage> waitingEvents = await db.EventSubInbox()

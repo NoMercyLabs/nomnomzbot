@@ -974,6 +974,13 @@ public class ChannelService : IChannelService
         DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
         await _db.FollowOwnerAsync(channel, now, cancellationToken);
         _db.Channels.Add(channel);
+        await ChannelConnectionWriter.SetDisplayNameAsync(
+            _db,
+            channel,
+            displayName,
+            now,
+            cancellationToken
+        );
         await _db.SaveChangesAsync(cancellationToken);
         return Result.Success(channel.Id);
     }

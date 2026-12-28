@@ -27,13 +27,16 @@ namespace NomNomzBot.Infrastructure.Content.Identity;
 /// <c>twitch</c> <see cref="Domain.Integrations.Entities.IntegrationConnection"/> whose account is the
 /// broadcaster. Only the owner's sign-in writes that row, so a tenant only a moderator ever opened stays
 /// un-onboarded (opt-in).</item>
-/// <item>An onboarded channel created before the base <see cref="PlatformConnection"/> existed gets one.</item>
+/// <item>Every <see cref="PlatformConnection"/> gets in step with its channel: the previous version, which runs
+/// beside this one during a release, writes only the channel or an incomplete connection.</item>
 /// </list>
-/// Idempotent: a promoted channel is onboarded and a backfilled connection exists, so a re-run selects nothing.
+/// Idempotent: a promoted channel is onboarded and a connection in step does not change, so a re-run saves nothing.
 /// The seed handlers of a promoted channel run from <c>OnboardedChannelSeedBackfillService</c> at startup.
 /// </summary>
 public sealed class ChannelOnboardingBackfillSeeder : ISeeder
 {
+    private const int OwnersPerRead = 500;
+
     private readonly IApplicationDbContext _db;
     private readonly TimeProvider _clock;
     private readonly ILogger<ChannelOnboardingBackfillSeeder> _logger;
@@ -54,7 +57,7 @@ public sealed class ChannelOnboardingBackfillSeeder : ISeeder
     public async Task SeedAsync(CancellationToken ct = default)
     {
         List<Channel> promoted = await PromoteOwnerSignedInTenantsAsync(ct);
-        int backfilled = await BackfillMissingPlatformConnectionsAsync(ct);
+        int backfilled = await RepairPlatformConnectionsAsync(ct);
 
         foreach (Channel channel in promoted)
             _logger.LogWarning(
@@ -65,7 +68,7 @@ public sealed class ChannelOnboardingBackfillSeeder : ISeeder
 
         if (backfilled > 0)
             _logger.LogInformation(
-                "Backfilled the base platform connection for {Count} onboarded channel(s)",
+                "Added the missing platform connection of {Count} channel(s)",
                 backfilled
             );
     }
@@ -112,26 +115,34 @@ public sealed class ChannelOnboardingBackfillSeeder : ISeeder
         return promoted;
     }
 
-    private async Task<int> BackfillMissingPlatformConnectionsAsync(CancellationToken ct)
+    private async Task<int> RepairPlatformConnectionsAsync(CancellationToken ct)
     {
         List<Channel> missing = await _db
             .Channels.IgnoreQueryFilters()
-            .Where(c => c.DeletedAt == null && c.IsOnboarded && c.ExternalChannelId != "")
             .Where(c =>
                 !_db.PlatformConnections.Any(p =>
                     p.Provider == c.Provider && p.ExternalChannelId == c.ExternalChannelId
                 )
             )
             .ToListAsync(ct);
-        if (missing.Count == 0)
-            return 0;
+        DateTime now = _clock.GetUtcNow().UtcDateTime;
+        List<Guid> owners = await _db
+            .Channels.IgnoreQueryFilters()
+            .Select(c => c.OwnerUserId)
+            .Distinct()
+            .ToListAsync(ct);
+        foreach (Guid[] some in owners.Chunk(OwnersPerRead))
+            await ChannelConnectionWriter.SyncAsync((DbContext)_db, some, now, ct);
 
-        Dictionary<Guid, string> ownerNames = await OwnerDisplayNamesAsync(missing, ct);
-        foreach (Channel channel in missing)
-            await ChannelOnboardingWriter.EnsurePlatformConnectionAsync(
+        // The owner's name is their Twitch name; on another platform the channel's own name is closer.
+        List<Channel> onTwitch = [.. missing.Where(c => c.Provider == AuthEnums.Platform.Twitch)];
+        Dictionary<Guid, string> ownerNames = await OwnerDisplayNamesAsync(onTwitch, ct);
+        foreach (Channel channel in onTwitch)
+            await ChannelConnectionWriter.SetDisplayNameAsync(
                 _db,
                 channel,
                 ownerNames.GetValueOrDefault(channel.OwnerUserId, channel.Name),
+                now,
                 ct
             );
 
