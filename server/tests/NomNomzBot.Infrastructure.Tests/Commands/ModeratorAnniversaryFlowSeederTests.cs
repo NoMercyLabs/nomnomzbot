@@ -215,7 +215,7 @@ public sealed partial class ModeratorAnniversaryFlowSeederTests
             Substitute.For<IChannelRegistry>(),
             [
                 new SetVariableAction(),
-                new PickFromListAction(lists, resolver),
+                new PickFromListAction(lists, resolver, Substitute.For<IChannelRegistry>()),
                 new FakeStep(
                     "song_request_favorite",
                     (ctx, _) =>

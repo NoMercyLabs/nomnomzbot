@@ -88,8 +88,12 @@ public sealed class PipelineTestRunService(
         // GraphJsonCache into PipelineRequest.PipelineJson). Pipelines are stored graph-only — there are no
         // PipelineStep rows — so a test-run that passed only the id ran zero steps. Wrap the projection so a
         // missing row (null wrapper → NOT_FOUND) is distinct from a found pipeline with an empty graph.
+        Guid configChannelId = await ConfigOwner.ResolveAsync(db, broadcasterId, cancellationToken);
         var found = await db
-            .Pipelines.Where(p => p.Id == pipelineId && p.BroadcasterId == broadcasterId)
+            .Pipelines.IgnoreQueryFilters()
+            .Where(p =>
+                p.Id == pipelineId && p.BroadcasterId == configChannelId && p.DeletedAt == null
+            )
             .Select(p => new { p.GraphJsonCache, p.ParameterNamesJson })
             .FirstOrDefaultAsync(cancellationToken);
         if (found is null)

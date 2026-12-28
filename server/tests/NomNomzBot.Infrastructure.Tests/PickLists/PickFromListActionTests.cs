@@ -90,7 +90,7 @@ public sealed class PickFromListActionTests : IDisposable
             TimeProvider.System
         );
 
-        _action = new(lists, _resolver);
+        _action = new(lists, _resolver, Substitute.For<IChannelRegistry>());
     }
 
     private void AddList(string name, List<string> items) =>
@@ -209,7 +209,7 @@ public sealed class PickFromListActionTests : IDisposable
     {
         IPickListService lists = Substitute.For<IPickListService>();
         ITemplateResolver resolver = Substitute.For<ITemplateResolver>();
-        PickFromListAction action = new(lists, resolver);
+        PickFromListAction action = new(lists, resolver, Substitute.For<IChannelRegistry>());
 
         ActionResult result = await action.ExecuteAsync(Context(), Action());
 
@@ -227,7 +227,7 @@ public sealed class PickFromListActionTests : IDisposable
             .PickRandomAsync(Channel, "empty", Arg.Any<CancellationToken>())
             .Returns(Result.Failure<string>("That pick list has no entries.", "PICKLIST_EMPTY"));
         ITemplateResolver resolver = Substitute.For<ITemplateResolver>();
-        PickFromListAction action = new(lists, resolver);
+        PickFromListAction action = new(lists, resolver, Substitute.For<IChannelRegistry>());
         PipelineExecutionContext ctx = Context();
 
         ActionResult result = await action.ExecuteAsync(ctx, Action(("list", "empty")));
