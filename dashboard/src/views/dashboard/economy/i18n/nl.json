@@ -82,9 +82,7 @@
           "description": "Nu {balance}. Een positief bedrag telt erbij op, een negatief bedrag haalt eraf.",
           "amount": "Bedrag",
           "amountHelp": "Een geheel getal. Gebruik een minteken om valuta weg te nemen.",
-          "reason": "Reden",
-          "save": "Saldo aanpassen",
-          "invalid": "Vul een geheel bedrag in dat niet nul is, en een reden."
+          "reason": "Reden",          "invalid": "Vul een geheel bedrag in dat niet nul is, en een reden."
         }
       },
       "jars": {

@@ -289,7 +289,8 @@ describe('choosing a ping role on the Discord page', () => {
 
     option?.dispatchEvent(press('pointerup'));
     await settle();
-    document.body.querySelector<HTMLButtonElement>('[data-editor-save]')!.click();
+    // The page holds a second form with its own Save, so this asks the rule editor for its one.
+    document.body.querySelector<HTMLButtonElement>('[data-rule-editor] [data-editor-save]')!.click();
     await settle();
 
     expect(calls.find((call) => call.method === 'PUT')?.body).toMatchObject({
@@ -480,10 +481,12 @@ describe('the rule editor', () => {
     await type('embed-footer-icon', '{channel.avatar}');
     await type('embed-button-label', 'Watch Stream');
     await type('embed-button-url', '{channel.url}');
+
     // The first checkbox is the rule's on/off; the second is the embed's time.
     document.body
       .querySelectorAll<HTMLButtonElement>('[data-rule-editor] [role="checkbox"]')[1]
       ?.click();
+
     await settle();
     document.body.querySelector<HTMLButtonElement>('[data-editor-save]')!.click();
     await settle();
@@ -508,6 +511,9 @@ describe('the rule editor', () => {
   it('saves no embed at all when every part is empty, even with the time switch left off', async () => {
     await editor({ ...goLive, embedConfig: null });
 
+    // Save rests until something changed, so the rule is switched off; the embed stays empty.
+    document.body.querySelector<HTMLButtonElement>('[data-rule-editor] [role="checkbox"]')!.click();
+    await settle();
     document.body.querySelector<HTMLButtonElement>('[data-editor-save]')!.click();
     await settle();
 

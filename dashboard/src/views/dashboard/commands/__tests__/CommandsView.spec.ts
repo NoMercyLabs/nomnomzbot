@@ -1217,6 +1217,12 @@ describe('CommandsView editor', () => {
   it('keeps one strong button: Save leads, and Delete is quiet, never the filled danger look', async () => {
     await open('/app/commands?command=hello');
 
+    // With nothing changed no button is the strong one: Save rests as an outline.
+    expect(buttonByText('Save changes').dataset.variant).toBe('outline');
+    expect(buttonByText('Delete').dataset.variant).toBe('ghost');
+
+    await type(reply(), 'Hi there');
+
     expect(buttonByText('Save changes').dataset.variant).toBe('default');
     expect(buttonByText('Delete').dataset.variant).toBe('ghost');
   });
@@ -1922,7 +1928,8 @@ describe('CommandsView switches in the All list', () => {
 
       const trailing = permit.parentElement!.querySelector('[data-slot="summary-row-trailing"]')!;
 
-      expect(trailing.children.length).toBe(1);
+      // The switch brings a status line that only a screen reader gets; it takes no room.
+      expect(trailing.querySelectorAll(':scope > :not(.sr-only)')).toHaveLength(1);
       expect(trailing.querySelector('button[role="switch"]')).not.toBeNull();
       expect(trailing.querySelector('[data-slot="status-badge"]')).toBeNull();
     });

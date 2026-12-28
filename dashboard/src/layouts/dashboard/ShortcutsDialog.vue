@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogBody,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -65,7 +66,9 @@ onScopeDispose(() => {
         </dl>
       </DialogBody>
       <DialogFooter>
-        <Button variant="outline" @click="shortcutListOpen = false">{{ $t('common.close') }}</Button>
+        <DialogClose as-child>
+          <Button variant="outline">{{ $t('common.close') }}</Button>
+        </DialogClose>
       </DialogFooter>
     </DialogContent>
   </Dialog>

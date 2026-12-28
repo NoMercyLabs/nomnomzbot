@@ -1035,7 +1035,7 @@ describe('Economy balances tab', () => {
     await click(rowOf('account', 'Alice'));
     await type(field(en.dashboard.economy.balances.dialog.amount), '-20');
     await type(field(en.dashboard.economy.balances.dialog.reason), 'Chat bug refund');
-    await click(buttonByText(en.dashboard.economy.balances.dialog.save));
+    await click(document.body.querySelector<HTMLButtonElement>('[data-account-editor] [data-editor-save]')!);
 
     expect(writes('POST')[0]!.path).toContain('/economy/accounts/{viewerUserId}/adjust');
     expect(writes('POST')[0]!.path_?.viewerUserId).toBe('u1');
@@ -1047,7 +1047,7 @@ describe('Economy balances tab', () => {
     await open('balances');
     await click(rowOf('account', 'Alice'));
     await type(field(en.dashboard.economy.balances.dialog.amount), '0');
-    await click(buttonByText(en.dashboard.economy.balances.dialog.save));
+    await click(document.body.querySelector<HTMLButtonElement>('[data-account-editor] [data-editor-save]')!);
 
     expect(writes('POST')).toHaveLength(0);
     expect(document.body.textContent).toContain(en.dashboard.economy.balances.dialog.invalid);

@@ -23,6 +23,7 @@ import {
 } from '../api/vocabulary';
 import { merge, oneOf } from '../lib/array';
 import * as utils from '../lib/utils';
+import { hintKeys, isShortRule } from './fieldHint';
 
 const src = join(__dirname, '..');
 const dumpingGround = /^(utils?|helpers?|misc|common)(\.\w+)?$/i;
@@ -56,6 +57,17 @@ function writesPlainFailure(path: string): boolean {
   // `text-destructive-foreground` is the text on a red fill, not a failure line, so it does not match.
   // Quoted attribute values are skipped whole, so a `>` inside v-if="list.length > 0" does not end the tag early.
   return /<(?:p|span|div)\b(?:[^>"']|"[^"]*"|'[^']*')*?\bclass="[^"]*\btext-sm text-destructive(?![\w-])/.test(text);
+}
+
+// The words of one language from its words files; a key without words shows as itself.
+function sayFrom(files: string[]): (key?: string) => string {
+  const trees = files.map((path): unknown => JSON.parse(readFileSync(path, 'utf8')));
+
+  return (key = '') =>
+    trees
+      .map((tree) => key.split('.').reduce<unknown>((node, part) =>
+        (node as Record<string, unknown> | undefined)?.[part], tree))
+      .find((text): text is string => typeof text === 'string') ?? key;
 }
 
 // Section 2a of frontend-vue-foundation.md: code lives by topic, never in a grab bag.
@@ -232,19 +244,37 @@ describe('folder layout', () => {
     expect(plain).toEqual([]);
   });
 
-  // Owner 2026-10-17: gray hint lines under every field clutter a form. A field hint is a FieldInfo icon
-  // after the label (hover, focus or tap), so no view builds a FieldDescription line.
-  it('gives a field hint through FieldInfo, never a FieldDescription line', () => {
-    const lined: string[] = allPaths(src)
-      .filter(
-        (path) =>
-          path.endsWith('.vue') &&
-          !relative(src, path).replace(/\\/g, '/').startsWith('components/ui/'),
-      )
-      .filter((path) => /<FieldDescription\b/.test(readFileSync(path, 'utf8')))
-      .map((path) => relative(src, path).replace(/\\/g, '/'));
+  it('spots a long text and a repeat of the label under a field', () => {
+    const label = 'Maximum balance';
 
-    expect(lined).toEqual([]);
+    expect(isShortRule({ label, text: 'Leave empty for no limit.' })).toBe(true);
+    expect(isShortRule({ label, text: 'Maximum balance.' })).toBe(false);
+    expect(isShortRule({ label, text: 'Leave empty for no limit. Zero stops all earning.' })).toBe(false);
+    expect(isShortRule({ label, text: `A balance never grows past this number ${'and more '.repeat(6)}` })).toBe(false);
+  });
+
+  // Owner 2026-10-17: gray hint lines under every field clutter a form, so a field hint is a FieldInfo icon
+  // after the label (hover, focus or tap). Since WP-UI-56 (2026-12-28) a short rule may stand as text under
+  // its field: a FieldDescription of one short sentence that says more than the label. A long text or a
+  // repeat of the label stays refused, in every language.
+  it('puts only a short rule in a FieldDescription line, never a long text or the label again', () => {
+    const wordFiles = allPaths(src).filter((path) => /[\\/](i18n|locales)[\\/]\w+\.json$/.test(path));
+    const screens = allPaths(src)
+      .map((path) => relative(src, path).replace(/\\/g, '/'))
+      .filter((path) => path.endsWith('.vue') && !path.startsWith('components/ui/'));
+    const viewOf = (path: string) => readFileSync(join(src, path), 'utf8');
+    const keysOf = (path: string) => hintKeys(viewOf(path));
+    const lined = screens.flatMap((path) => keysOf(path).map((keys) => ({ path, keys })));
+    const refused: string[] = ['en', 'nl'].flatMap((language) => {
+      const say = sayFrom(wordFiles.filter((path) => basename(path) === `${language}.json`));
+
+      return lined
+        .filter(({ keys }) => !isShortRule({ label: say(keys.label), text: say(keys.text) }))
+        .map(({ path, keys }) => `${language} ${path} ${keys.text}`);
+    });
+
+    expect(lined.length).toBeGreaterThan(0);
+    expect(refused).toEqual([]);
   });
 
   // A phone swipes a sideways row like the Twitch app; a scrollbar under the profile tabs looked broken
@@ -643,7 +673,7 @@ describe('server codes on screen', () => {
     const printed =
       /\{\{\s*[\w?.]+\.(status|outcome|provider|eventType|metricKey|triggerKind|principalType|adapter|category|kind)\s*(\?\?[^}]*)?\}\}/g;
 
-    const raw: string[] = shipped()
+    const raw = shipped()
       .filter(({ name }) => name.endsWith('.vue'))
       .flatMap(({ name, text }) => [...text.matchAll(printed)].map((match) => `${name}: ${match[0]}`));
 
@@ -708,14 +738,7 @@ describe('list pages', () => {
   // "Script" on the next, and two searches read "Search the quotes".
   it('say "No ... open" in the empty pane and "Search ..." in the search on every list page', () => {
     // Page texts load lazily with their page, so the English is read from every en.json in the tree.
-    const english = allPaths(src)
-      .filter((path) => basename(path) === 'en.json')
-      .map((path): unknown => JSON.parse(readFileSync(path, 'utf8')));
-    const say = (key: string): string =>
-      english
-        .map((tree) => key.split('.').reduce<unknown>((node, part) =>
-          (node as Record<string, unknown> | undefined)?.[part], tree))
-        .find((text): text is string => typeof text === 'string') ?? key;
+    const say = sayFrom(allPaths(src).filter((path) => basename(path) === 'en.json'));
     const keysOf = (path: string, attribute: string): string[] =>
       [...pageWithParts(path).matchAll(new RegExp(`:${attribute}="\\$?t\\('([\\w.]+)'\\)"`, 'g'))].map((match) => match[1] ?? '');
 

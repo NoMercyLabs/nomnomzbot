@@ -17,7 +17,9 @@ import ChevronDown from '~icons/nnz/chevron-down';
 import Cross from '~icons/nnz/cross';
 
 import type { RaidWave } from '@/api/raidWaves';
+import ActionRow from '@/components/layout/ActionRow.vue';
 import DateTime from '@/components/layout/DateTime.vue';
+import RowGroup from '@/components/layout/RowGroup.vue';
 import ShowMoreFooter from '@/components/layout/ShowMoreFooter.vue';
 import UserName from '@/components/layout/UserName.vue';
 import { Button } from '@/components/ui/button';
@@ -105,32 +107,40 @@ const words = computed(() =>
       </Button>
     </div>
     <CollapsibleContent>
-      <ul class="divide-y divide-border border-t border-border px-3">
-        <li
-          v-for="account in accounts"
-          :key="account.platformUserId"
-          :data-raid-wave-account="account.platformUserId"
-          class="flex min-h-11 items-center gap-3 py-1"
-        >
-          <div class="min-w-0 flex-1">
-            <UserName :user-id="account.platformUserId" :platform="wave.provider" :name="account.login" />
-            <p class="truncate text-xs text-muted-foreground" :title="account.sample">{{ account.sample }}</p>
-          </div>
-          <Button
-            v-if="!wave.watchOnly"
-            data-raid-wave-release
-            variant="ghost"
-            size="sm"
-            class="flex-none"
-            :aria-label="$t('dashboard.chat.raidWave.releaseOne', { name: account.login })"
-            :loading="releasingId === account.platformUserId"
-            :disabled="releasingAll || releasingId !== null"
-            @click="$emit('release', account.platformUserId)"
+      <!-- The banner is the box already, so the group is only its rows and dividers. -->
+      <div data-panel-rows class="border-t border-border">
+        <RowGroup role="list">
+          <ActionRow
+            v-for="account in accounts"
+            :key="account.platformUserId"
+            role="listitem"
+            :data-raid-wave-account="account.platformUserId"
           >
-            {{ $t('dashboard.chat.raidWave.release') }}
-          </Button>
-        </li>
-      </ul>
+            <template #text>
+              <UserName
+                :user-id="account.platformUserId"
+                :platform="wave.provider"
+                :name="account.login"
+              />
+              <p class="truncate text-xs text-muted-foreground" :title="account.sample">
+                {{ account.sample }}
+              </p>
+            </template>
+            <Button
+              v-if="!wave.watchOnly"
+              data-raid-wave-release
+              variant="ghost"
+              size="sm"
+              :aria-label="$t('dashboard.chat.raidWave.releaseOne', { name: account.login })"
+              :loading="releasingId === account.platformUserId"
+              :disabled="releasingAll || releasingId !== null"
+              @click="$emit('release', account.platformUserId)"
+            >
+              {{ $t('dashboard.chat.raidWave.release') }}
+            </Button>
+          </ActionRow>
+        </RowGroup>
+      </div>
       <ShowMoreFooter v-if="remaining > 0" :remaining="remaining" @more="shown += moreAccounts" />
     </CollapsibleContent>
   </Collapsible>

@@ -21,12 +21,11 @@ import {
   useObsSceneSoundDelays,
   type ObsSceneSoundDelay,
 } from '@/api/obsSceneSoundDelays';
-import IconAction from '@/components/layout/IconAction.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import RowEditDelete from '@/components/layout/RowEditDelete.vue';
 import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useUndoOffer } from '@/composables/useUndoOffer';
-import Trash from '~icons/nnz/trash';
 
 import { toastObsError } from '../obsToast';
 
@@ -135,14 +134,13 @@ function forget(delay: ObsSceneSoundDelay): void {
         <span class="shrink-0 text-sm tabular-nums text-muted-foreground">
           {{ $t('dashboard.obs.audio.delay.value', { value: delay.syncOffsetMs }) }}
         </span>
-        <IconAction
+        <RowEditDelete
           class="[--button-icon:20px]! max-md:[--button-height:44px]!"
-          data-obs-delay-forget
-          :label="$t('dashboard.obs.audio.delay.scenes.forget', { scene: delay.sceneName })"
-          @click="forget(delay)"
-        >
-          <Trash class="size-5" aria-hidden="true" />
-        </IconAction>
+          :editable="false"
+          :edit-label="delay.sceneName"
+          :delete-label="$t('dashboard.obs.audio.delay.scenes.forget', { scene: delay.sceneName })"
+          @delete="forget(delay)"
+        />
       </li>
     </ul>
   </div>

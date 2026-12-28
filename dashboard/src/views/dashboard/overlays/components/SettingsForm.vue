@@ -22,6 +22,7 @@ import { useI18n } from 'vue-i18n';
 
 import type { WidgetSettingsField } from '@/api/widgets';
 import EditorFooter from '@/components/layout/EditorFooter.vue';
+import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import { useLocalizedText } from '@/composables/useLocalizedText';
@@ -290,9 +291,9 @@ if (!props.embedded) {
         @save="submit"
       >
         <template #extra>
-          <span v-if="failure" class="min-w-0 flex-1 text-sm text-destructive" role="alert">
+          <InlineNotice v-if="failure" tone="error" compact class="min-w-0 flex-1">
             {{ failure }}
-          </span>
+          </InlineNotice>
         </template>
       </EditorFooter>
     </template>

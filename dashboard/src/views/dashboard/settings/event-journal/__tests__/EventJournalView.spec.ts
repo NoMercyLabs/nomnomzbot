@@ -627,7 +627,8 @@ describe('Event journal list', () => {
       'Some future thing',
     ]);
 
-    expect(document.body.querySelector('[role="status"]')!.textContent).toContain('56,927');
+    // Every switch on the page has its own status line, so this asks for the page line by name.
+    expect(q('[data-journal-page][role="status"]').textContent).toContain('56,927');
   });
 
   it('names each date field and the source filter so neither reads as the other', async () => {
