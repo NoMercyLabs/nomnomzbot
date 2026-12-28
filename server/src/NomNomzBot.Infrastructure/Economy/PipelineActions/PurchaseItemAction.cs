@@ -11,6 +11,7 @@
 
 using System.Globalization;
 using NomNomzBot.Application.Abstractions.Localization;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
@@ -29,7 +30,8 @@ namespace NomNomzBot.Infrastructure.Economy.PipelineActions;
 public sealed class PurchaseItemAction(
     ICatalogService catalog,
     IRoleResolver roles,
-    IUserService users
+    IUserService users,
+    IApplicationDbContext db
 ) : ICommandAction
 {
     private const string ItemField = "item_id";
@@ -90,7 +92,7 @@ public sealed class PurchaseItemAction(
 
         string? input = action.GetString(InputField);
         Result<CatalogPurchaseDto> bought = await catalog.PurchaseOnceAsync(
-            ctx.BroadcasterId,
+            await WalletStep.ChannelAsync(db, ctx),
             new(
                 itemId,
                 buyer.Value,

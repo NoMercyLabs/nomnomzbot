@@ -342,17 +342,8 @@ public sealed class CatalogService(
 
         // Idempotency: a retried purchase (same key) is never charged again, refunded or not. The caller gets the
         // original, or a refusal when it asked for one payment only.
-        if (!string.IsNullOrEmpty(request.IdempotencyKey))
-        {
-            CatalogPurchase? prior = await SoldPurchases(broadcasterId)
-                .FirstOrDefaultAsync(p => p.IdempotencyKey == request.IdempotencyKey, ct);
-            if (prior is not null)
-                return paymentId switch
-                {
-                    null => Result.Success(ToDto(prior)),
-                    _ => Result.Failure<CatalogPurchaseDto>("Already bought.", "ALREADY_RECORDED"),
-                };
-        }
+        if (await FindSoldAsync(broadcasterId, request.IdempotencyKey, ct) is { } prior)
+            return AnswerRepeat(prior, paymentId);
 
         if (PermissionLevelNames.ToLevelValue(item.Permission) is not { } requiredLevel)
             return Result.Failure<CatalogPurchaseDto>(
@@ -365,80 +356,81 @@ public sealed class CatalogService(
                 "FORBIDDEN"
             );
 
-        if (item.CooldownSeconds > 0)
-        {
-            DateTime cutoff = clock.GetUtcNow().UtcDateTime.AddSeconds(-item.CooldownSeconds);
-            IQueryable<CatalogPurchase> recent = SoldPurchases(broadcasterId)
-                .Where(p => p.CatalogItemId == item.Id && p.CreatedAt > cutoff);
-            if (item.CooldownPerUser)
-                recent = recent.Where(p => p.BuyerUserId == request.BuyerUserId);
-            if (await recent.AnyAsync(ct))
-                return Result.Failure<CatalogPurchaseDto>("Item is on cooldown.", "ON_COOLDOWN");
-        }
+        Result limits = await CheckLimitsAsync(item, request.BuyerUserId, ct);
+        if (limits.IsFailure)
+            return Result.Failure<CatalogPurchaseDto>(limits.ErrorMessage, limits.ErrorCode);
 
-        if (item.StockLimit is not null && item.StockRemaining <= 0)
-            return Result.Failure<CatalogPurchaseDto>("Item is out of stock.", "OUT_OF_STOCK");
-
-        if (item.MaxPerViewerPerStream is { } maxPerStream)
-        {
-            DateTime? streamStart = await EconomyStreamWindow.CurrentStreamStartAsync(
-                db,
-                broadcasterId,
-                ct
-            );
-            if (streamStart is { } since)
+        Result<CatalogPurchase> sold = await accounts.InOneStepAsync(
+            token => ChargeAndRecordAsync(item, request, paymentId, token),
+            ct
+        );
+        if (sold.IsFailure)
+            // Of two presses at once the second one ends here, with the purchase of the first.
+            return await FindSoldAsync(broadcasterId, request.IdempotencyKey, ct) switch
             {
-                int already = await SoldPurchases(broadcasterId)
-                    .CountAsync(
-                        p =>
-                            p.CatalogItemId == item.Id
-                            && p.BuyerUserId == request.BuyerUserId
-                            && p.CreatedAt >= since,
-                        ct
-                    );
-                if (already >= maxPerStream)
-                    return Result.Failure<CatalogPurchaseDto>(
-                        "Per-stream purchase limit reached for this item.",
-                        "PER_STREAM_LIMIT"
-                    );
-            }
-        }
+                { } first => AnswerRepeat(first, paymentId),
+                null => Result.Failure<CatalogPurchaseDto>(sold.ErrorMessage, sold.ErrorCode),
+            };
 
-        // Atomically reserve one unit of stock BEFORE charging: the WHERE predicate is evaluated against
-        // the CURRENT row at write time (not the `item.StockRemaining` read above), so two concurrent
-        // purchases of the last unit cannot both pass — only one UPDATE can match `StockRemaining > 0`
-        // when there is exactly one unit left. Mirrors S004's ExecuteUpdateAsync-with-guard mechanism
-        // (CurrencyAccountService.AppendAsync) rather than the prior in-memory read-modify-write.
-        bool hasStockLimit = item.StockLimit is not null;
-        Guid catalogItemId = item.Id;
-        if (hasStockLimit)
+        CatalogPurchase purchase = sold.Value;
+        if (item.StockLimit is not null)
+            await SyncStockRemainingAsync(item.Id, ct);
+
+        await eventBus.PublishAsync(
+            new CatalogItemPurchasedEvent
+            {
+                BroadcasterId = broadcasterId,
+                PurchaseId = purchase.Id,
+                CatalogItemId = item.Id,
+                BuyerUserId = request.BuyerUserId,
+                BuyerAccountId = purchase.BuyerAccountId,
+                CostPaid = item.Cost,
+                SinkType = item.SinkType,
+                PipelineId = item.PipelineId,
+                Status = purchase.Status.ToString(),
+            },
+            ct
+        );
+
+        await RunDirectTargetAsync(broadcasterId, item, purchase, request, ct);
+        return Result.Success(ToDto(purchase));
+    }
+
+    private static Result<CatalogPurchaseDto> AnswerRepeat(
+        CatalogPurchase first,
+        Guid? paymentId
+    ) =>
+        paymentId switch
         {
-            int reservedRows = await db
-                .CatalogItems.Where(i => i.Id == catalogItemId && i.StockRemaining > 0)
-                .ExecuteUpdateAsync(
-                    setters =>
-                        setters.SetProperty(i => i.StockRemaining, i => i.StockRemaining - 1),
-                    ct
-                );
-            if (reservedRows == 0)
-                return Result.Failure<CatalogPurchaseDto>("Item is out of stock.", "OUT_OF_STOCK");
+            null => Result.Success(ToDto(first)),
+            _ => Result.Failure<CatalogPurchaseDto>("Already bought.", "ALREADY_RECORDED"),
+        };
 
-            // ExecuteUpdateAsync bypasses the change tracker, so the tracked `item` instance loaded above
-            // would otherwise keep serving its stale pre-reservation StockRemaining to any other code in
-            // this unit of work that looks it up again (EF's identity map always prefers the tracked
-            // instance). Sync the CLR value in place and re-baseline its ORIGINAL value so a later
-            // SaveChangesAsync in this same request does not re-persist a stale value over the reservation
-            // — mirrors CurrencyAccountService.SyncWithoutPersisting (S004).
-            item.StockRemaining -= 1;
-            if (db is DbContext dbContext)
-                SyncWithoutPersisting(
-                    dbContext.Entry(item).Property(i => i.StockRemaining),
-                    item.StockRemaining
-                );
-        }
+    private async Task<CatalogPurchase?> FindSoldAsync(
+        Guid broadcasterId,
+        string? idempotencyKey,
+        CancellationToken ct
+    ) =>
+        string.IsNullOrEmpty(idempotencyKey) switch
+        {
+            true => null,
+            false => await SoldPurchases(broadcasterId)
+                .FirstOrDefaultAsync(purchase => purchase.IdempotencyKey == idempotencyKey, ct),
+        };
 
+    /// <summary>
+    /// The debit, the stock and the purchase row, inside one points step. The debit comes first: it locks the
+    /// ledger of the channel, so the checks after it see every purchase made before this one.
+    /// </summary>
+    private async Task<Result<CatalogPurchase>> ChargeAndRecordAsync(
+        CatalogItem item,
+        PurchaseRequest request,
+        Guid? paymentId,
+        CancellationToken ct
+    )
+    {
         Result<CurrencyLedgerEntryDto> debit = await accounts.PostLedgerEntryAsync(
-            broadcasterId,
+            item.BroadcasterId,
             new(
                 request.BuyerUserId,
                 -item.Cost,
@@ -454,30 +446,19 @@ public sealed class CatalogService(
             ct
         );
         if (debit.IsFailure)
-        {
-            // Compensate the reservation: the debit that would have consumed it never happened.
-            if (hasStockLimit)
-            {
-                await db
-                    .CatalogItems.Where(i => i.Id == catalogItemId)
-                    .ExecuteUpdateAsync(
-                        setters =>
-                            setters.SetProperty(i => i.StockRemaining, i => i.StockRemaining + 1),
-                        ct
-                    );
-                item.StockRemaining += 1;
-                if (db is DbContext dbContext)
-                    SyncWithoutPersisting(
-                        dbContext.Entry(item).Property(i => i.StockRemaining),
-                        item.StockRemaining
-                    );
-            }
-            return Result.Failure<CatalogPurchaseDto>(debit.ErrorMessage, debit.ErrorCode);
-        }
+            return Result.Failure<CatalogPurchase>(debit.ErrorMessage, debit.ErrorCode);
+
+        if (await FindSoldAsync(item.BroadcasterId, request.IdempotencyKey, ct) is not null)
+            return Result.Failure<CatalogPurchase>("Already bought.", "ALREADY_RECORDED");
+        Result limits = await CheckLimitsAsync(item, request.BuyerUserId, ct);
+        if (limits.IsFailure)
+            return Result.Failure<CatalogPurchase>(limits.ErrorMessage, limits.ErrorCode);
+        if (item.StockLimit is not null && !await TakeOneFromStockAsync(item.Id, ct))
+            return Result.Failure<CatalogPurchase>("Item is out of stock.", "OUT_OF_STOCK");
 
         CatalogPurchase purchase = new()
         {
-            BroadcasterId = broadcasterId,
+            BroadcasterId = item.BroadcasterId,
             CatalogItemId = item.Id,
             BuyerAccountId = debit.Value.AccountId,
             BuyerUserId = request.BuyerUserId,
@@ -491,25 +472,65 @@ public sealed class CatalogService(
         };
         db.CatalogPurchases.Add(purchase);
         await db.SaveChangesAsync(ct);
+        return Result.Success(purchase);
+    }
 
-        await eventBus.PublishAsync(
-            new CatalogItemPurchasedEvent
+    // The WHERE runs on the stored row at write time, so the last item goes to one buyer.
+    private async Task<bool> TakeOneFromStockAsync(Guid itemId, CancellationToken ct) =>
+        await db
+            .CatalogItems.Where(i => i.Id == itemId && i.StockRemaining > 0)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(i => i.StockRemaining, i => i.StockRemaining - 1),
+                ct
+            ) > 0;
+
+    /// <summary>The cooldown, the stock and the limit per stream of an item.</summary>
+    private async Task<Result> CheckLimitsAsync(
+        CatalogItem item,
+        Guid buyerUserId,
+        CancellationToken ct
+    )
+    {
+        if (item.CooldownSeconds > 0)
+        {
+            DateTime cutoff = clock.GetUtcNow().UtcDateTime.AddSeconds(-item.CooldownSeconds);
+            IQueryable<CatalogPurchase> recent = SoldPurchases(item.BroadcasterId)
+                .Where(p => p.CatalogItemId == item.Id && p.CreatedAt > cutoff);
+            if (item.CooldownPerUser)
+                recent = recent.Where(p => p.BuyerUserId == buyerUserId);
+            if (await recent.AnyAsync(ct))
+                return Result.Failure("Item is on cooldown.", "ON_COOLDOWN");
+        }
+
+        if (item.StockLimit is not null && item.StockRemaining <= 0)
+            return Result.Failure("Item is out of stock.", "OUT_OF_STOCK");
+
+        if (item.MaxPerViewerPerStream is { } maxPerStream)
+        {
+            DateTime? streamStart = await EconomyStreamWindow.CurrentStreamStartAsync(
+                db,
+                item.BroadcasterId,
+                ct
+            );
+            if (streamStart is { } since)
             {
-                BroadcasterId = broadcasterId,
-                PurchaseId = purchase.Id,
-                CatalogItemId = item.Id,
-                BuyerUserId = request.BuyerUserId,
-                BuyerAccountId = debit.Value.AccountId,
-                CostPaid = item.Cost,
-                SinkType = item.SinkType,
-                PipelineId = item.PipelineId,
-                Status = purchase.Status.ToString(),
-            },
-            ct
-        );
+                int already = await SoldPurchases(item.BroadcasterId)
+                    .CountAsync(
+                        p =>
+                            p.CatalogItemId == item.Id
+                            && p.BuyerUserId == buyerUserId
+                            && p.CreatedAt >= since,
+                        ct
+                    );
+                if (already >= maxPerStream)
+                    return Result.Failure(
+                        "Per-stream purchase limit reached for this item.",
+                        "PER_STREAM_LIMIT"
+                    );
+            }
+        }
 
-        await RunDirectTargetAsync(broadcasterId, item, purchase, request, ct);
-        return Result.Success(ToDto(purchase));
+        return Result.Success();
     }
 
     // A paid item runs its pipeline, command or action through the one invoker, with the buyer as the

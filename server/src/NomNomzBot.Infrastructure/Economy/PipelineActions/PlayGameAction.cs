@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Abstractions.Localization;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
@@ -26,8 +27,12 @@ namespace NomNomzBot.Infrastructure.Economy.PipelineActions;
 /// Params: <c>game_type</c> (resolved to its config), <c>bet</c> (positive int). The role level is resolved
 /// server-side. Writes <c>outcome</c>/<c>payout</c>/<c>net</c>/<c>balance</c> into the pipeline variables.
 /// </summary>
-public sealed class PlayGameAction(IGameService games, IRoleResolver roles, IUserService users)
-    : ICommandAction
+public sealed class PlayGameAction(
+    IGameService games,
+    IRoleResolver roles,
+    IUserService users,
+    IApplicationDbContext db
+) : ICommandAction
 {
     public string ActionType => "play_game";
 
@@ -67,8 +72,9 @@ public sealed class PlayGameAction(IGameService games, IRoleResolver roles, IUse
         if (bet <= 0)
             return ActionResult.Failure("play_game requires a positive 'bet'.");
 
+        Guid channel = await WalletStep.ChannelAsync(db, ctx);
         Result<IReadOnlyList<GameConfigDto>> list = await games.ListGamesAsync(
-            ctx.BroadcasterId,
+            channel,
             ctx.CancellationToken
         );
         if (list.IsFailure)
@@ -86,7 +92,7 @@ public sealed class PlayGameAction(IGameService games, IRoleResolver roles, IUse
         );
 
         Result<GamePlayResultDto> play = await games.PlayAsync(
-            ctx.BroadcasterId,
+            channel,
             new(game.Id, viewer.Value, bet, level.IsSuccess ? level.Value : 0),
             ctx.CancellationToken
         );

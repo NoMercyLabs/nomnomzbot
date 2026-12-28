@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Abstractions.Localization;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.DTOs.Economy;
@@ -25,8 +26,11 @@ namespace NomNomzBot.Infrastructure.Economy.PipelineActions;
 /// savings jar via <see cref="ISavingsJarService"/> (membership + caps + jar-open enforced in the service).
 /// Params: <c>jar_id</c> (guid), <c>amount</c> (positive int). Returns the jar balance after.
 /// </summary>
-public sealed class JarContributeAction(ISavingsJarService jars, IUserService users)
-    : ICommandAction
+public sealed class JarContributeAction(
+    ISavingsJarService jars,
+    IUserService users,
+    IApplicationDbContext db
+) : ICommandAction
 {
     public string ActionType => "jar_contribute";
 
@@ -65,7 +69,7 @@ public sealed class JarContributeAction(ISavingsJarService jars, IUserService us
             return ActionResult.Failure("jar_contribute requires a positive 'amount'.");
 
         Result<JarMovementDto> result = await jars.ContributeAsync(
-            ctx.BroadcasterId,
+            await WalletStep.ChannelAsync(db, ctx),
             new(jarId, viewer.Value, amount),
             ctx.CancellationToken
         );

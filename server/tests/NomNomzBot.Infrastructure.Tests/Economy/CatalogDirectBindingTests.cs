@@ -103,6 +103,16 @@ public sealed class CatalogDirectBindingTests
                     )
                 )
             );
+        accounts
+            .InOneStepAsync(
+                Arg.Any<Func<CancellationToken, Task<Result<CatalogPurchase>>>>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(call =>
+                call.Arg<Func<CancellationToken, Task<Result<CatalogPurchase>>>>()(
+                    CancellationToken.None
+                )
+            );
         ICommandInvoker invoker = Substitute.For<ICommandInvoker>();
         invoker
             .InvokeAsync(

@@ -307,6 +307,76 @@ public sealed class CurrencyAccountService(
         return Result.Success(new LedgerWrite(posted.Value, IsNew: true));
     }
 
+    // The movements of the open step; their events wait for its commit. Null when no step is open.
+    private List<CurrencyLedgerEntry>? _heldMovements;
+
+    public async Task<Result<T>> InOneStepAsync<T>(
+        Func<CancellationToken, Task<Result<T>>> step,
+        CancellationToken ct = default
+    )
+    {
+        if (_heldMovements is not null)
+            throw new InvalidOperationException("A points step is already open.");
+
+        List<CurrencyLedgerEntry> held = [];
+        HashSet<object> before = TrackedRows();
+        bool saved = false;
+        Result<T> done;
+        _heldMovements = held;
+        try
+        {
+            done = await unitOfWork.ExecuteInTransactionAsync(
+                async token =>
+                {
+                    held.Clear();
+                    ForgetRowsSince(before);
+                    return await step(token);
+                },
+                ct,
+                shouldCommit: result => result.IsSuccess
+            );
+            saved = done.IsSuccess;
+        }
+        finally
+        {
+            _heldMovements = null;
+            if (!saved)
+                ForgetRowsSince(before);
+        }
+        if (!saved)
+            return done;
+
+        foreach (CurrencyLedgerEntry entry in held)
+            await PublishMovementAsync(entry.BroadcasterId, entry, ct);
+        return done;
+    }
+
+    private HashSet<object> TrackedRows() =>
+        db switch
+        {
+            DbContext context => new(
+                context.ChangeTracker.Entries().Select(entry => entry.Entity),
+                ReferenceEqualityComparer.Instance
+            ),
+            _ => [],
+        };
+
+    // After a rollback the rows of the step are not in the database, and a wallet shows a balance that is not
+    // there either. Forgotten rows are never saved later, and the next read gets the stored balance.
+    private void ForgetRowsSince(HashSet<object> before)
+    {
+        if (db is not DbContext context)
+            return;
+        List<EntityEntry> stale =
+        [
+            .. context
+                .ChangeTracker.Entries()
+                .Where(entry => entry.Entity is CurrencyAccount || !before.Contains(entry.Entity)),
+        ];
+        foreach (EntityEntry entry in stale)
+            entry.State = EntityState.Detached;
+    }
+
     // A rolled-back write leaves its entries queued on the context; the next save would write them after all.
     private void DropUnsavedEntries()
     {
@@ -825,6 +895,12 @@ public sealed class CurrencyAccountService(
         CancellationToken ct
     )
     {
+        if (_heldMovements is { } held)
+        {
+            held.Add(entry);
+            return;
+        }
+
         if (entry.Amount >= 0)
             await eventBus.PublishAsync(
                 new CurrencyCreditedEvent

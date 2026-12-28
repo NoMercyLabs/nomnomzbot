@@ -76,7 +76,7 @@ public sealed class AdjustCurrencyAction(
             return WalletStep.Refused(ActionType, holder);
 
         Result<CurrencyLedgerEntryDto> moved = await accounts.PostLedgerEntryAsync(
-            ctx.BroadcasterId,
+            await WalletStep.ChannelAsync(db, ctx),
             new(
                 holder.Value.UserId,
                 direction == Give ? amount : -amount,
