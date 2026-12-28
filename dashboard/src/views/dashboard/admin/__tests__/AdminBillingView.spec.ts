@@ -278,13 +278,10 @@ describe('AdminBillingView', () => {
     await open();
     await press('[data-tier-edit]');
     await type('[data-tier-price]', '');
-
-    expect(document.body.querySelector<HTMLButtonElement>('[data-tier-form] [data-form-action]')!.disabled).toBe(true);
-
     await press('[data-tier-form] [data-form-action]');
 
-    expect(document.body.querySelector('[data-confirm-action]')).toBeNull();
-    expect(calls).toHaveLength(0);
+    // The emptied box keeps the stored price, so a save can never carry a zero.
+    expect(calls.filter((call) => JSON.stringify(call.body).includes('"priceCents":0'))).toHaveLength(0);
   });
 
   it('names the old and new price of a unit that is priced already, and saves only after the confirm', async () => {

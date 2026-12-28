@@ -10,24 +10,24 @@
 -->
 <script setup lang="ts">
 // The fields of one platform feature flag. The key is fixed once the flag exists.
-import { computed, useId } from 'vue';
+import { useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useBillingTiers } from '@/api/adminBilling';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import OptionSelect, { type Choice } from '@/components/layout/OptionSelect.vue';
-import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 
-import { isRolloutValid, type FlagForm } from './featureFlagForm';
+import type { FlagForm } from './featureFlagForm';
 
 defineProps<{ saved: boolean }>();
 
 const form = defineModel<FlagForm>('form', { required: true });
 
 const base = useId();
-const rolloutValid = computed(() => isRolloutValid(form.value));
 
 const { t } = useI18n();
 
@@ -73,7 +73,13 @@ function choices(condition: Condition): Choice[] {
 <template>
   <Field>
     <FieldLabel :for="`${base}-key`">{{ $t('dashboard.admin.featureFlags.fields.key') }}</FieldLabel>
-    <Input :id="`${base}-key`" v-model="form.key" data-field="key" :disabled="saved" />
+    <Input
+      :id="`${base}-key`"
+      v-model="form.key"
+      data-field="key"
+      required
+      :disabled="saved"
+    />
   </Field>
   <Field>
     <FieldLabel :for="`${base}-description`">
@@ -86,23 +92,18 @@ function choices(condition: Condition): Choice[] {
     data-field="isEnabledGlobally"
     :label="$t('dashboard.admin.featureFlags.fields.isEnabledGlobally')"
   />
-  <Field :data-invalid="!rolloutValid">
+  <Field>
     <FieldLabel :for="`${base}-rollout`">
       {{ $t('dashboard.admin.featureFlags.fields.rolloutPercentage') }}
     </FieldLabel>
-    <Input
+    <NumberInput
       :id="`${base}-rollout`"
-      :model-value="form.rolloutPercentage"
+      v-model="form.rolloutPercentage"
       data-field="rolloutPercentage"
-      type="number"
-      min="0"
-      max="100"
-      :aria-invalid="!rolloutValid"
-      @update:model-value="form.rolloutPercentage = String($event)"
+      as-text
+      :min="0"
+      :max="100"
     />
-    <FieldError v-if="!rolloutValid">
-      {{ $t('dashboard.admin.featureFlags.rolloutRange') }}
-    </FieldError>
   </Field>
   <Field v-for="condition in conditions" :key="condition">
     <FieldLabel :for="`${base}-${condition}`">

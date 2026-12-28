@@ -15,14 +15,9 @@ import { useI18n } from 'vue-i18n';
 import Trash2 from '~icons/nnz/trash';
 
 import IconAction from '@/components/layout/IconAction.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import OptionSelect from '@/components/layout/OptionSelect.vue';
-import {
-  Field,
-  FieldError,
-  FieldInfo,
-  FieldLabel,
-} from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { sortedByText } from '@/lib/order';
 import { limitedResources } from '@/views/dashboard/settings/resource-limits/limitedResources';
 
@@ -69,19 +64,17 @@ function isWrong(row: LimitRow): boolean {
     v-for="row in rows"
     :key="row.limitKey"
     :data-tier-limit="row.limitKey"
+    :error="isWrong(row) ? t('dashboard.admin.billing.tiers.limitInvalid') : undefined"
   >
     <FieldLabel :for="`${base}-${row.limitKey}`">
       {{ limitName(row.limitKey) }}
       <FieldInfo>{{ t('dashboard.admin.billing.tiers.limitHelp') }}</FieldInfo>
     </FieldLabel>
     <div class="flex items-center gap-2">
-      <Input
+      <NumberInput
         :id="`${base}-${row.limitKey}`"
-        type="number"
-        inputmode="numeric"
         :min="NO_LIMIT"
         :model-value="row.typed"
-        :aria-invalid="isWrong(row) ? 'true' : undefined"
         @update:model-value="(typed) => write(row.limitKey, typed)"
       />
       <IconAction
@@ -92,9 +85,6 @@ function isWrong(row: LimitRow): boolean {
         <Trash2 class="size-5" aria-hidden="true" />
       </IconAction>
     </div>
-    <FieldError v-if="isWrong(row)">
-      {{ t('dashboard.admin.billing.tiers.limitInvalid') }}
-    </FieldError>
   </Field>
   <Field v-if="free.length > 0">
     <FieldLabel :for="`${base}-add`">{{ t('dashboard.admin.billing.tiers.limitAdd') }}</FieldLabel>

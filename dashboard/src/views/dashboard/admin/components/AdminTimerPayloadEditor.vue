@@ -14,11 +14,10 @@
 // A timer definition's draft with the fields of the channel's timer editor: the name, the lines it posts, how often
 // and how busy chat must be, and the Post once and Enabled switches. Save keeps the whole payload as a new version
 // and is the one primary action; Edit JSON is the raw fallback.
-import { computed, ref } from 'vue';
-import { useI18n } from 'vue-i18n';
+import { ref } from 'vue';
 
-import InlineNotice from '@/components/layout/InlineNotice.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -50,8 +49,6 @@ const emit = defineEmits<{
   editJson: [payloadJson: string, savedJson: string];
 }>();
 
-const { t } = useI18n();
-
 const draft = ref<TimerPayload>({ ...props.payload });
 
 const wordsReady = ref(false);
@@ -60,24 +57,6 @@ void ensureWords(timerWords).then(() => {
   wordsReady.value = true;
 });
 
-const problem = computed(() => timerPayloadProblem(draft.value));
-const problemText = computed(() => {
-  if (problem.value === 'name')
-    return t('dashboard.admin.content.timerEditor.nameRequired');
-
-  if (problem.value === 'interval')
-    return t('dashboard.timers.editor.intervalProblem', timerLimits);
-
-  if (problem.value === 'activity')
-    return t('dashboard.timers.editor.activityProblem', timerLimits);
-
-  return '';
-});
-
-function setNumber(key: 'intervalMinutes' | 'minChatActivity', value: string | number): void {
-  draft.value[key] = Number(value);
-}
-
 function currentJson(): string {
   return writeTimerPayload(draft.value);
 }
@@ -85,7 +64,7 @@ function currentJson(): string {
 const payloadDraft = usePayloadDraft({
   json: currentJson,
   keep: props.keep,
-  blocked: () => problem.value !== null,
+  blocked: () => timerPayloadProblem(draft.value) !== null,
 });
 </script>
 
@@ -99,6 +78,7 @@ const payloadDraft = usePayloadDraft({
     :edit-json-text="$t('dashboard.admin.content.timerEditor.editJson')"
     :ready="wordsReady"
     :draft="payloadDraft"
+    fields-say-why
     @edit-json="(payloadJson, savedJson) => emit('editJson', payloadJson, savedJson)"
     @close="emit('close')"
   >
@@ -108,6 +88,7 @@ const payloadDraft = usePayloadDraft({
           <Input
             id="timer-name"
             v-model="draft.name"
+            required
             autocomplete="off"
             :aria-label="$t('dashboard.timers.editor.name')"
           />
@@ -134,16 +115,12 @@ const payloadDraft = usePayloadDraft({
                 $t("dashboard.timers.editor.intervalHelp", { minutes: defaultMinutes })
               }}</FieldInfo>
             </div>
-            <Input
+            <NumberInput
               id="timer-interval"
-              type="number"
+              v-model="draft.intervalMinutes"
               :min="timerLimits.minMinutes"
               :max="timerLimits.maxMinutes"
-              step="1"
-              :aria-invalid="problem === 'interval'"
               :aria-label="$t('dashboard.timers.editor.interval')"
-              :model-value="draft.intervalMinutes"
-              @update:model-value="setNumber('intervalMinutes', $event)"
             />
           </Field>
 
@@ -156,16 +133,12 @@ const payloadDraft = usePayloadDraft({
                 $t("dashboard.timers.editor.activityHelp", { lines: defaultChatLines })
               }}</FieldInfo>
             </div>
-            <Input
+            <NumberInput
               id="timer-activity"
-              type="number"
-              min="0"
+              v-model="draft.minChatActivity"
+              :min="0"
               :max="timerLimits.maxActivity"
-              step="1"
-              :aria-invalid="problem === 'activity'"
               :aria-label="$t('dashboard.timers.editor.activity')"
-              :model-value="draft.minChatActivity"
-              @update:model-value="setNumber('minChatActivity', $event)"
             />
           </Field>
         </div>
@@ -182,10 +155,6 @@ const payloadDraft = usePayloadDraft({
             :help="$t('dashboard.timers.editor.enabledHelp')"
           />
         </div>
-
-        <InlineNotice v-if="problemText" data-timer-problem tone="error" compact>
-          {{ problemText }}
-        </InlineNotice>
       </div>
   </AdminPayloadDialog>
 </template>

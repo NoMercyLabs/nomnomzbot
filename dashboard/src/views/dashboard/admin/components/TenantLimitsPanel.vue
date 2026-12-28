@@ -22,6 +22,7 @@ import {
 } from '@/api/adminTenants';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import FormDialog from '@/components/layout/FormDialog.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import OptionSelect from '@/components/layout/OptionSelect.vue';
@@ -84,11 +85,8 @@ function submit(): void {
   const raw = String(value.value).trim();
   const number = Number(raw);
 
-  if (key.value.trim() === '' || raw === '' || !Number.isInteger(number)) {
-    error.value = t('dashboard.admin.tenants.limits.invalid');
-
-    return;
-  }
+  // The fields say under themselves what is missing.
+  if (key.value.trim() === '' || raw === '') return;
 
   save.mutate(
     {
@@ -192,7 +190,7 @@ function expiry(at: string | null | undefined): string {
     :error="error"
     @submit="submit"
   >
-    <Field>
+    <Field :error="key === '' ? t('dashboard.admin.tenants.limits.invalid') : undefined">
       <FieldLabel for="limit-key">{{ t('dashboard.admin.tenants.limits.key') }}</FieldLabel>
       <OptionSelect
         id="limit-key"
@@ -204,12 +202,12 @@ function expiry(at: string | null | undefined): string {
     </Field>
     <Field>
       <FieldLabel for="limit-value">{{ t('dashboard.admin.tenants.limits.value') }}</FieldLabel>
-      <Input
+      <NumberInput
         id="limit-value"
         v-model="value"
         data-limit-value
-        type="number"
-        inputmode="numeric"
+        as-text
+        required
       />
     </Field>
     <Field>

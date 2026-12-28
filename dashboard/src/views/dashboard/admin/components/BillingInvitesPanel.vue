@@ -26,6 +26,7 @@ import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import CopyLinkButton from '@/components/layout/CopyLinkButton.vue';
 import FormDialog from '@/components/layout/FormDialog.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
@@ -116,17 +117,11 @@ const gives = computed<boolean>(() =>
   hasTier.value
     ? lengthValid.value
     : foundersBadge.value);
-const formReady = computed<boolean>(() =>
-  Number.isInteger(maxCount.value) && maxCount.value >= 1 && gives.value);
-const formOff = computed<string | undefined>(() => {
-  if (formReady.value)
-    return undefined;
-
-  // A missing tier and badge is a choice to make; a wrong count or length is a field to fix.
-  return !hasTier.value && !foundersBadge.value
-    ? t('common.off.pick')
-    : t('common.off.fixFields');
-});
+// A missing tier and badge is a choice to make; a wrong count or length says so under its field.
+const formOff = computed<string | undefined>(() =>
+  hasTier.value || foundersBadge.value
+    ? undefined
+    : t('common.off.pick'));
 
 const summary = computed<string>(() => {
   if (!gives.value)
@@ -295,13 +290,13 @@ async function confirmRevoke(): Promise<void> {
     />
     <Field>
       <FieldLabel for="invite-max">{{ t('dashboard.admin.billing.invites.max') }}</FieldLabel>
-      <Input
+      <NumberInput
         id="invite-max"
         v-model="maxRedemptions"
         data-invite-max
-        type="number"
+        as-text
         class="w-28!"
-        min="1"
+        :min="1"
       />
     </Field>
     <Field>

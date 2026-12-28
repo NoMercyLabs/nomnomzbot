@@ -17,6 +17,7 @@ import { useI18n } from 'vue-i18n';
 
 import { eventFeedKinds, useEventFeedPresets } from '@/api/customEventFeeds';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import { Field, FieldInfo, FieldLabel, FieldTitle } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -161,12 +162,12 @@ function pickPreset(key: AcceptableValue): void {
       {{ $t('dashboard.settings.customEventFeeds.interval') }}
       <FieldInfo>{{ $t('dashboard.settings.customEventFeeds.intervalHelp') }}</FieldInfo>
     </FieldLabel>
-    <Input
+    <NumberInput
       :id="`${base}-interval`"
       v-model="form.interval"
       data-field="interval"
-      type="number"
-      min="1"
+      as-text
+      :min="1"
       class="w-32!"
     />
   </Field>

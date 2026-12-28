@@ -21,8 +21,9 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
-import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { useTouched } from '@/composables/useTouched';
 import { officialOrigin, servedOrigin, toBotOrigin } from '@/lib/botAddress';
 import { useConnectionsStore } from '@/stores/connections';
 
@@ -31,6 +32,7 @@ import PublicWait from '../../components/PublicWait.vue';
 const emit = defineEmits<{ back: [] }>();
 
 const connections = useConnectionsStore();
+const { check: reveal } = useTouched();
 const chosen = ref(activeBot.value);
 const typed = ref('');
 const checking = ref(false);
@@ -79,6 +81,11 @@ function useChosen(): void {
 }
 
 async function check(): Promise<void> {
+  // The last answer goes first, so a refused address can be sent again.
+  checked.value = null;
+
+  if (!reveal()) return;
+
   const origin = toBotOrigin(typed.value);
 
   if (!origin) {
@@ -139,8 +146,8 @@ async function check(): Promise<void> {
         </SummaryRow>
       </RowGroup>
 
-      <form @submit.prevent="check">
-        <Field :data-invalid="checked === 'invalid' || undefined">
+      <form novalidate @submit.prevent="check">
+        <Field :error="checked === 'invalid' ? $t('site.login.bots.invalid') : undefined">
           <FieldLabel for="bot-address">{{ $t('site.login.bots.address') }}</FieldLabel>
           <div class="flex gap-2">
             <Input
@@ -149,21 +156,19 @@ async function check(): Promise<void> {
               :placeholder="$t('site.login.bots.placeholder')"
               autocomplete="url"
               spellcheck="false"
-              :aria-invalid="checked === 'invalid' || undefined"
+              required
             />
             <Button
               type="submit"
               variant="outline"
               :loading="checking"
-              :disabled-reason="typed.trim() ? undefined : $t('common.off.fillIn')"
             >
               {{ $t('site.login.bots.check') }}
             </Button>
           </div>
           <PublicWait v-if="checking">{{ $t('site.login.bots.checking') }}</PublicWait>
-          <FieldError v-else-if="checked === 'invalid'">{{ $t('site.login.bots.invalid') }}</FieldError>
           <InlineNotice
-            v-else-if="checked"
+            v-else-if="checked && checked !== 'invalid'"
             :tone="probeTone(checked.probe.state)"
             compact
           >{{

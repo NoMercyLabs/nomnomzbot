@@ -156,6 +156,7 @@ describe('Settings form fields', () => {
 
     headers.value = 'no colon here';
     headers.dispatchEvent(new Event('input', { bubbles: true }));
+    headers.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await settle();
 
     const errors = fieldErrors(dialog);

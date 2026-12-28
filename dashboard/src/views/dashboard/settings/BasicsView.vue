@@ -23,6 +23,7 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
 import TimezoneSelect from '@/components/layout/TimezoneSelect.vue';
 import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -37,6 +38,7 @@ import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useOffReason } from '@/composables/useOffReason';
 import { useSettingsDraft } from '@/composables/useSettingsDraft';
+import { useTouched } from '@/composables/useTouched';
 import { locales } from '@/i18n';
 import { merge } from '@/lib/array';
 import { sortedByText } from '@/lib/order';
@@ -99,6 +101,7 @@ const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
 const { saveOff } = useOffReason();
+const { check } = useTouched();
 const basics = useBasics(channelId);
 const save = useUpdateBasics(channelId);
 
@@ -151,6 +154,13 @@ const stepsValid = computed(() => stepsAreNumbers.value && stepsAreOrdered.value
 
 function canSend(): boolean {
   return prefixValid.value && lineValid.value && stepsValid.value;
+}
+
+function submitChecked(): void {
+  if (!check())
+    return;
+
+  submit();
 }
 
 function inRange(text: string): boolean {
@@ -234,27 +244,33 @@ async function send(form: Draft): Promise<void> {
         :title="$t('dashboard.settings.basics.prefix.title')"
         :description="$t('dashboard.settings.basics.prefix.description')"
       >
-        <Input
-          v-model="draft.prefix"
-          class="w-24"
-          maxlength="5"
-          :aria-label="$t('dashboard.settings.basics.prefix.title')"
-          :disabled="!can('setup:write')"
-          :aria-invalid="!prefixValid"
-        />
+        <Field
+          class="w-40"
+          :error="prefixValid ? undefined : $t('dashboard.settings.basics.prefix.invalid')"
+        >
+          <Input
+            v-model="draft.prefix"
+            maxlength="5"
+            :aria-label="$t('dashboard.settings.basics.prefix.title')"
+            :disabled="!can('setup:write')"
+          />
+        </Field>
       </ActionRow>
       <ActionRow
         :title="$t('dashboard.settings.basics.botLinePrefix.title')"
         :description="$t('dashboard.settings.basics.botLinePrefix.description')"
       >
-        <Input
-          v-model="draft.botLinePrefix"
-          class="w-24"
-          maxlength="4"
-          :aria-label="$t('dashboard.settings.basics.botLinePrefix.title')"
-          :disabled="!can('setup:write')"
-          :aria-invalid="!lineValid"
-        />
+        <Field
+          class="w-40"
+          :error="lineValid ? undefined : $t('dashboard.settings.basics.botLinePrefix.invalid')"
+        >
+          <Input
+            v-model="draft.botLinePrefix"
+            maxlength="4"
+            :aria-label="$t('dashboard.settings.basics.botLinePrefix.title')"
+            :disabled="!can('setup:write')"
+          />
+        </Field>
       </ActionRow>
       <ActionRow
         :title="$t('dashboard.settings.basics.locale.title')"
@@ -312,20 +328,15 @@ async function send(form: Draft): Promise<void> {
           :title="$t(row.title)"
           :description="$t(row.description)"
         >
-          <div class="flex flex-col items-end gap-1">
+          <Field class="w-40" :error="stepError(row.key, row.before) ?? undefined">
             <Input
               v-model="draft[row.key]"
-              class="w-28"
               inputmode="numeric"
               maxlength="7"
               :aria-label="$t(row.title)"
               :disabled="!can('setup:write')"
-              :aria-invalid="stepError(row.key, row.before) !== null"
             />
-            <p v-if="stepError(row.key, row.before)" role="alert" class="text-xs text-destructive">
-              {{ stepError(row.key, row.before) }}
-            </p>
-          </div>
+          </Field>
         </ActionRow>
       </RowGroup>
     </section>
@@ -344,8 +355,8 @@ async function send(form: Draft): Promise<void> {
           size="sm"
           :variant="dirty ? 'default' : 'outline'"
           :loading="save.isPending.value"
-          :disabled-reason="saveOff({ dirty, invalid: !canSend() })"
-          @click="submit"
+          :disabled-reason="saveOff({ dirty })"
+          @click="submitChecked"
         >
           {{ $t('dashboard.settings.basics.save') }}
         </Button>

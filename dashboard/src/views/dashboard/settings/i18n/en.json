@@ -34,7 +34,6 @@
         "title": "Greetings and streaks",
         "description": "Choose which moments the bot greets, how long it waits between greetings, and which watch streaks it celebrates.",
         "error": "Could not load the greeting settings.",
-        "invalid": "Fix the numbers marked in red to save.",
         "save": "Save changes",
         "moments": {
           "title": "Moments"
@@ -82,11 +81,13 @@
         "discard": "Discard changes",
         "prefix": {
           "title": "Command prefix",
-          "description": "The first characters of a command, such as !. One to five characters, no spaces."
+          "description": "The first characters of a command, such as !. One to five characters, no spaces.",
+          "invalid": "Use 1 to 5 characters, no spaces."
         },
         "botLinePrefix": {
           "title": "Bot line marker",
-          "description": "Shown before lines the bot posts through your own account. Leave empty for none."
+          "description": "Shown before lines the bot posts through your own account. Leave empty for none.",
+          "invalid": "Use at most 4 characters."
         },
         "locale": {
           "title": "Language",

@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // The guests in the slots of the running session. Each row shows the guest by display name and the real state of
 // that slot (audio, video, live, volume), as Twitch holds it after the last change.
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import {
   useRemoveGuestStarSlot,
@@ -21,11 +21,12 @@ import {
 } from '@/api/guestStar';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import GatedSwitch from '@/components/layout/GatedSwitch.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Field } from '@/components/ui/field';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
@@ -104,9 +105,18 @@ function save(guest: GuestStarGuest, slotChange: GuestStarSlotChange): void {
   }, { onError: notify });
 }
 
+// What the person typed, per slot, so the field can say a wrong volume. Twitch's answer replaces it.
+const typedVolumes = ref<Partial<Record<string, number | string>>>({});
+
+watch(() => props.guests, () => {
+  typedVolumes.value = {};
+});
+
 function setVolume(guest: GuestStarGuest, typed: string): void {
-  if (typed.trim() !== '') {
-    save(guest, { volume: Number(typed) });
+  const volume = Number(typed);
+
+  if (typed.trim() !== '' && Number.isInteger(volume) && volume >= 0 && volume <= 100) {
+    save(guest, { volume });
   }
 }
 
@@ -174,20 +184,22 @@ function confirmRemove(): void {
               @update:model-value="save(guest, toggle.change)"
             />
           </label>
-          <label class="flex items-center gap-1.5 text-sm">
-            {{ $t("dashboard.settings.guestStar.slots.volume") }}
-            <Input
-              v-if="canWrite"
-              type="number"
-              min="0"
-              max="100"
-              class="w-20 text-end"
-              :data-guest-volume="guest.slotId"
-              :model-value="guest.volume"
-              @change="setVolume(guest, ($event.target as HTMLInputElement).value)"
-            />
-            <span v-else class="tabular-nums" :data-guest-volume="guest.slotId">{{ guest.volume }}</span>
-          </label>
+          <Field class="w-auto">
+            <label class="flex items-center gap-1.5 text-sm">
+              {{ $t("dashboard.settings.guestStar.slots.volume") }}
+              <NumberInput
+                v-if="canWrite"
+                :min="0"
+                :max="100"
+                class="w-20 text-end"
+                :data-guest-volume="guest.slotId"
+                :model-value="typedVolumes[guest.slotId] ?? guest.volume"
+                @update:model-value="typedVolumes[guest.slotId] = $event"
+                @change="setVolume(guest, ($event.target as HTMLInputElement).value)"
+              />
+              <span v-else class="tabular-nums" :data-guest-volume="guest.slotId">{{ guest.volume }}</span>
+            </label>
+          </Field>
           <template v-if="canWrite">
             <Button variant="outline" size="sm" :data-guest-move="guest.slotId" @click="moving = guest">
               {{ $t("dashboard.settings.guestStar.slots.move") }}

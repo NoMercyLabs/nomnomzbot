@@ -25,6 +25,7 @@ import {
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import FormDialog from '@/components/layout/FormDialog.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
@@ -267,27 +268,25 @@ const consequences = computed<string[]>(() => {
     :title="t(editing === null ? 'dashboard.admin.billing.tiers.new' : 'dashboard.admin.billing.tiers.edit')"
     :action="t(editing === null ? 'dashboard.admin.billing.tiers.create' : 'dashboard.admin.billing.tiers.continue')"
     :pending="preview.isPending.value || create.isPending.value"
-    :disabled-reason="numbers === null ? $t('common.off.fixFields') : undefined"
     :error="failure"
     @submit="submit"
   >
     <Field v-if="editing === null">
       <FieldLabel for="tier-key">{{ t('dashboard.admin.billing.tiers.key') }}</FieldLabel>
-      <Input id="tier-key" v-model="key" />
+      <Input id="tier-key" v-model="key" required />
     </Field>
     <Field>
       <FieldLabel for="tier-name">{{ t('dashboard.admin.billing.tiers.name') }}</FieldLabel>
-      <Input id="tier-name" v-model="displayName" data-tier-name />
+      <Input id="tier-name" v-model="displayName" required data-tier-name />
     </Field>
     <Field>
       <FieldLabel for="tier-price">{{ t('dashboard.admin.billing.tiers.priceCents') }}</FieldLabel>
-      <Input
+      <NumberInput
         id="tier-price"
         v-model="priceCents"
         data-tier-price
-        type="number"
         class="w-28!"
-        min="0"
+        :min="0"
       />
     </Field>
     <TierLimitRows v-model="limits" />

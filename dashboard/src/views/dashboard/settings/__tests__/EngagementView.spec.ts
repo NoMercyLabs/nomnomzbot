@@ -196,13 +196,15 @@ describe('Greetings and streaks', () => {
     await open();
     await type(milestoneInputs()[0] as HTMLInputElement, '0');
 
-    expect(saveButton().disabled).toBe(true);
-    expect(document.body.textContent).toContain('Fix the numbers marked in red to save.');
+    await click(saveButton());
+
+    expect(document.body.textContent).toContain('Use 1 or more.');
 
     await type(milestoneInputs()[0] as HTMLInputElement, '3');
     await type(q<HTMLInputElement>('[data-cooldown]'), '-5');
+    await click(saveButton());
 
-    expect(saveButton().disabled).toBe(true);
+    expect(document.body.textContent).toContain('Type minutes and seconds, like 4:30.');
     expect(saved).toEqual([]);
   });
 

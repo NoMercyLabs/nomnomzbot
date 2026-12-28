@@ -20,7 +20,7 @@ import { useI18n } from 'vue-i18n';
 import { useAudioAssets } from '@/api/adminContent';
 import { rungNames } from '@/api/permissions';
 import DurationInput from '@/components/layout/DurationInput.vue';
-import InlineNotice from '@/components/layout/InlineNotice.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
@@ -88,6 +88,13 @@ const problemText = computed(() => {
   return t(`dashboard.sounds.dialog.problem.${found}`, { max: maxVolume, trigger: maxTriggerLength });
 });
 
+// The words go under the field that holds the problem.
+function problemAt(...names: readonly string[]): string | undefined {
+  return names.includes(problem.value ?? '')
+    ? problemText.value
+    : undefined;
+}
+
 function currentJson(): string {
   return writeSoundClipPayload(draft.value);
 }
@@ -109,12 +116,13 @@ const payloadDraft = usePayloadDraft({
     :edit-json-text="$t('dashboard.admin.content.soundClipEditor.editJson')"
     :ready="wordsReady"
     :draft="payloadDraft"
+    fields-say-why
     @edit-json="(payloadJson, savedJson) => emit('editJson', payloadJson, savedJson)"
     @close="emit('close')"
   >
       <div class="flex flex-col gap-5">
         <div class="grid grid-cols-2 gap-3">
-          <Field>
+          <Field :error="problemAt('nameRequired', 'nameTooLong', 'nameCharacters')">
             <div class="flex items-center gap-1.5">
               <FieldLabel for="soundclip-name">{{ $t("dashboard.sounds.dialog.name") }}</FieldLabel>
               <FieldInfo>{{ $t("dashboard.sounds.dialog.nameHelp") }}</FieldInfo>
@@ -125,7 +133,7 @@ const payloadDraft = usePayloadDraft({
               autocomplete="off"
             />
           </Field>
-          <Field>
+          <Field :error="problemAt('displayNameRequired', 'displayNameTooLong')">
             <FieldLabel for="soundclip-display-name">{{ $t("dashboard.sounds.dialog.displayName") }}</FieldLabel>
             <Input
               id="soundclip-display-name"
@@ -135,7 +143,7 @@ const payloadDraft = usePayloadDraft({
           </Field>
         </div>
 
-        <Field>
+        <Field :error="problemAt('assetRequired')">
           <div class="flex items-center gap-1.5">
             <FieldLabel>{{ $t("dashboard.admin.content.soundClipEditor.audio") }}</FieldLabel>
             <FieldInfo>{{ $t("dashboard.admin.content.soundClipEditor.audioHelp") }}</FieldInfo>
@@ -159,16 +167,14 @@ const payloadDraft = usePayloadDraft({
         <div class="grid grid-cols-2 gap-3">
           <Field>
             <FieldLabel for="soundclip-volume">{{ $t("dashboard.sounds.dialog.volume", { max: maxVolume }) }}</FieldLabel>
-            <Input
+            <NumberInput
               id="soundclip-volume"
-              v-model.number="draft.defaultVolume"
-              type="number"
-              min="0"
+              v-model="draft.defaultVolume"
+              :min="0"
               :max="maxVolume"
-              step="1"
             />
           </Field>
-          <Field>
+          <Field :error="problemAt('cooldownTooLong', 'cooldownNegative')">
             <div class="flex items-center gap-1.5">
               <FieldLabel for="soundclip-cooldown">{{ $t("dashboard.sounds.dialog.cooldown") }}</FieldLabel>
               <FieldInfo>{{ $t("dashboard.sounds.dialog.cooldownHelp") }}</FieldInfo>
@@ -195,7 +201,7 @@ const payloadDraft = usePayloadDraft({
               </SelectContent>
             </Select>
           </Field>
-          <Field>
+          <Field :error="problemAt('triggerTooLong', 'triggerHasSpace')">
             <div class="flex items-center gap-1.5">
               <FieldLabel for="soundclip-trigger">{{ $t("dashboard.sounds.dialog.trigger") }}</FieldLabel>
               <FieldInfo>{{ $t("dashboard.sounds.dialog.triggerHelp") }}</FieldInfo>
@@ -208,10 +214,6 @@ const payloadDraft = usePayloadDraft({
             />
           </Field>
         </div>
-
-        <InlineNotice v-if="problemText" data-soundclip-problem tone="error" compact>
-          {{ problemText }}
-        </InlineNotice>
       </div>
   </AdminPayloadDialog>
 </template>

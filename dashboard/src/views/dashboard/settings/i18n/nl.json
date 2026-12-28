@@ -34,7 +34,6 @@
         "title": "Begroetingen en reeksen",
         "description": "Kies welke momenten de bot begroet, hoe lang hij wacht tussen begroetingen en welke kijkreeksen hij viert.",
         "error": "De begroetingsinstellingen konden niet worden geladen.",
-        "invalid": "Corrigeer de rood gemarkeerde getallen om op te slaan.",
         "save": "Wijzigingen opslaan",
         "moments": {
           "title": "Momenten"
@@ -82,11 +81,13 @@
         "discard": "Wijzigingen weggooien",
         "prefix": {
           "title": "Commandovoorvoegsel",
-          "description": "De eerste tekens van een commando, zoals !. Een tot vijf tekens, geen spaties."
+          "description": "De eerste tekens van een commando, zoals !. Een tot vijf tekens, geen spaties.",
+          "invalid": "Gebruik 1 tot 5 tekens, geen spaties."
         },
         "botLinePrefix": {
           "title": "Markering voor botregels",
-          "description": "Staat voor regels die de bot via je eigen account plaatst. Laat leeg voor geen."
+          "description": "Staat voor regels die de bot via je eigen account plaatst. Laat leeg voor geen.",
+          "invalid": "Gebruik hoogstens 4 tekens."
         },
         "locale": {
           "title": "Taal",

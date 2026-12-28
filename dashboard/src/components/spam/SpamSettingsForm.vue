@@ -19,9 +19,9 @@ import { useI18n } from 'vue-i18n';
 
 import type { SpamPolicy, SpamSetting, SpamSettings } from '@/api/adminSpamDefaults';
 import GatedSwitch from '@/components/layout/GatedSwitch.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { useRefusalLines } from '@/composables/useRefusalLines';
@@ -389,17 +389,16 @@ watch(
             :aria-label="labelOf(setting)"
             @update:model-value="(on: boolean) => (draft[camel(setting.key)] = on)"
           />
-          <Input
+          <NumberInput
             v-else
             :model-value="shown(draft[camel(setting.key)])"
             @update:model-value="(text: string | number) => set(setting, text)"
-            type="number"
+            optional
             :disabled="!writable"
             :min="number(setting, 'minimum')"
             :max="number(setting, 'maximum')"
             :step="stepOf(setting)"
             :aria-label="labelOf(setting)"
-            :aria-invalid="outOfRange(setting)"
           />
         </SpamSettingRow>
         <template v-else>
@@ -418,14 +417,13 @@ watch(
             cost=""
             :invalid-text="thresholdInvalidTextOf(field)"
           >
-            <Input
+            <NumberInput
               :model-value="shown(draft[thresholdKey(field)])"
               @update:model-value="setThreshold(field, $event)"
-              type="number"
-              min="0"
+              optional
+              :min="0"
               :disabled="!writable"
               :aria-label="copy(`trustFields.${field}`)"
-              :aria-invalid="thresholdInvalid(field)"
             />
           </SpamSettingRow>
         </template>

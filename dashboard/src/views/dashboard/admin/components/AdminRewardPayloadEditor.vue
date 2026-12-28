@@ -19,6 +19,7 @@ import { useI18n } from 'vue-i18n';
 
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { Field, FieldCount, FieldInfo, FieldLabel } from '@/components/ui/field';
@@ -64,31 +65,26 @@ const problem = computed(() => rewardPayloadProblem(draft.value));
 const problemText = computed(() => {
   const found = problem.value;
 
-  if (found === null)
-    return '';
+  // The text boxes cannot go over their length, so only a payload from the JSON editor gets here.
+  if (found === 'prompt')
+    return t('dashboard.admin.content.rewardEditor.problem.prompt', { max: rewardLimits.promptMax });
 
-  const names = {
-    title: { key: 'title', max: rewardLimits.titleMax },
-    prompt: { key: 'prompt', max: rewardLimits.promptMax },
-    response: { key: 'response', max: rewardLimits.responseMax },
-  } as const;
+  if (found === 'response')
+    return t('dashboard.admin.content.rewardEditor.problem.response', { max: rewardLimits.responseMax });
 
-  if (found === 'title' || found === 'prompt' || found === 'response')
-    return t(`dashboard.admin.content.rewardEditor.problem.${names[found].key}`, { max: names[found].max });
-
-  if (found === 'cost' || found === 'color')
-    return t(`dashboard.admin.content.rewardEditor.problem.${found}`);
-
-  return t('dashboard.admin.content.rewardEditor.problem.limit', {
-    cooldown: rewardLimits.cooldownMax,
-    timer: rewardLimits.timerMax,
-  });
+  return '';
 });
 
-// A number field hands over a number, the draft keeps the text so a blank field stays blank.
-function setNumber(key: 'cost' | LimitKey, value: string | number): void {
-  draft.value[key] = String(value);
-}
+const colorProblem = computed<string | undefined>(() =>
+  problem.value === 'color'
+    ? t('dashboard.admin.content.rewardEditor.problem.color')
+    : undefined);
+
+// The limits the bot caps; the other two take any whole number from 1.
+const limitMaximum: Partial<Record<LimitKey, number>> = {
+  globalCooldownSeconds: rewardLimits.cooldownMax,
+  timerDurationSeconds: rewardLimits.timerMax,
+};
 
 function currentJson(): string {
   return writeRewardPayload(draft.value);
@@ -111,6 +107,7 @@ const payloadDraft = usePayloadDraft({
     :edit-json-text="$t('dashboard.admin.content.rewardEditor.editJson')"
     :ready="wordsReady"
     :draft="payloadDraft"
+    fields-say-why
     @edit-json="(payloadJson, savedJson) => emit('editJson', payloadJson, savedJson)"
     @close="emit('close')"
   >
@@ -127,6 +124,7 @@ const payloadDraft = usePayloadDraft({
             <Input
               id="reward-title"
               v-model="draft.title"
+              required
               :maxlength="rewardLimits.titleMax"
               autocomplete="off"
             />
@@ -139,14 +137,12 @@ const payloadDraft = usePayloadDraft({
               }}</FieldLabel>
               <FieldInfo>{{ $t("dashboard.channelPoints.rewards.dialog.hints.cost") }}</FieldInfo>
             </div>
-            <Input
+            <NumberInput
               id="reward-cost"
-              :model-value="draft.cost"
-              type="number"
-              min="1"
-              inputmode="numeric"
-              :aria-invalid="problem === 'cost'"
-              @update:model-value="setNumber('cost', $event)"
+              v-model="draft.cost"
+              as-text
+              required
+              :min="1"
             />
           </Field>
 
@@ -167,7 +163,7 @@ const payloadDraft = usePayloadDraft({
             />
           </Field>
 
-          <Field>
+          <Field :error="colorProblem">
             <div class="flex items-center gap-1.5">
               <FieldLabel for="reward-backgroundColor">{{
                 $t("dashboard.channelPoints.rewards.dialog.fields.backgroundColor")
@@ -208,13 +204,13 @@ const payloadDraft = usePayloadDraft({
                 }}</FieldLabel>
                 <FieldInfo>{{ $t(`dashboard.channelPoints.rewards.dialog.hints.${key}`) }}</FieldInfo>
               </div>
-              <Input
+              <NumberInput
                 :id="`reward-${key}`"
-                :model-value="draft[key]"
-                type="number"
-                min="1"
-                inputmode="numeric"
-                @update:model-value="setNumber(key, $event)"
+                v-model="draft[key]"
+                as-text
+                optional
+                :min="1"
+                :max="limitMaximum[key]"
               />
             </Field>
           </div>

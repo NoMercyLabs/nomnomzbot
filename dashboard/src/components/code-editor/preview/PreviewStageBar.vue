@@ -10,13 +10,14 @@
 -->
 <script setup lang="ts">
 // How the preview shows the widget: the size it is drawn at, the picture behind it, and fit or actual size.
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Add from '~icons/nnz/add';
 import Subtract from '~icons/nnz/subtract';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import OptionSelect, { type Choice } from '@/components/layout/OptionSelect.vue';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Field } from '@/components/ui/field';
 import type { WidgetSize } from '@/composables/useEditorBridge';
 import { BACKDROPS, STAGE_SIZES, type Backdrop, type StageSize } from './usePreviewStage';
 
@@ -42,11 +43,17 @@ const sizes = computed<Choice[]>(() =>
 const backdrops = computed<Choice[]>(() =>
   BACKDROPS.map((value) => ({ value, label: t(`codeEditor.stage.backdrops.${value}`) })));
 
-// A half-typed number is not a size yet, so the widget keeps the last good one.
-function resize(side: keyof WidgetSize, typed: string | number): void {
-  const pixels = Math.round(Number(typed));
+// What the two boxes hold. A half-typed number is not a size yet, so the widget keeps the last good one.
+const typed = ref<WidgetSize>({ ...custom.value });
 
-  if (pixels >= SMALLEST && pixels <= LARGEST) {
+watch(custom, (next) => {
+  typed.value = { ...next };
+});
+
+function resize(side: keyof WidgetSize, pixels: number): void {
+  typed.value = { ...typed.value, [side]: pixels };
+
+  if (Number.isInteger(pixels) && pixels >= SMALLEST && pixels <= LARGEST) {
     custom.value = { ...custom.value, [side]: pixels };
   }
 }
@@ -106,25 +113,27 @@ function resize(side: keyof WidgetSize, typed: string | number): void {
         </Button>
       </div>
     </div>
-    <div v-if="size === 'custom'" class="flex items-center gap-2">
-      <Input
-        type="number"
-        :min="SMALLEST"
-        :max="LARGEST"
-        :default-value="custom.width"
-        :aria-label="$t('codeEditor.stage.width')"
-        data-stage-width
-        @update:model-value="resize('width', $event)"
-      />
-      <Input
-        type="number"
-        :min="SMALLEST"
-        :max="LARGEST"
-        :default-value="custom.height"
-        :aria-label="$t('codeEditor.stage.height')"
-        data-stage-height
-        @update:model-value="resize('height', $event)"
-      />
+    <div v-if="size === 'custom'" class="flex items-start gap-2">
+      <Field>
+        <NumberInput
+          :min="SMALLEST"
+          :max="LARGEST"
+          :model-value="typed.width"
+          :aria-label="$t('codeEditor.stage.width')"
+          data-stage-width
+          @update:model-value="resize('width', $event)"
+        />
+      </Field>
+      <Field>
+        <NumberInput
+          :min="SMALLEST"
+          :max="LARGEST"
+          :model-value="typed.height"
+          :aria-label="$t('codeEditor.stage.height')"
+          data-stage-height
+          @update:model-value="resize('height', $event)"
+        />
+      </Field>
     </div>
   </div>
 </template>

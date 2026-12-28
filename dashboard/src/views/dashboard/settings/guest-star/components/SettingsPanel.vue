@@ -19,15 +19,17 @@ import { useGuestStarSettings, useSaveGuestStarSettings, type GuestStarSettings 
 import ActionRow from '@/components/layout/ActionRow.vue';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import GatedSwitch from '@/components/layout/GatedSwitch.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import OptionSelect, { type Choice } from '@/components/layout/OptionSelect.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Field } from '@/components/ui/field';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { useSettingsDraft } from '@/composables/useSettingsDraft';
+import { useTouched } from '@/composables/useTouched';
 
 import { useGuestStarFailure } from '../guestStarFailure';
 
@@ -35,6 +37,7 @@ const layouts = ['TILED_LAYOUT', 'SCREENSHARE_LAYOUT', 'HORIZONTAL_LAYOUT', 'VER
 
 const { t } = useI18n();
 const { can } = useCan();
+const { check } = useTouched();
 const { notify } = useGuestStarFailure();
 const { channelId } = useCurrentChannel();
 
@@ -89,6 +92,13 @@ async function send(form: SettingsForm): Promise<void> {
   await save.mutateAsync(form);
 }
 
+function submitChecked(): void {
+  if (!check())
+    return;
+
+  submit();
+}
+
 // Only the links change: a typed setting stays in the form until Save.
 function makeNewLinks(): void {
   regenerate.mutate({ regenerateBrowserSources: true }, {
@@ -140,16 +150,15 @@ function makeNewLinks(): void {
         :title="$t('dashboard.settings.guestStar.settings.slotCount')"
         :description="$t('dashboard.settings.guestStar.settings.slotCountHelp')"
       >
-        <Input
-          v-if="canWrite"
-          type="number"
-          min="1"
-          class="w-28 text-end"
-          data-setting="slotCount"
-          :aria-label="$t('dashboard.settings.guestStar.settings.slotCount')"
-          :model-value="draft.slotCount"
-          @update:model-value="draft.slotCount = Number($event)"
-        />
+        <Field v-if="canWrite" class="w-32">
+          <NumberInput
+            v-model="draft.slotCount"
+            :min="1"
+            class="text-end"
+            data-setting="slotCount"
+            :aria-label="$t('dashboard.settings.guestStar.settings.slotCount')"
+          />
+        </Field>
         <span v-else class="text-sm tabular-nums" data-setting="slotCount">{{ draft.slotCount }}</span>
       </ActionRow>
       <ActionRow :title="$t('dashboard.settings.guestStar.settings.groupLayout')">
@@ -183,7 +192,7 @@ function makeNewLinks(): void {
         :variant="dirty ? 'default' : 'outline'"
         :loading="save.isPending.value"
         :disabled-reason="dirty ? undefined : $t('common.off.noChanges')"
-        @click="submit"
+        @click="submitChecked"
       >
         {{ $t("dashboard.settings.guestStar.settings.save") }}
       </Button>

@@ -13,9 +13,9 @@
 // With no tier picked there is nothing to last, so the length waits for a tier.
 import { computed } from 'vue';
 
+import NumberInput from '@/components/layout/NumberInput.vue';
 import OptionSelect, { type Choice } from '@/components/layout/OptionSelect.vue';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 
 import { MAX_MONTHS, MIN_MONTHS } from './tierLength';
@@ -47,11 +47,11 @@ const noTier = computed<boolean>(() => tierId.value === '');
   <Field>
     <FieldLabel :for="`${props.id}-months`">{{ $t('dashboard.admin.billing.length.months') }}</FieldLabel>
     <div class="flex items-center gap-4">
-      <Input
+      <NumberInput
         :id="`${props.id}-months`"
         v-model="months"
         data-length-months
-        type="number"
+        as-text
         class="w-28"
         :min="MIN_MONTHS"
         :max="MAX_MONTHS"

@@ -24,15 +24,14 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import DurationInput from '@/components/layout/DurationInput.vue';
 import { Button } from '@/components/ui/button';
-import { FieldError } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import NumberInput from '@/components/layout/NumberInput.vue';
+import { Field, FieldError } from '@/components/ui/field';
 import { useCan } from '@/composables/useCan';
 
 import {
   nextStep,
   stepActions,
   withAction,
-  type DraftStep,
   type EscalationDraft,
   type StepAction,
 } from '../escalationDraft';
@@ -56,15 +55,12 @@ const canAdd = computed(() => draft.value.ladder.length < Number(props.limits.ma
 const canRemove = computed(() => draft.value.ladder.length > Number(props.limits.minLadderSteps));
 
 function stepErrors(index: number): string[] {
-  const keys = ['atOffense', 'action', 'timeoutSeconds'] as const;
+  // The offense number has its own field, so its refusal shows there.
+  const keys = ['action', 'timeoutSeconds'] as const;
 
   return keys
     .map((key) => props.errors[`ladder[${index}].${key}`])
     .filter((message): message is string => message !== undefined);
-}
-
-function setOffense(step: DraftStep, typed: string | number): void {
-  step.atOffense = Number(typed);
 }
 
 function setAction(index: number, action: StepAction): void {
@@ -108,35 +104,34 @@ function removeStep(index: number): void {
         class="min-h-11 rounded-lg px-3 py-2"
       >
         <div class="flex flex-wrap items-center gap-3">
-          <label class="flex items-center gap-2 text-sm font-medium">
-            {{ $t("dashboard.settings.escalation.ladder.atOffense") }}
-            <Input
-              type="number"
-              inputmode="numeric"
-              data-step-field="atOffense"
-              class="w-20 text-end"
-              :model-value="step.atOffense"
-              :min="1"
-              :aria-invalid="errors[`ladder[${index}].atOffense`] ? 'true' : undefined"
-              @update:model-value="setOffense(step, $event)"
-            />
-          </label>
+          <Field class="w-auto" :error="errors[`ladder[${index}].atOffense`]">
+            <label class="flex items-center gap-2 text-sm font-medium">
+              {{ $t("dashboard.settings.escalation.ladder.atOffense") }}
+              <NumberInput
+                v-model="step.atOffense"
+                data-step-field="atOffense"
+                class="w-20 text-end"
+                :min="1"
+              />
+            </label>
+          </Field>
           <SegmentedControl
             :model-value="step.action"
             :label="$t('dashboard.settings.escalation.ladder.action')"
             :options="options"
             @update:model-value="setAction(index, $event)"
           />
-          <DurationInput
-            v-if="step.action === 'timeout'"
-            :model-value="step.timeoutSeconds ?? 0"
-            data-step-field="timeoutSeconds"
-            class="w-24 text-end"
-            :aria-label="$t('dashboard.settings.escalation.ladder.timeoutSeconds')"
-            :min="Number(limits.minTimeoutSeconds)"
-            :max="Number(limits.maxTimeoutSeconds)"
-            @update:model-value="step.timeoutSeconds = $event"
-          />
+          <Field v-if="step.action === 'timeout'" class="w-40">
+            <DurationInput
+              :model-value="step.timeoutSeconds ?? 0"
+              data-step-field="timeoutSeconds"
+              class="text-end"
+              :aria-label="$t('dashboard.settings.escalation.ladder.timeoutSeconds')"
+              :min="Number(limits.minTimeoutSeconds)"
+              :max="Number(limits.maxTimeoutSeconds)"
+              @update:model-value="step.timeoutSeconds = $event"
+            />
+          </Field>
           <!-- A rung edits inline, so the row has no Edit; the shared Delete shows while a rung may go. -->
           <RowEditDelete
             class="ms-auto"

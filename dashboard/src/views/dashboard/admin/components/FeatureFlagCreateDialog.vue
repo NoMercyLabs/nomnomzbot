@@ -10,7 +10,7 @@
 -->
 <script setup lang="ts">
 // A new flag. No channel follows it yet, so it saves without the count of who it reaches.
-import { computed, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useSaveAdminFeatureFlag } from '@/api/adminFeatureFlags';
@@ -18,7 +18,7 @@ import FormDialog from '@/components/layout/FormDialog.vue';
 import { errorText, fieldErrorLines } from '@/lib/errors';
 
 import FeatureFlagFields from './FeatureFlagFields.vue';
-import { flagForm, flagRequest, isRolloutValid, type FlagForm } from './featureFlagForm';
+import { flagForm, flagRequest, type FlagForm } from './featureFlagForm';
 
 const open = defineModel<boolean>('open', { required: true });
 
@@ -27,15 +27,6 @@ const save = useSaveAdminFeatureFlag();
 
 const form = ref<FlagForm>(flagForm(null));
 const error = ref<string | undefined>(undefined);
-const ready = computed(() => form.value.key.trim() !== '' && isRolloutValid(form.value));
-const notReady = computed<string | undefined>(() => {
-  if (ready.value)
-    return undefined;
-
-  return form.value.key.trim() === ''
-    ? t('common.off.fillIn')
-    : t('common.off.fixFields');
-});
 
 watch(open, (shown) => {
   if (!shown) return;
@@ -65,7 +56,6 @@ async function submit(): Promise<void> {
     :action="$t('dashboard.admin.featureFlags.create')"
     :pending="save.isPending.value"
     :error="error"
-    :disabled-reason="notReady"
     @submit="submit"
   >
     <FeatureFlagFields v-model:form="form" :saved="false" />

@@ -26,16 +26,17 @@ import {
 } from '@/api/adScheduler';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import { Button } from '@/components/ui/button';
-import { FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { Field, FieldLabel } from '@/components/ui/field';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useOffReason } from '@/composables/useOffReason';
 import { usePanelState } from '@/composables/usePanelState';
 import { useSettingsDraft } from '@/composables/useSettingsDraft';
+import { useTouched } from '@/composables/useTouched';
 import { clockTime } from '@/lib/time';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
@@ -48,6 +49,8 @@ const { t, locale } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
 const { saveOff } = useOffReason();
+
+const { check } = useTouched();
 
 const status = useAdScheduler(channelId);
 const save = useSaveAdScheduler(channelId);
@@ -120,6 +123,13 @@ function refused(error: Error): void {
   toast.error(t('dashboard.settings.adScheduler.saveError', { reason: error.message }));
 }
 
+function submitChecked(): void {
+  if (!check())
+    return;
+
+  submit();
+}
+
 // Saving the policy clears the block, so Try again sends the saved policy once more.
 function retry(): void {
   const saved = status.data.value?.settings;
@@ -146,7 +156,7 @@ const blockedRetry = computed<(() => void) | undefined>(() =>
         :variant="dirty ? 'default' : 'outline'"
         :loading="save.isPending.value"
         :disabled-reason="saveOff({ dirty, invalid: fullNeedsOptIn })"
-        @click="submit"
+        @click="submitChecked"
       >
         <Check aria-hidden="true" />
         {{
@@ -241,16 +251,15 @@ const blockedRetry = computed<(() => void) | undefined>(() =>
       <section class="rounded-xl border bg-card p-6" data-section="thresholds">
         <h2 class="text-base font-medium">{{ $t("dashboard.settings.adScheduler.thresholds.title") }}</h2>
         <div class="mt-4 grid gap-4 sm:grid-cols-2">
-          <div v-for="field in numberFields" :key="field">
+          <Field v-for="field in numberFields" :key="field">
             <FieldLabel :for="`ad-${field}`">{{ $t(`dashboard.settings.adScheduler.thresholds.${field}`) }}</FieldLabel>
-            <Input
+            <NumberInput
               :id="`ad-${field}`"
-              v-model.number="draft[field]"
-              type="number"
-              min="0"
+              v-model="draft[field]"
+              :min="0"
               :disabled="!canManage"
             />
-          </div>
+          </Field>
         </div>
       </section>
 

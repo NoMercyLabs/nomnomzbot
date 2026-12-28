@@ -29,23 +29,7 @@ const sharedParts = [
 ] as const satisfies readonly string[];
 
 const withoutTouched = [
-  'components/code-editor/EditorFileList.vue',
-  'components/code-editor/preview/PreviewStageBar.vue',
   'components/layout/TargetPicker.vue',
-  'components/layout/profile/ProfileNoteEdit.vue',
-  'components/layout/profile/ProfileWarn.vue',
-  'components/spam/SpamSettingsForm.vue',
-  'views/dashboard/admin/components/AdminRewardPayloadEditor.vue',
-  'views/dashboard/admin/components/AdminSoundClipPayloadEditor.vue',
-  'views/dashboard/admin/components/AdminTimerPayloadEditor.vue',
-  'views/dashboard/admin/components/BillingInvitesPanel.vue',
-  'views/dashboard/admin/components/BillingPricedUnitsPanel.vue',
-  'views/dashboard/admin/components/BillingTiersPanel.vue',
-  'views/dashboard/admin/components/FeatureFlagFields.vue',
-  'views/dashboard/admin/components/SendNoticeDialog.vue',
-  'views/dashboard/admin/components/TenantLimitsPanel.vue',
-  'views/dashboard/admin/components/TierLengthFields.vue',
-  'views/dashboard/admin/components/TierLimitRows.vue',
   'views/dashboard/catalog/components/CatalogDialogs.vue',
   'views/dashboard/chat/components/ChatComposer.vue',
   'views/dashboard/chat/components/ModToolsPanel.vue',
@@ -72,14 +56,6 @@ const withoutTouched = [
   'views/dashboard/pipelines/components/PlacementField.vue',
   'views/dashboard/pipelines/components/TestRunInput.vue',
   'views/dashboard/pipelines/components/TtsSegmentsField.vue',
-  'views/dashboard/settings/BasicsView.vue',
-  'views/dashboard/settings/EngagementView.vue',
-  'views/dashboard/settings/ad-scheduler/AdSchedulerView.vue',
-  'views/dashboard/settings/custom-event-feeds/components/EventFeedFields.vue',
-  'views/dashboard/settings/escalation/components/LadderPanel.vue',
-  'views/dashboard/settings/guest-star/components/SettingsPanel.vue',
-  'views/dashboard/settings/guest-star/components/SlotsPanel.vue',
-  'views/dashboard/settings/webhooks/components/OutboundFields.vue',
   'views/dashboard/sounds/SoundClipAddDialog.vue',
   'views/dashboard/sounds/SoundClipEditor.vue',
   'views/dashboard/stream/RaidRulesPanel.vue',
@@ -94,7 +70,6 @@ const withoutTouched = [
   'views/dashboard/visual-editor/components/InspectorPanel.vue',
   'views/dashboard/voice-triggers/components/NewVoiceTriggerDialog.vue',
   'views/dashboard/voice-triggers/components/VoiceTriggerEditor.vue',
-  'views/site/login/components/BotChooser.vue',
 ] as const satisfies readonly string[];
 
 function vueSources(folder: string): string[] {
