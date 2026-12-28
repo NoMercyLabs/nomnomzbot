@@ -187,11 +187,11 @@ const quietTextClass = computed<string>(() =>
       />
     </component>
     <!-- More controls than one row holds (a guest's switches, volume and buttons on a phone) wrap inside the row,
-         never past its edge. -->
+         never past its edge. A list that passes the slot on without controls keeps no room for them. -->
     <div
       v-if="$slots.trailing"
       data-slot="summary-row-trailing"
-      class="my-1.5 ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 pr-(--row-pad-x) [&>[data-variant=ghost][data-size^=icon]:last-child]:-mr-2"
+      class="my-1.5 ml-auto flex empty:hidden max-w-full shrink-0 flex-wrap items-center justify-end gap-2 pr-(--row-pad-x) [&>[data-variant=ghost][data-size^=icon]:last-child]:-mr-2"
       :class="stackTrailingClass"
     >
       <slot name="trailing" />
