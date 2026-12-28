@@ -166,7 +166,7 @@ Changing needs the matching `:write` action, which starts at Editor.
 | `/inbound/{endpointId}/rotate-token` | POST returns the endpoint with a new `ingestUrl`. The old URL stops working at once. |
 | `/outbound` | GET a page of endpoints. POST `name`, `fqdn`, `subscribedEventTypes`, and optionally `path`, `bodyTemplate`, `bodyIsJson` (default true), `customHeaders` (a name-to-value map) and `isEnabled` (default true). The answer holds `endpoint` and `signingSecret`, the only time you see the secret. |
 | `/outbound/{endpointId}` | GET one endpoint. PUT a changed `name`, `subscribedEventTypes`, `bodyTemplate`, `bodyIsJson`, `customHeaders` or `isEnabled`; host and path are fixed. DELETE retires the endpoint. |
-| `/outbound/event-catalogue` | GET the `eventType`, `labelKey` and `categoryKey` of every event you can subscribe to. `subscribedEventTypes` takes these names, or `*` for every event; any other name is refused. |
+| `/outbound/event-catalogue` | GET the `eventType`, `labelKey` and `categoryKey` of every event you can subscribe to. `subscribedEventTypes` takes these names, or `*` for all of these events; any other name is refused. |
 | `/outbound/{endpointId}/rotate-secret` | POST returns `endpoint` and the new `signingSecret`, again shown once. |
 | `/outbound/{endpointId}/reenable` | POST switches the endpoint back on and clears its failure count and reason. |
 | `/outbound/{endpointId}/deliveries` | GET a page of deliveries: `id`, `endpointId`, `eventType`, `attempt`, `status`, `responseCode`, `durationMs`, `nextRetryAt`, `error` and `createdAt`. The sent body is not returned. Automatic retries update their row; a manual retry adds a row. |

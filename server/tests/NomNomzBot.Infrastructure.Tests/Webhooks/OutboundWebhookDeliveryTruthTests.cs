@@ -289,7 +289,7 @@ public sealed class OutboundWebhookDeliveryTruthTests
             EventId: Guid.CreateVersion7(),
             BroadcasterId: Channel,
             StreamPosition: 1,
-            EventType: "test.event",
+            EventType: "FollowEvent",
             EventVersion: 1,
             Source: "test",
             PayloadJson: "{}",
