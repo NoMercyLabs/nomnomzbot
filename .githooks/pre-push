@@ -45,6 +45,14 @@ done
 
 [ -z "$touched" ] && exit 0
 
+# A push to master with a commit whose own CI run is green has nothing left to prove here, and master's CI runs
+# again before a deploy. The second full lint held a finished release for ten minutes and more (2026-12-28).
+# No answer from GitHub means the lint runs.
+if [ -z "$lane" ]; then
+  proven=$(gh run list --commit "$pushed" --workflow CI --status success --limit 1 --json databaseId --jq '.[].databaseId' 2>/dev/null)
+  [ -n "$proven" ] && { echo "pre-push: CI run $proven is green on $pushed"; exit 0; }
+fi
+
 # One gate for every worktree, in the main tree: a gate inside the pushing worktree started cold each time (npm ci,
 # no lint or type-check cache), and one push waited 14 minutes for it (2026-12-08).
 root=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
