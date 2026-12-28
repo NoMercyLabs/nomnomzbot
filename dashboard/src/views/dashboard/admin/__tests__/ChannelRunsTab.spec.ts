@@ -315,7 +315,7 @@ describe('Runs tab list', () => {
     expect(read.options.params?.query?.sections).toBe('runs');
     expect(rows()).toHaveLength(2);
     expect(failed.textContent).toContain('Oct\u00A030,\u00A02026');
-    expect(failed.textContent).toContain('command');
+    expect(failed.textContent).toContain('Command');
     expect(failed.textContent).toContain('Greet command');
     expect(failed.textContent).toContain('Made_Up_Viewer');
     expect(failed.textContent).not.toContain('pipe-greet');
@@ -324,7 +324,7 @@ describe('Runs tab list', () => {
     expect(failed.textContent).toContain('12.4 sec');
     expect(failed.textContent).toContain('Timeout');
     expect(failed.textContent).toContain('tts.speak did not answer in time');
-    expect(old.textContent).toContain('timer');
+    expect(old.textContent).toContain('Timer');
     expect(old.textContent).toContain('Succeeded');
     expect(old.textContent).toContain('300 ms');
   });
@@ -435,7 +435,7 @@ describe('Run detail sheet', () => {
     await open('/app/admin/channels/t1/runs?run=101');
 
     expect(sheet()).not.toBeNull();
-    expect(sheet()!.textContent).toContain('command');
+    expect(sheet()!.textContent).toContain('Command');
     expect(sheet()!.textContent).toContain('Made_Up_Viewer');
   });
 
