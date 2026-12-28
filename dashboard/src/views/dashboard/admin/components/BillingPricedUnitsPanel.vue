@@ -21,6 +21,7 @@ import {
 } from '@/api/adminBilling';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import FormDialog from '@/components/layout/FormDialog.vue';
+import OptionSelect, { type Choice } from '@/components/layout/OptionSelect.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
@@ -28,12 +29,18 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { centsAsMoney } from '@/lib/number';
+import { sortedByText } from '@/lib/order';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 
 import { wholeNumber } from './tierForm';
 
-const { t, n, locale } = useI18n();
+const {
+  t,
+  te,
+  n,
+  locale,
+} = useI18n();
 const { can } = usePlatformCan();
 
 const units = useBillingPricedUnits();
@@ -56,21 +63,63 @@ const rows = computed<PricedUnit[]>(() => units.data.value ?? []);
 // Without the list the question cannot tell a first price from a changed one.
 const listLoaded = computed<boolean>(() => units.data.value !== undefined);
 
-const currencyCode = /^[A-Z]{3}$/;
+// What the bot meters and a price can stand on: ScriptExecutionMeter.cs and PricedUnitKeys. No endpoint lists them.
+const meteredUnits = ['sandbox_exec_ms', 'tts_characters'] as const satisfies readonly string[];
+
+// A stored unit the dashboard has no name for shows its key.
+function unitName(key: string): string {
+  const words = `dashboard.admin.billing.units.names.${key}`;
+
+  return te(words)
+    ? t(words)
+    : key;
+}
+
+const unitChoices = computed<Choice[]>(() => {
+  const keys = new Set<string>(meteredUnits);
+
+  for (const unit of rows.value) {
+    keys.add(unit.unitKey);
+  }
+
+  const choices = [...keys].map((key) => ({ value: key, label: unitName(key) }));
+
+  return sortedByText(choices, (choice) => choice.label);
+});
+
+const currencyChoices = computed<Choice[]>(() => {
+  const names = new Intl.DisplayNames([locale.value], { type: 'currency' });
+  // The stored code stays in the list, also when this browser does not know it.
+  const codes = new Set<string>(Intl.supportedValuesOf('currency')).add(currency.value);
+  const choices = [...codes].map((code) => ({ value: code, label: `${code} ${names.of(code) ?? ''}`.trim() }));
+
+  return sortedByText(choices, (choice) => choice.label);
+});
+
+// A unit that has a price opens with that price, so a new price never changes its currency by accident.
+function pickUnit(key: string): void {
+  const stored = rows.value.find((unit) => unit.unitKey === key);
+
+  unitKey.value = key;
+
+  if (stored === undefined) return;
+
+  currency.value = stored.currency;
+  price.value = stored.priceMinorUnitsPerBatch;
+  batchSize.value = stored.batchSize;
+}
 
 // The price as the server takes it, or null while a field is empty or wrong.
 const typed = computed<AuthorPricedUnitRequest | null>(() => {
-  const name = unitKey.value.trim();
-  const code = currency.value.trim().toUpperCase();
   const minorUnits = wholeNumber(price.value, 0);
   const batch = wholeNumber(batchSize.value, 1);
 
-  if (name === '' || !currencyCode.test(code) || minorUnits === null || batch === null)
+  if (unitKey.value === '' || minorUnits === null || batch === null)
     return null;
 
   return {
-    unitKey: name,
-    currency: code,
+    unitKey: unitKey.value,
+    currency: currency.value,
     priceMinorUnitsPerBatch: minorUnits,
     batchSize: batch,
   };
@@ -148,7 +197,7 @@ function confirmSave(): void {
         v-for="unit in rows"
         :key="unit.id"
         data-unit-row
-        :title="unit.unitKey"
+        :title="unitName(unit.unitKey)"
         :detail="priceText(unit)"
       />
     </RowGroup>
@@ -165,16 +214,25 @@ function confirmSave(): void {
   >
     <Field>
       <FieldLabel for="unit-key">{{ t('dashboard.admin.billing.units.key') }}</FieldLabel>
-      <Input id="unit-key" v-model="unitKey" data-unit-key />
+      <OptionSelect
+        id="unit-key"
+        :model-value="unitKey"
+        data-unit-key
+        :options="unitChoices"
+        :placeholder="t('dashboard.admin.billing.units.pick')"
+        @update:model-value="pickUnit"
+      />
     </Field>
     <Field>
       <FieldLabel for="unit-currency">{{ t('dashboard.admin.billing.units.currency') }}</FieldLabel>
-      <Input
+      <OptionSelect
         id="unit-currency"
         v-model="currency"
+        searchable
         data-unit-currency
-        class="w-28!"
-        maxlength="3"
+        :options="currencyChoices"
+        :search-placeholder="t('dashboard.admin.billing.units.currencySearch')"
+        :empty-text="t('dashboard.admin.billing.units.currencyNone')"
       />
     </Field>
     <Field>
@@ -203,7 +261,7 @@ function confirmSave(): void {
   <ConfirmDialog
     v-model:open="asking"
     tone="default"
-    :title="t('dashboard.admin.billing.units.confirmTitle', { unit: typed?.unitKey ?? '' })"
+    :title="t('dashboard.admin.billing.units.confirmTitle', { unit: unitName(unitKey) })"
     :consequences="consequences"
     :action="t('dashboard.admin.billing.units.save')"
     :pending="author.isPending.value"

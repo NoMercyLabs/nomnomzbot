@@ -4,12 +4,6 @@
       "title": "Tenants",
       "crumb": "Beheer",
       "reasonOpen": "Openen",
-      "person": {
-        "placeholder": "Zoek op login of weergavenaam",
-        "clear": "Kies iemand anders",
-        "none": "Niemand heet zo.",
-        "failed": "Het zoeken is niet geladen. Probeer opnieuw."
-      },
       "status": {
         "active": "Actief",
         "suspended": "Geschorst",
@@ -894,8 +888,8 @@
         },
         "channel": {
           "title": "Kanaalfacturatie",
-          "id": "Kanaal-id",
-          "pick": "Vul een kanaal-id in om facturen en toekenningen te zien.",
+          "search": "Zoek een kanaal",
+          "pick": "Zoek een kanaal op naam om de facturen en cadeaus te zien.",
           "noInvoices": "Dit kanaal heeft geen facturen.",
           "noGifts": "Dit kanaal heeft geen lopende cadeaus.",
           "error": "De kanaalfacturatie kon niet laden.",
@@ -927,8 +921,15 @@
           "error": "De geprijsde eenheden konden niet laden.",
           "new": "Eenheid prijzen",
           "save": "Prijs opslaan",
-          "key": "Eenheidssleutel",
+          "key": "Eenheid",
+          "pick": "Kies een eenheid",
+          "names": {
+            "sandbox_exec_ms": "Scriptduur (milliseconden)",
+            "tts_characters": "Tekens voor tekst-naar-spraak"
+          },
           "currency": "Valuta",
+          "currencySearch": "Zoek een valuta",
+          "currencyNone": "Geen valuta gevonden.",
           "priceInput": "Prijs per batch in kleinste eenheden",
           "batch": "Batchgrootte",
           "price": "{price} per {batch}",
@@ -1235,11 +1236,7 @@
           "permissionHint": "tenant:suspend",
           "outcome": "Uitkomst",
           "principal": "Operator",
-          "principalHint": "Zoek op login of weergavenaam",
           "tenant": "Kanaal",
-          "tenantHint": "Zoek op kanaalnaam",
-          "tenantClear": "Kies een ander kanaal",
-          "tenantNone": "Geen kanaal met die naam.",
           "from": "Vanaf dag",
           "to": "Tot dag"
         },
@@ -1681,6 +1678,9 @@
           "deploymentMode": "Alleen in deze hostmodus"
         },
         "choices": {
+          "minTierKey": {
+            "none": "Elke tier"
+          },
           "requiresConsent": {
             "none": "Geen toestemming nodig",
             "age_18_gambling": "De eigenaar bevestigde 18 jaar of ouder te zijn"
@@ -1713,7 +1713,7 @@
         "overrideLasts": "Dit blijft tot je de override verwijdert.",
         "overrideReplaces": "Dit vervangt de override die het kanaal nu heeft.",
         "overrideFields": {
-          "channel": "Kanaal-ID",
+          "channel": "Kanaal",
           "enabled": "Vlag aan forceren voor dit kanaal",
           "reason": "Reden",
           "expiresAt": "Eindigt op"

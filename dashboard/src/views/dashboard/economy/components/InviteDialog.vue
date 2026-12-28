@@ -15,6 +15,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useInviteJarChannel, type SavingsJar } from '@/api/economy';
+import ChannelPicker from '@/components/layout/ChannelPicker.vue';
 import FormDialog from '@/components/layout/FormDialog.vue';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -28,6 +29,7 @@ import {
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { errorText, fieldErrorLines } from '@/lib/errors';
 import { sortedByText } from '@/lib/order';
+import type { PersonChoice } from '@/lib/person';
 
 const roles = ['Partner', 'Viewer'] as const;
 
@@ -42,7 +44,7 @@ const sortedRoles = computed<string[]>(() =>
   sortedByText(roles, (item) =>
     t(`dashboard.economy.jars.invite.roles.${item}`)));
 
-const target = ref('');
+const target = ref<PersonChoice | null>(null);
 const role = ref<string>('Partner');
 const contributionCap = ref<number | ''>('');
 const withdrawalCap = ref<number | ''>('');
@@ -56,7 +58,7 @@ const numberOrNull = (value: number | ''): number | null =>
 watch(open, (isOpen: boolean): void => {
   if (!isOpen) return;
 
-  target.value = '';
+  target.value = null;
   role.value = 'Partner';
   contributionCap.value = '';
   withdrawalCap.value = '';
@@ -66,7 +68,7 @@ watch(open, (isOpen: boolean): void => {
 async function submit(): Promise<void> {
   if (props.jar === null) return;
 
-  if (target.value.trim() === '') {
+  if (target.value === null) {
     error.value = t('dashboard.economy.jars.invite.targetRequired');
 
     return;
@@ -79,7 +81,7 @@ async function submit(): Promise<void> {
       jarId: props.jar.id,
       invite: {
         jarId: props.jar.id,
-        invitedBroadcasterId: target.value.trim(),
+        invitedBroadcasterId: target.value.id,
         role: role.value,
         contributionCapPerStream: numberOrNull(contributionCap.value),
         withdrawalCap: numberOrNull(withdrawalCap.value),
@@ -112,11 +114,12 @@ async function submit(): Promise<void> {
         }}</FieldLabel>
         <FieldInfo>{{ $t('dashboard.economy.jars.invite.targetHelp') }}</FieldInfo>
       </div>
-      <Input
-        id="invite-target"
-        v-model="target"
-        autocomplete="off"
-        :aria-label="$t('dashboard.economy.jars.invite.target')"
+      <ChannelPicker
+        input-id="invite-target"
+        :label="$t('dashboard.economy.jars.invite.target')"
+        :picked="target"
+        :exclude="channelId"
+        @pick="target = $event"
       />
     </Field>
     <Field>

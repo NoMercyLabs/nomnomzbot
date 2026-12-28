@@ -36,6 +36,9 @@ import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { useQuestion } from '@/composables/useQuestion';
 import { useTime } from '@/composables/useTime';
+import type { PersonChoice } from '@/lib/person';
+
+import AdminChannelPicker from './AdminChannelPicker.vue';
 
 const props = defineProps<{ flagKey: string }>();
 
@@ -72,13 +75,13 @@ const rows = computed<FeatureFlagOverride[]>(() =>
 const state = usePanelState(overrides, () =>
   rows.value.length === 0);
 
-const channel = ref('');
+const channel = ref<PersonChoice | null>(null);
 const enabled = ref(false);
 const reason = ref('');
 const expiresAt = ref('');
 
 function empty(): void {
-  channel.value = '';
+  channel.value = null;
   enabled.value = false;
   reason.value = '';
   expiresAt.value = '';
@@ -87,14 +90,14 @@ function empty(): void {
 const askingSave = ref(false);
 const { subject: removing, asking: askingRemove, ask: askRemove } = useQuestion<FeatureFlagOverride>();
 
-// The override the typed channel already has on this flag; saving replaces it.
+// The override the picked channel already has on this flag; saving replaces it.
 const replaced = computed(() =>
-  rows.value.find((entry) => entry.broadcasterId === channel.value.trim()));
+  rows.value.find((entry) => entry.broadcasterId === channel.value?.id));
 
 const saveQuestion = computed<string>(() => {
   const words = {
     flag: props.flagKey,
-    channel: replaced.value?.channelName ?? channel.value.trim(),
+    channel: channel.value?.label ?? '',
   };
 
   return enabled.value
@@ -114,6 +117,8 @@ const saveConsequences = computed<string[]>(() => {
 
 // Both questions show a refusal themselves and stay open.
 function confirmSave(): void {
+  if (channel.value === null) return;
+
   const body = {
     isEnabled: enabled.value,
     reason: reason.value.trim() || null,
@@ -125,7 +130,7 @@ function confirmSave(): void {
   save.mutate(
     {
       flagKey: props.flagKey,
-      broadcasterId: channel.value.trim(),
+      broadcasterId: channel.value.id,
       body,
     },
     {
@@ -200,13 +205,19 @@ function whenOf(entry: FeatureFlagOverride): string {
     v-if="can('featureflag:write')"
     data-override-form
     class="grid gap-4"
-    @submit.prevent="askingSave = channel.trim() !== ''"
+    @submit.prevent="askingSave = channel !== null"
   >
     <Field>
       <FieldLabel :for="`${base}-channel`">
         {{ $t('dashboard.admin.featureFlags.overrideFields.channel') }}
       </FieldLabel>
-      <Input :id="`${base}-channel`" v-model="channel" data-field="overrideChannel" />
+      <AdminChannelPicker
+        page="feature-flags"
+        :input-id="`${base}-channel`"
+        data-field="overrideChannel"
+        :picked="channel"
+        @pick="channel = $event"
+      />
     </Field>
     <LabeledSwitch
       v-model="enabled"
@@ -236,7 +247,7 @@ function whenOf(entry: FeatureFlagOverride): string {
       class="justify-self-start"
       data-override-save
       :loading="save.isPending.value"
-      :disabled-reason="channel.trim() === '' ? $t('common.off.fillIn') : undefined"
+      :disabled-reason="channel === null ? $t('common.off.pick') : undefined"
     >
       {{ $t('dashboard.admin.featureFlags.overrideSave') }}
     </Button>

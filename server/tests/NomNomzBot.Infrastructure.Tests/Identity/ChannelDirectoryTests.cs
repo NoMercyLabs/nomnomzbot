@@ -141,6 +141,39 @@ public sealed class ChannelDirectoryTests
     }
 
     [Fact]
+    public async Task An_operator_finds_a_suspended_channel_by_name_and_reads_nothing_but_its_name()
+    {
+        AuthDbContext db = await SeededAsync();
+
+        Result<IReadOnlyList<ChannelChoiceDto>> result = await Service(db)
+            .SearchChannelChoicesAsync(" FILLZ ");
+
+        result.IsSuccess.Should().BeTrue();
+        result
+            .Value.Should()
+            .Equal(
+                new ChannelChoiceDto(Fillz, "fillz", "FillZ", "https://img/fillz.png", "twitch"),
+                new ChannelChoiceDto(Banned, "fillzclone", "FillzClone", null, "twitch")
+            );
+        typeof(ChannelChoiceDto)
+            .GetProperties()
+            .Select(p => p.Name)
+            .Should()
+            .BeEquivalentTo(["Id", "Login", "DisplayName", "ProfileImageUrl", "Provider"]);
+    }
+
+    [Fact]
+    public async Task An_operator_who_typed_no_name_gets_no_channels()
+    {
+        AuthDbContext db = await SeededAsync();
+
+        Result<IReadOnlyList<ChannelChoiceDto>> result = await Service(db)
+            .SearchChannelChoicesAsync("  ");
+
+        result.Value.Should().BeEmpty();
+    }
+
+    [Fact]
     public void The_directory_entry_carries_public_fields_only()
     {
         string[] fields = [.. typeof(PublicChannelDto).GetProperties().Select(p => p.Name)];

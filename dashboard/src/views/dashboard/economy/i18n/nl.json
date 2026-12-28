@@ -132,9 +132,9 @@
           "open": "Kanaal uitnodigen",
           "title": "Kanaal uitnodigen voor {name}",
           "description": "Het andere kanaal moet accepteren voordat het de pot kan gebruiken.",
-          "target": "Kanaal-ID",
-          "targetHelp": "Het ID van het kanaal dat je uitnodigt.",
-          "targetRequired": "Vul het kanaal in dat je uitnodigt.",
+          "target": "Kanaal",
+          "targetHelp": "Alleen kanalen die deze bot gebruiken staan in de lijst.",
+          "targetRequired": "Kies het kanaal dat je uitnodigt.",
           "role": "Rol",
           "roles": {
             "Partner": "Partner",

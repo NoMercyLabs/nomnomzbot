@@ -30,7 +30,6 @@ export const permissionAllowlist = [
       'admin/AdminPlatformDefaultsView.vue': 1,
       'overlays/components/NewOverlayDialog.vue': 2,
       'admin/components/AdminPager.vue': 2,
-      'admin/components/AuditFilterPicker.vue': 2,
       'admin/components/AuditFilters.vue': 1,
       'admin/components/BillingInvitesPanel.vue': 1,
       'admin/components/ChannelConnectionsTable.vue': 1,

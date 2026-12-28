@@ -13,7 +13,7 @@
 import type { AcceptableValue } from 'reka-ui';
 import { computed, ref } from 'vue';
 
-import { useAdminTenants } from '@/api/admin';
+import PersonPicker from '@/components/layout/PersonPicker.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -26,10 +26,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { personOn, type PersonChoice } from '@/lib/person';
 import ChevronDown from '~icons/nnz/chevron-down';
 
-import AuditFilterPicker, { type AuditPickerOption } from './AuditFilterPicker.vue';
-import { useChannelPickSearch } from './channelPickSearch';
+import AdminChannelPicker from './AdminChannelPicker.vue';
+import { useTenantSearch } from './tenantSearch';
 
 export type AuditFilterValues = {
   permission: string;
@@ -50,38 +51,26 @@ const setCount = computed<number>(
   () => Object.values(filters.value).filter((value) => value !== '').length,
 );
 
-const PICK_SIZE: number = 8;
-
 // The operator and the channel are found by name; the filter keeps the id of the pick, the field shows the name.
-const operatorSearch = ref('');
-const channelSearch = ref('');
-const operatorName = ref('');
-const channelName = ref('');
+const operator = ref<PersonChoice | null>(null);
+const channel = ref<PersonChoice | null>(null);
 
-// The operator is any person who joined; the channel is a streamer's, so that list asks for streamers only.
-const operatorFound = useAdminTenants(() => ({
-  search: operatorSearch.value.trim(),
-  page: 1,
-  take: PICK_SIZE,
-}));
-const { options: channelOptions, settled: channelsSettled } = useChannelPickSearch(channelSearch);
+// The operator is any person who joined, so this search names no kind.
+const operators = useTenantSearch({}, (person) => [{
+  ...personOn(person.platforms[0], person.userId),
+  label: person.displayName,
+  subLabel: person.login,
+}]);
+const operatorSearch = operators.search;
 
-const operatorOptions = computed<AuditPickerOption[]>(() =>
-  (operatorFound.data.value?.data ?? []).map((person) => ({
-    id: person.userId,
-    name: person.displayName,
-    hint: person.login,
-  }) as const satisfies AuditPickerOption),
-);
-
-function pickOperator(option: AuditPickerOption | null): void {
-  operatorName.value = option?.name ?? '';
-  change('principalId', option?.id ?? '');
+function pickOperator(person: PersonChoice | null): void {
+  operator.value = person;
+  change('principalId', person?.id ?? '');
 }
 
-function pickChannel(option: AuditPickerOption | null): void {
-  channelName.value = option?.name ?? '';
-  change('targetBroadcasterId', option?.id ?? '');
+function pickChannel(picked: PersonChoice | null): void {
+  channel.value = picked;
+  change('targetBroadcasterId', picked?.id ?? '');
 }
 
 function change(key: keyof AuditFilterValues, value: string | number): void {
@@ -134,27 +123,23 @@ function changeOutcome(value: AcceptableValue): void {
       </Field>
       <Field>
         <FieldLabel>{{ $t("dashboard.admin.audit.filters.principal") }}</FieldLabel>
-        <AuditFilterPicker
+        <PersonPicker
           v-model:search="operatorSearch"
-          :picked="filters.principalId === '' ? '' : operatorName"
-          :options="operatorOptions"
-          :settled="operatorFound.isSuccess.value"
-          :placeholder="$t('dashboard.admin.audit.filters.principalHint')"
-          :clear-label="$t('dashboard.admin.person.clear')"
-          :none-text="$t('dashboard.admin.person.none')"
+          :picked="filters.principalId === '' ? null : operator"
+          :people="operators.people.value"
+          :state="operators.state.value"
+          :error="operators.error.value"
+          :label="$t('dashboard.admin.audit.filters.principal')"
           @pick="pickOperator"
+          @retry="operators.retry"
         />
       </Field>
       <Field>
         <FieldLabel>{{ $t("dashboard.admin.audit.filters.tenant") }}</FieldLabel>
-        <AuditFilterPicker
-          v-model:search="channelSearch"
-          :picked="filters.targetBroadcasterId === '' ? '' : channelName"
-          :options="channelOptions"
-          :settled="channelsSettled"
-          :placeholder="$t('dashboard.admin.audit.filters.tenantHint')"
-          :clear-label="$t('dashboard.admin.audit.filters.tenantClear')"
-          :none-text="$t('dashboard.admin.audit.filters.tenantNone')"
+        <AdminChannelPicker
+          page="audit-log"
+          :picked="filters.targetBroadcasterId === '' ? null : channel"
+          :label="$t('dashboard.admin.audit.filters.tenant')"
           @pick="pickChannel"
         />
       </Field>

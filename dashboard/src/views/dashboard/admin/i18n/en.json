@@ -4,12 +4,6 @@
       "title": "Tenants",
       "crumb": "Admin",
       "reasonOpen": "Open",
-      "person": {
-        "placeholder": "Search by login or display name",
-        "clear": "Choose someone else",
-        "none": "Nobody matches that name.",
-        "failed": "The search did not load. Try again."
-      },
       "status": {
         "active": "Active",
         "suspended": "Suspended",
@@ -894,8 +888,8 @@
         },
         "channel": {
           "title": "Channel billing",
-          "id": "Channel id",
-          "pick": "Enter a channel id to see its invoices and grants.",
+          "search": "Search a channel",
+          "pick": "Search a channel by name to see its invoices and gifts.",
           "noInvoices": "This channel has no invoices.",
           "noGifts": "This channel has no live gifts.",
           "error": "The channel billing could not load.",
@@ -927,8 +921,15 @@
           "error": "The priced units could not load.",
           "new": "Price a unit",
           "save": "Save price",
-          "key": "Unit key",
+          "key": "Unit",
+          "pick": "Pick a unit",
+          "names": {
+            "sandbox_exec_ms": "Script run time (milliseconds)",
+            "tts_characters": "Text-to-speech characters"
+          },
           "currency": "Currency",
+          "currencySearch": "Search a currency",
+          "currencyNone": "No currency found.",
           "priceInput": "Price per batch in minor units",
           "batch": "Batch size",
           "price": "{price} per {batch}",
@@ -1235,11 +1236,7 @@
           "permissionHint": "tenant:suspend",
           "outcome": "Outcome",
           "principal": "Operator",
-          "principalHint": "Search by login or display name",
           "tenant": "Channel",
-          "tenantHint": "Search by channel name",
-          "tenantClear": "Choose another channel",
-          "tenantNone": "No channel matches that name.",
           "from": "From day",
           "to": "To day"
         },
@@ -1681,6 +1678,9 @@
           "deploymentMode": "Only in this deployment mode"
         },
         "choices": {
+          "minTierKey": {
+            "none": "Every tier"
+          },
           "requiresConsent": {
             "none": "No consent needed",
             "age_18_gambling": "The owner confirmed they are 18 or older"
@@ -1713,7 +1713,7 @@
         "overrideLasts": "It stays until you remove the override.",
         "overrideReplaces": "It replaces the override this channel has now.",
         "overrideFields": {
-          "channel": "Channel ID",
+          "channel": "Channel",
           "enabled": "Force the flag on for this channel",
           "reason": "Reason",
           "expiresAt": "Ends at"

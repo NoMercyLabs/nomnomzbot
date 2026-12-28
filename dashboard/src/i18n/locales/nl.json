@@ -411,6 +411,11 @@
         }
       }
     },
+    "channelPicker": {
+      "placeholder": "Zoek een kanaal",
+      "clear": "Kies een ander kanaal",
+      "none": "Geen kanaal gevonden met deze naam."
+    },
     "personPicker": {
       "placeholder": "Zoek een persoon",
       "clear": "Kies iemand anders",

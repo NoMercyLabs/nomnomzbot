@@ -17,6 +17,10 @@ type Asked = { path: string; query: Record<string, unknown> };
 
 const asked = vi.hoisted<Asked[]>(() => []);
 
+vi.mock('@/composables/usePlatformCan', () => ({
+  usePlatformCan: () => ({ known: { value: true }, can: () => true }),
+}));
+
 vi.mock('@/api/client', () => ({
   client: {
     use: () => undefined,
@@ -66,16 +70,11 @@ afterEach(() => {
 });
 
 describe('the audit filter pickers', () => {
-  it('read the tenants list: the operator picker takes any person, the channel picker only streamers', async () => {
+  it('ask the server for nobody before a name is typed', async () => {
     open(empty);
     await flushPromises();
 
-    const lists = asked.filter((call) => call.path.endsWith('/admin/tenants'));
-    const kinds = lists.map((call) => call.query.kind).sort();
-
-    expect(asked.some((call) => call.path.endsWith('/admin/users'))).toBe(false);
-    expect(lists).toHaveLength(2);
-    expect(kinds).toEqual(['streamer', undefined]);
+    expect(asked).toEqual([]);
   });
 });
 

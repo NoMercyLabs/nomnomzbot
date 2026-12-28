@@ -27,6 +27,7 @@ import type { KeyParts } from '@/lib/array';
 export type AdminTenant = components['schemas']['AdminTenant'];
 export type AdminTenantDetail = components['schemas']['AdminTenantDetail'];
 export type AdminTenantsPage = components['schemas']['PaginatedResponseOfAdminTenant'];
+export type ChannelChoice = components['schemas']['ChannelChoice'];
 export type AdminAccessGrant = components['schemas']['TenantAccessGrant'];
 export type AdminImpersonationToken = components['schemas']['ImpersonationToken'];
 
@@ -101,8 +102,10 @@ function listQuery({
 
 export function useAdminTenants(
   params: MaybeRefOrGetter<AdminTenantsParams>,
+  enabled: MaybeRefOrGetter<boolean> = true,
 ): UseQueryReturnType<AdminTenantsPage, Error> {
   return useQuery({
+    enabled: computed(() => toValue(enabled)),
     queryKey: computed(() => adminTenantsKey(toValue(params))),
     queryFn: async (): Promise<AdminTenantsPage> => {
       const { data, error, response } = await client.GET('/api/v{version}/admin/tenants', {
@@ -119,8 +122,46 @@ export function useAdminTenants(
   });
 }
 
+type ChoiceRequest = { params: { path: { version: string }; query: { search: string } } };
+
+// The bot checks the key of the page that asks, so every admin page with a channel picker has its own route.
+const channelChoicesOf = {
+  'billing': (request: ChoiceRequest) =>
+    client.GET('/api/v{version}/admin/channel-choices/billing', request),
+  'event-replay': (request: ChoiceRequest) =>
+    client.GET('/api/v{version}/admin/channel-choices/event-replay', request),
+  'feature-flags': (request: ChoiceRequest) =>
+    client.GET('/api/v{version}/admin/channel-choices/feature-flags', request),
+  'audit-log': (request: ChoiceRequest) =>
+    client.GET('/api/v{version}/admin/channel-choices/audit-log', request),
+};
+
+export type AdminChannelPage = keyof typeof channelChoicesOf;
+
+// The channels whose name holds the search, suspended ones too, for an admin who may not read the tenants list.
+export function useAdminChannelChoices(
+  page: MaybeRefOrGetter<AdminChannelPage>,
+  search: MaybeRefOrGetter<string>,
+): UseQueryReturnType<ChannelChoice[], Error> {
+  return useQuery({
+    enabled: computed(() => toValue(search) !== ''),
+    queryKey: computed(() => ['admin', 'channel-choices', toValue(page), toValue(search)] as const),
+    queryFn: async (): Promise<ChannelChoice[]> => {
+      const { data, error, response } = await channelChoicesOf[toValue(page)]({
+        params: { path: { version }, query: { search: toValue(search) } },
+      });
+
+      if (error !== undefined)
+        throw problemError('admin channel choices', response.status, error);
+
+      return data?.data ?? [];
+    },
+    placeholderData: keepPreviousData,
+  });
+}
+
 export function useAdminTenant(
-  id: MaybeRefOrGetter<string | null>,
+  id:MaybeRefOrGetter<string | null>,
 ): UseQueryReturnType<AdminTenantDetail | null, Error> {
   return useQuery({
     queryKey: computed(() => adminTenantKey(toValue(id))),

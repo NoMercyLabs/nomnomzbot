@@ -16,7 +16,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
 import { chooseOption } from '@/__tests__/chooseOption';
-import { fieldErrors, fieldLabels, unlinkedLabels } from '@/__tests__/fieldLinks';
+import { pickPerson } from '@/__tests__/choosePerson';
+import { fieldErrors,fieldLabels, unlinkedLabels } from '@/__tests__/fieldLinks';
 import { queryClient } from '@/api/queryClient';
 import { i18n } from '@/i18n';
 
@@ -76,6 +77,19 @@ const overrides = [
   },
 ];
 
+const geennoob = {
+  userId: 'u2',
+  displayName: 'geennoob',
+  login: 'geennoob',
+  platforms: ['twitch'],
+  channels: [{
+    broadcasterId: '01J0000000000000000000000B',
+    name: 'geennoob',
+    status: 'active',
+    provider: 'twitch',
+  }],
+};
+
 const loadedFlags: Answer = { data: { status: 'ok', data: flags }, response: { status: 200, ok: true } };
 let flagsRead: Answer = loadedFlags;
 
@@ -110,6 +124,12 @@ vi.mock('@/api/client', () => ({
 
       if (path.endsWith('/overrides'))
         return { data: { status: 'ok', data: overrides }, response: { status: 200, ok: true } };
+
+      if (path.endsWith('/admin/billing/tiers'))
+        return { data: { status: 'ok', data: [] }, response: { status: 200, ok: true } };
+
+      if (path.endsWith('/admin/tenants'))
+        return { data: { data: [geennoob] }, response: { status: 200, ok: true } };
 
       return flagsRead;
     },
@@ -250,7 +270,8 @@ describe('AdminFeatureFlagsView', () => {
 
     expect(field('description').value).toBe('New widget runtime');
     expect(field('rolloutPercentage').value).toBe('25');
-    expect(field('minTierKey').value).toBe('pro');
+    // No tier in the list has this key: the flag keeps it, and the save below sends it back.
+    expect(field('minTierKey').textContent).toContain('pro');
     expect(field('deploymentMode').textContent).toContain('Hosted (SaaS)');
 
     await type('[data-field="rolloutPercentage"]', '50');
@@ -350,7 +371,7 @@ describe('AdminFeatureFlagsView', () => {
   it('sets a per-channel override for the chosen flag with its reason and expiry', async () => {
     await open();
     await click('[data-flag-name="dark-launch"]');
-    await type('[data-field="overrideChannel"]', '01J0000000000000000000000B');
+    await pickPerson('[data-field="overrideChannel"]', 'geennoob');
     await type('[data-field="overrideReason"]', 'kill switch');
     await click('[data-field="overrideEnabled"] [role="switch"]');
     await click('[data-override-save]');
