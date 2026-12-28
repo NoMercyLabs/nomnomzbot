@@ -303,23 +303,52 @@ public sealed class CatalogService(
             ct
         );
 
-    public async Task<Result<CatalogPurchaseDto>> PurchaseAsync(
+    public Task<Result<CatalogPurchaseDto>> PurchaseAsync(
         Guid broadcasterId,
         PurchaseRequest request,
         CancellationToken ct = default
+    ) => SellAsync(broadcasterId, request, paymentId: null, ct);
+
+    public Task<Result<CatalogPurchaseDto>> PurchaseOnceAsync(
+        Guid broadcasterId,
+        PurchaseRequest request,
+        Guid paymentId,
+        CancellationToken ct = default
+    ) =>
+        SellAsync(
+            broadcasterId,
+            request with
+            {
+                IdempotencyKey = paymentId.ToString(),
+            },
+            paymentId,
+            ct
+        );
+
+    // With a payment id the ledger's unique index refuses the second of two calls at the same moment.
+    private async Task<Result<CatalogPurchaseDto>> SellAsync(
+        Guid broadcasterId,
+        PurchaseRequest request,
+        Guid? paymentId,
+        CancellationToken ct
     )
     {
         CatalogItem? item = await FindItemAsync(broadcasterId, request.ItemId, ct);
         if (item is null || !item.IsEnabled)
             return Result.Failure<CatalogPurchaseDto>("Item not available.", "NOT_FOUND");
 
-        // Idempotency: a retried purchase (same key) returns the original, refunded or not — no second charge.
+        // Idempotency: a retried purchase (same key) is never charged again, refunded or not. The caller gets the
+        // original, or a refusal when it asked for one payment only.
         if (!string.IsNullOrEmpty(request.IdempotencyKey))
         {
             CatalogPurchase? prior = await SoldPurchases(broadcasterId)
                 .FirstOrDefaultAsync(p => p.IdempotencyKey == request.IdempotencyKey, ct);
             if (prior is not null)
-                return Result.Success(ToDto(prior));
+                return paymentId switch
+                {
+                    null => Result.Success(ToDto(prior)),
+                    _ => Result.Failure<CatalogPurchaseDto>("Already bought.", "ALREADY_RECORDED"),
+                };
         }
 
         if (PermissionLevelNames.ToLevelValue(item.Permission) is not { } requiredLevel)
@@ -413,10 +442,11 @@ public sealed class CatalogService(
                 nameof(CurrencyEntryType.SpendCatalog),
                 nameof(CurrencyLedgerSourceType.CatalogItem),
                 item.Id,
-                EventId: null,
+                EventId: paymentId,
                 Reason: null,
                 ActorUserId: null,
-                IdempotencyKey: null
+                IdempotencyKey: null,
+                RefuseRepeat: paymentId is not null
             ),
             ct
         );

@@ -197,6 +197,82 @@ public sealed class CatalogStockConcurrencyTests : IDisposable
     }
 
     [Fact]
+    public async Task One_payment_asked_many_times_at_the_same_moment_buys_and_pays_once()
+    {
+        const int concurrency = 8;
+        Guid buyer = Guid.Parse("0192b000-0000-7000-8000-0000000000e3");
+        Guid payment = Guid.Parse("0192b000-0000-7000-8000-0000000000e4");
+        CatalogItem item = new()
+        {
+            BroadcasterId = Channel,
+            Name = "Air horn",
+            NameNormalized = "air horn",
+            SinkType = "none",
+            Cost = 10,
+            IsEnabled = true,
+            Permission = "Everyone",
+            StockLimit = 50,
+            StockRemaining = 50,
+        };
+        await using (EventStoreTestDbContext seed = NewContext())
+        {
+            await seed.Database.EnsureCreatedAsync();
+            await seed.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;");
+            seed.CurrencyConfigs.Add(
+                new()
+                {
+                    BroadcasterId = Channel,
+                    CurrencyName = "points",
+                    IsEnabled = true,
+                    StartingBalance = 0,
+                }
+            );
+            seed.CurrencyAccounts.Add(
+                new()
+                {
+                    BroadcasterId = Channel,
+                    ViewerUserId = buyer,
+                    ViewerTwitchUserId = string.Empty,
+                    Balance = 100,
+                }
+            );
+            seed.CatalogItems.Add(item);
+            await seed.SaveChangesAsync();
+        }
+
+        Result<CatalogPurchaseDto>[] results = await Task.WhenAll(
+            Enumerable
+                .Range(0, concurrency)
+                .Select(_ =>
+                    Task.Run(async () =>
+                    {
+                        await using EventStoreTestDbContext db = NewContext();
+                        return await NewCatalogService(db)
+                            .PurchaseOnceAsync(
+                                Channel,
+                                new(item.Id, buyer, null, 0, IdempotencyKey: null),
+                                payment
+                            );
+                    })
+                )
+        );
+
+        results.Count(r => r.IsSuccess).Should().Be(1);
+        results
+            .Where(r => r.IsFailure)
+            .Should()
+            .OnlyContain(r => r.ErrorCode == "ALREADY_RECORDED");
+        await using EventStoreTestDbContext verify = NewContext();
+        long balance = await verify
+            .CurrencyAccounts.Where(a => a.BroadcasterId == Channel && a.ViewerUserId == buyer)
+            .Select(a => a.Balance)
+            .SingleAsync();
+        balance.Should().Be(90, "the 10 points are taken once");
+        (await verify.CatalogPurchases.CountAsync()).Should().Be(1);
+        (await verify.CatalogItems.SingleAsync()).StockRemaining.Should().Be(49);
+    }
+
+    [Fact]
     public async Task Refunds_of_one_purchase_at_the_same_moment_pay_and_restock_once()
     {
         const int concurrency = 8;

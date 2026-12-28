@@ -86,6 +86,13 @@ public sealed class BroadcastGuardedCatalogService(
         CancellationToken ct = default
     ) => inner.PurchaseAsync(broadcasterId, request, ct);
 
+    public Task<Result<CatalogPurchaseDto>> PurchaseOnceAsync(
+        Guid broadcasterId,
+        PurchaseRequest request,
+        Guid paymentId,
+        CancellationToken ct = default
+    ) => inner.PurchaseOnceAsync(broadcasterId, request, paymentId, ct);
+
     public Task<Result<CatalogPurchaseDto>> RefundPurchaseAsync(
         Guid broadcasterId,
         long purchaseId,
