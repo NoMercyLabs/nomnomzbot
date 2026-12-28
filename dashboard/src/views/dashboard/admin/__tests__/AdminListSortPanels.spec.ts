@@ -14,6 +14,7 @@ import { createPinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref, type Component } from 'vue';
 
+import { chooseSort } from '@/__tests__/listSortMenu';
 import { i18n } from '@/i18n';
 
 import AdminAudioAssetsPanel from '../components/AdminAudioAssetsPanel.vue';
@@ -94,12 +95,7 @@ function order(view: VueWrapper, rowSelector: string, names: readonly string[]):
 }
 
 async function choose(view: VueWrapper, label: string): Promise<void> {
-  const segment = view
-    .findAll('[data-list-sort] [data-segmented] button')
-    .find((button) => button.text() === label);
-
-  await segment!.trigger('click');
-  await flushPromises();
+  await chooseSort(label, view.element);
 }
 
 const names = ['Alpha', 'Bravo', 'Charlie'];

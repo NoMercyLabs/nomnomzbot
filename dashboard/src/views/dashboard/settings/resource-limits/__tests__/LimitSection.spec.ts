@@ -12,6 +12,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { chooseSort } from '@/__tests__/listSortMenu';
 import { i18n } from '@/i18n';
 
 import type { LimitRow } from '../limitRows';
@@ -59,15 +60,6 @@ function order(): string[] {
     .map((meter) => ['Apple', 'Banana', 'Cherry'].find((name) => meter.text().includes(name)) ?? '');
 }
 
-async function choose(label: string): Promise<void> {
-  const segment = (mounted as VueWrapper)
-    .findAll('[data-list-sort] [data-segmented] button')
-    .find((button) => button.text() === label);
-
-  await segment!.trigger('click');
-  await flushPromises();
-}
-
 beforeEach(() => {
   window.localStorage.clear();
 });
@@ -81,7 +73,7 @@ describe('LimitSection sort', () => {
   it('opens A to Z and reorders the real rows by how full they are', async () => {
     expect(await shown()).toEqual(['Apple', 'Banana', 'Cherry']);
 
-    await choose('Most used');
+    await chooseSort('Most used', mounted!.element);
 
     expect(order()).toEqual(['Banana', 'Cherry', 'Apple']);
   });

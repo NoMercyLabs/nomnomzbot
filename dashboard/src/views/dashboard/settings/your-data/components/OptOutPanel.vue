@@ -11,6 +11,7 @@
 <script setup lang="ts">
 // Whether the bot may use your data for leaderboards and analytics: one row for this channel and one for
 // every channel. A row says how it stands and offers only the action that changes it. Both can be undone.
+// list-order: two fixed rows, this channel before every channel.
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 

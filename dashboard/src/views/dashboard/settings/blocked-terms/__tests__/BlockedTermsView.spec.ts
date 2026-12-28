@@ -84,12 +84,12 @@ afterEach(() => {
 });
 
 describe('BlockedTermsView', () => {
-  it('lists the terms Twitch holds', async () => {
+  it('lists the terms Twitch holds in alphabetical order', async () => {
     const page = await open();
 
     expect(page.findAll('[data-term]').map((row) => row.attributes('data-term'))).toEqual([
-      'spoiler',
       'free robux',
+      'spoiler',
     ]);
   });
 

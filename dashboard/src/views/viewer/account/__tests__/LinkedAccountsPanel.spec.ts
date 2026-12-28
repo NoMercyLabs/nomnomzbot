@@ -13,6 +13,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
+import { chooseSort, flipSort } from '@/__tests__/listSortMenu';
 import type { LinkedIdentity } from '@/api/viewerAccount';
 import { i18n } from '@/i18n';
 
@@ -83,21 +84,19 @@ describe('LinkedAccountsPanel sort', () => {
 
     expect(names(wrapper)).toEqual(['kick_name', 'twitch_name', 'youtube_name']);
 
-    await wrapper.get('[data-list-sort-flip]').trigger('click');
+    await flipSort(wrapper.element);
 
     expect(names(wrapper)).toEqual(['youtube_name', 'twitch_name', 'kick_name']);
   });
 
   it('shows the most recently linked first under Newest', async () => {
     const wrapper = await open();
-    const newest = wrapper.findAll('[data-list-sort] button')
-      .find((button) => button.text() === i18n.global.t('listSort.keys.created'));
 
-    await newest!.trigger('click');
+    await chooseSort(i18n.global.t('listSort.keys.created'), wrapper.element);
 
     expect(names(wrapper)).toEqual(['kick_name', 'twitch_name', 'youtube_name']);
 
-    await wrapper.get('[data-list-sort-flip]').trigger('click');
+    await flipSort(wrapper.element);
 
     expect(names(wrapper)).toEqual(['youtube_name', 'twitch_name', 'kick_name']);
   });

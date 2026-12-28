@@ -15,6 +15,7 @@ import { createPinia, setActivePinia, type Pinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
+import { chooseSort, flipSort, sortKeys } from '@/__tests__/listSortMenu';
 import { queryClient } from '@/api/queryClient';
 import DetailEditorPane from '@/components/layout/DetailEditorPane.vue';
 import { i18n } from '@/i18n';
@@ -285,23 +286,19 @@ describe('AdminSupportView', () => {
     const names = (): string[] =>
       [...document.body.querySelectorAll<HTMLElement>('[data-person-row]')]
         .map((row) => ['Alpha', 'Bravo', 'Charlie'].find((name) => row.textContent?.includes(name)) ?? '');
-    const segments = [...document.body.querySelectorAll<HTMLButtonElement>('[data-list-sort] [data-segmented] button')];
 
-    const choose = async (label: string): Promise<void> => {
-      segments.find((segment) => segment.textContent?.trim() === label)!.click();
-      await settle();
-    };
-
-    expect(segments.map((segment) => segment.textContent?.trim())).toEqual(['A to Z', 'Last seen', 'Most channels']);
+    expect(await sortKeys()).toEqual(['A to Z', 'Last seen', 'Most channels']);
     expect(names()).toEqual(['Alpha', 'Bravo', 'Charlie']);
 
-    await choose('Last seen');
+    await chooseSort('Last seen');
+    await settle();
     expect(names()).toEqual(['Bravo', 'Charlie', 'Alpha']);
 
-    await choose('Most channels');
+    await chooseSort('Most channels');
+    await settle();
     expect(names()).toEqual(['Alpha', 'Charlie', 'Bravo']);
 
-    document.body.querySelector<HTMLElement>('[data-list-sort-flip]')!.click();
+    await flipSort();
     await settle();
     expect(names()).toEqual(['Bravo', 'Charlie', 'Alpha']);
   });

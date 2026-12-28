@@ -15,6 +15,7 @@ import { createPinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Component } from 'vue';
 
+import { chooseSort, flipSort } from '@/__tests__/listSortMenu';
 import { queryClient } from '@/api/queryClient';
 import { i18n } from '@/i18n';
 
@@ -55,17 +56,11 @@ function order(view: VueWrapper, rowSelector: string, names: readonly string[]):
 }
 
 async function choose(view: VueWrapper, label: string): Promise<void> {
-  const segment = view
-    .findAll('[data-list-sort] [data-segmented] button')
-    .find((button) => button.text() === label);
-
-  await segment!.trigger('click');
-  await flushPromises();
+  await chooseSort(label, view.element);
 }
 
 async function flip(view: VueWrapper): Promise<void> {
-  await view.find('[data-list-sort-flip]').trigger('click');
-  await flushPromises();
+  await flipSort(view.element);
 }
 
 describe('the audit table sort', () => {

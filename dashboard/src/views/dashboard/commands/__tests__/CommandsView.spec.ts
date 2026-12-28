@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
+import { chooseSort } from '@/__tests__/listSortMenu';
 import {
   chooseTarget,
   openTargetPicker,
@@ -474,7 +475,7 @@ describe('CommandsView list', () => {
     await open('/app/commands?view=custom');
     expect(rowNames()).toEqual(['socials', 'hello', 'pipe']);
 
-    buttonByText('A to Z').click();
+    await chooseSort('A to Z');
     await settle();
 
     expect(rowNames()).toEqual(['hello', 'pipe', 'socials']);
@@ -608,7 +609,7 @@ describe('CommandsView list', () => {
 
   it('keeps the A to Z order after the page is opened again', async () => {
     await open('/app/commands?view=custom');
-    buttonByText('A to Z').click();
+    await chooseSort('A to Z');
     await settle();
     mounted!.unmount();
     mounted = null;

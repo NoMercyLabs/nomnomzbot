@@ -24,11 +24,13 @@ function keyItems(): HTMLElement[] {
 
 const textOf = (element: HTMLElement): string => element.textContent.trim();
 
-// The keys the open menu offers, in their order.
+// The keys the menu offers, in their order. The menu is closed again, so the next step can open it.
 export async function sortKeys(within: ParentNode = document.body): Promise<string[]> {
   await openMenu(within);
+  const labels: string[] = keyItems().map(textOf);
+  await openMenu(within);
 
-  return keyItems().map(textOf);
+  return labels;
 }
 
 export async function chooseSort(label: string, within: ParentNode = document.body): Promise<void> {

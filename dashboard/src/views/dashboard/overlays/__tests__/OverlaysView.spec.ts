@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
+import { chooseSort, flipSort } from '@/__tests__/listSortMenu';
 import { i18n } from '@/i18n';
 
 import type { Widget } from '@/api/widgets';
@@ -477,21 +478,17 @@ describe('OverlaysView', () => {
   it('sorts the list by last edit, by name and by last run, and flips the order', async () => {
     await open();
 
-    const sort = document.body.querySelector<HTMLElement>('[data-list-sort]')!;
-    const choose = (label: string): void =>
-      [...sort.querySelectorAll<HTMLElement>('button')].find((button) => button.textContent?.trim() === label)!.click();
-
     expect(rowNames()).toEqual(['Spotify NowPlaying', 'Feather Alert', 'Audio', 'Chat Box']);
 
-    choose('A to Z');
+    await chooseSort('A to Z');
     await settle();
     expect(rowNames()).toEqual(['Audio', 'Chat Box', 'Feather Alert', 'Spotify NowPlaying']);
 
-    sort.querySelector<HTMLElement>('[data-list-sort-flip]')!.click();
+    await flipSort();
     await settle();
     expect(rowNames()).toEqual(['Spotify NowPlaying', 'Feather Alert', 'Chat Box', 'Audio']);
 
-    choose('Last run');
+    await chooseSort('Last run');
     await settle();
     expect(rowNames()).toEqual(['Feather Alert', 'Chat Box', 'Spotify NowPlaying', 'Audio']);
   });

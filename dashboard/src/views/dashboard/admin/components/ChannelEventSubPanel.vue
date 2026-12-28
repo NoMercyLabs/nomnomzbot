@@ -10,8 +10,8 @@
 -->
 <script setup lang="ts">
 // The Twitch events tab of a channel console: the channel's EventSub subscription rows from the diagnostics
-// `eventsub` section, in the order the bot sends them (by event type). Only a failed or revoked row, or one
-// that is switched off, carries a badge.
+// `eventsub` section, the broken rows first and then by event name. Only a failed or revoked row, or one that
+// is switched off, carries a badge.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -28,6 +28,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { usePanelState } from '@/composables/usePanelState';
+import { byText } from '@/lib/order';
 import { DASH, humanize } from '@/lib/text';
 import { useEventName } from '@/views/dashboard/event-responses/components/useEventName';
 
@@ -37,12 +38,20 @@ const { t } = useI18n();
 const eventName = useEventName();
 
 const diagnostics = useChannelDiagnostics(() => props.channelId, ['eventsub']);
-const rows = computed<ChannelEventSub[]>(() => diagnostics.data.value?.eventSub ?? []);
 const state = usePanelState(diagnostics, (data) =>
   (data?.eventSub?.length ?? 0) === 0);
 
 const broken = (row: ChannelEventSub): boolean =>
   !row.enabled || row.status === 'failed' || row.status === 'revoked';
+
+const byEventName = byText<ChannelEventSub>((row) => eventName(row.eventType));
+const rows = computed<ChannelEventSub[]>(() => {
+  const sent = diagnostics.data.value?.eventSub ?? [];
+
+  return [...sent].sort(
+    (left, right) => Number(broken(right)) - Number(broken(left)) || byEventName(left, right),
+  );
+});
 
 function stateLabel(row: ChannelEventSub): string {
   const key = row.enabled

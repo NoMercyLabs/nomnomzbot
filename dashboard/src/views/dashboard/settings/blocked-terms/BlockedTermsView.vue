@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // The words Twitch holds back from the channel's chat. Twitch owns the list, so the page reads it live and reads
 // it again after each change. Add is the one primary action; Remove is outline, and it has no confirm because
-// adding the term again undoes it.
+// adding the term again undoes it. A person looks for a word, so the loaded terms read alphabetically.
 import { refDebounced } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -29,6 +29,7 @@ import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePagedRows } from '@/composables/usePagedRows';
 import { describeError, ownPermissionOf } from '@/lib/errors';
+import { sortedByText } from '@/lib/order';
 
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
 
@@ -40,6 +41,7 @@ const search = ref('');
 const typed = refDebounced(search, 300);
 const terms = useBlockedTerms(channelId, typed);
 const { rows, total, state } = usePagedRows(terms);
+const listed = computed<string[]>(() => sortedByText(rows.value, (term) => term));
 const add = useAddBlockedTerm(channelId);
 const remove = useRemoveBlockedTerm(channelId);
 
@@ -122,7 +124,7 @@ function drop(term: string): void {
     >
       <OwnPermissionNotice v-if="missing" :permission="missing" />
       <template v-else>
-        <SummaryRow v-for="term in rows" :key="term" :data-term="term" :title="term">
+        <SummaryRow v-for="term in listed":key="term" :data-term="term" :title="term">
           <template v-if="canEdit" #trailing>
             <Button
               variant="outline"

@@ -38,6 +38,7 @@ const calls: Call[] = [];
 const held = vi.hoisted(() => ({
   keys: null as Set<string> | null,
   oldCatalog: false,
+  several: false,
   target: null as {
     kind: number;
     id?: string;
@@ -211,15 +212,27 @@ vi.mock('@/api/client', () => {
         if (path.endsWith('/commands'))
           return ok([]);
 
-        return path.endsWith('/inbound')
-          ? ok([held.target === null
-              ? inboundRow
-              : {
-                  ...inboundRow,
-                  targetPipelineId: null,
-                  target: held.target,
-                }])
-          : ok([outboundRow]);
+        const inbound = held.target === null
+          ? inboundRow
+          : {
+              ...inboundRow,
+              targetPipelineId: null,
+              target: held.target,
+            };
+
+        // A list of one shows no sort, so a test about the sort asks for a second row.
+        const isInbound = path.endsWith('/inbound');
+        const first = isInbound
+          ? inbound
+          : outboundRow;
+        const name = isInbound
+          ? 'Shop hook'
+          : 'Backup server';
+        const second = { ...first, id: 'second', name };
+
+        return ok(held.several
+          ? [first, second]
+          : [first]);
       };
 
   return {
@@ -243,6 +256,7 @@ beforeEach(() => {
   calls.length = 0;
   held.keys = null;
   held.oldCatalog = false;
+  held.several = false;
   held.target = null;
   setActivePinia(createPinia());
 
@@ -316,6 +330,7 @@ const callTo = (method: string, suffix: string): Call | undefined =>
 
 describe('Webhooks page', () => {
   it('gives each kind its own tab with a sort, one New button and rows without buttons, like Commands', async () => {
+    held.several = true;
     await open();
 
     const row = q('[data-outbound-name="Home server"]');

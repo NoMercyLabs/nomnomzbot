@@ -17,6 +17,7 @@ import { ref } from 'vue';
 import { createMemoryHistory, createRouter, createWebHistory, type Router, type RouterHistory } from 'vue-router';
 
 import { position, pressBack } from '@/__tests__/backHistory';
+import { chooseSort, flipSort } from '@/__tests__/listSortMenu';
 import { eventResponsesKey } from '@/api/eventResponses';
 import { chooseTarget, openTargetPicker } from '@/components/layout/__tests__/targetPickerDom';
 import { i18n } from '@/i18n';
@@ -313,22 +314,13 @@ describe('Event responses page', () => {
 
     await open();
 
-    const sort = document.body.querySelector<HTMLElement>('[data-list-sort]')!;
-
-    const choose = async (label: string): Promise<void> => {
-      [...sort.querySelectorAll<HTMLElement>('button')].find((button) => button.textContent?.trim() === label)!.click();
-      await flushPromises();
-    };
-
-    sort.querySelector<HTMLElement>('[data-list-sort-flip]')!.click();
-    await flushPromises();
+    await flipSort();
     expect(rowTypes()).toEqual(['channel.follow', 'channel.raid']);
 
-    await choose('Last edited');
+    await chooseSort('Last edited');
     expect(rowTypes()).toEqual(['channel.follow', 'channel.raid']);
 
-    sort.querySelector<HTMLElement>('[data-list-sort-flip]')!.click();
-    await flushPromises();
+    await flipSort();
     expect(rowTypes()).toEqual(['channel.raid', 'channel.follow']);
   });
 

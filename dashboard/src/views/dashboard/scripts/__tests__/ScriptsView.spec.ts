@@ -18,6 +18,7 @@ import { toast } from 'vue-sonner';
 import { createMemoryHistory, createRouter, createWebHistory, type Router, type RouterHistory } from 'vue-router';
 
 import { position, pressBack } from '@/__tests__/backHistory';
+import { chooseSort, flipSort } from '@/__tests__/listSortMenu';
 import DetailEditorPane from '@/components/layout/DetailEditorPane.vue';
 import OptionSelect from '@/components/layout/OptionSelect.vue';
 import { i18n } from '@/i18n';
@@ -556,22 +557,18 @@ describe('ScriptsView', () => {
   it('sorts the list by last edit, by name and by last run, and flips the order', async () => {
     await open();
 
-    const sort = document.body.querySelector<HTMLElement>('[data-list-sort]')!;
-    const choose = (label: string): void =>
-      [...sort.querySelectorAll<HTMLElement>('button')].find((button) => button.textContent?.trim() === label)!.click();
-
     expect(rowNames()).toEqual(['Hype Train Banner', 'Raid Welcome', 'Quote Keeper', 'Clip Poster']);
 
-    choose('A to Z');
+    await chooseSort('A to Z');
     await settle();
     expect(rowNames()).toEqual(['Clip Poster', 'Hype Train Banner', 'Quote Keeper', 'Raid Welcome']);
 
-    sort.querySelector<HTMLElement>('[data-list-sort-flip]')!.click();
+    await flipSort();
     await settle();
     expect(rowNames()).toEqual(['Raid Welcome', 'Quote Keeper', 'Hype Train Banner', 'Clip Poster']);
 
     // The most recent run first; a script that never ran goes last.
-    choose('Last run');
+    await chooseSort('Last run');
     await settle();
     expect(rowNames()).toEqual(['Raid Welcome', 'Clip Poster', 'Hype Train Banner', 'Quote Keeper']);
   });

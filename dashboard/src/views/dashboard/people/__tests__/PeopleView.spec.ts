@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
+import { chooseSort, flipSort } from '@/__tests__/listSortMenu';
 import { onTheWire } from '@/api/__tests__/wire';
 import { i18n } from '@/i18n';
 
@@ -413,16 +414,16 @@ function onDesktop(): void {
 }
 
 describe('PeopleView', () => {
-  // Same list header as Commands: the sort leads the page bar, the search sits at the right of the panel header.
-  it('puts the sort in the page bar and only the search in the list panel header', async () => {
+  // Same list header as Commands: the sort menu and the search sit in the list panel header, not in the page bar.
+  it('puts the sort and the search in the list panel header, not in the page bar', async () => {
     onDesktop();
     await open();
 
     const bar = document.body.querySelector('[data-slot="page-bar"]')!;
     const head = document.body.querySelector('[data-slot="list-detail-list"] [data-slot="panel-card"] header')!;
 
-    expect(bar.querySelector('[data-segmented]')?.textContent).toContain('A to Z');
-    expect(head.querySelector('[data-segmented]')).toBeNull();
+    expect(bar.querySelector('[data-list-sort]')).toBeNull();
+    expect(head.querySelector('[data-list-sort]')).not.toBeNull();
     expect(head.querySelector('[data-slot="search-field"]')).not.toBeNull();
   });
 
@@ -1096,10 +1097,6 @@ describe('PeopleView', () => {
     expect(text()).not.toContain('3 people');
   });
 
-  const sortChoice = (label: string): HTMLElement =>
-    [...document.body.querySelectorAll<HTMLElement>('[data-segment]')].find(
-      (item) => item.textContent?.trim() === label,
-    ) as HTMLElement;
   const firstWords = (): string[] =>
     rows().map((row) => row.querySelector('[data-person-name]')?.textContent ?? '');
 
@@ -1112,7 +1109,7 @@ describe('PeopleView', () => {
     await open();
     expect(calls.some((call) => call.query.Sort !== undefined)).toBe(false);
 
-    sortChoice('A to Z').click();
+    await chooseSort('A to Z');
     await settle();
 
     expect(calls.some((call) => call.query.Sort === 'name' && call.query.role === undefined)).toBe(
@@ -1124,7 +1121,7 @@ describe('PeopleView', () => {
       direction: 'asc',
     });
 
-    document.body.querySelector<HTMLElement>('[data-list-sort-flip]')!.click();
+    await flipSort();
     await settle();
     expect(calls.some((call) => call.query.Sort === 'name' && call.query.Order === 'desc')).toBe(true);
 
@@ -1132,7 +1129,7 @@ describe('PeopleView', () => {
     mounted = null;
     await open();
 
-    expect(sortChoice('A to Z').getAttribute('data-state')).toBe('on');
+    expect(document.body.querySelector('[data-list-sort]')!.textContent.trim()).toBe('A to Z');
   });
 
   it.each(['vip', 'subscriber', 'new'])('asks the bot for the %s tab in name order and keeps that order', async (role) => {

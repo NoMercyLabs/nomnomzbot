@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
+import { chooseSort, flipSort } from '@/__tests__/listSortMenu';
 import { integrationsKey, spotifyCredentialsKey } from '@/api/integrations';
 import { queryClient } from '@/api/queryClient';
 import { i18n } from '@/i18n';
@@ -339,15 +340,11 @@ describe('Integrations page', () => {
       [...document.body.querySelectorAll(`[data-integration-group="${group}"] [data-integration]`)]
         .map((item) => item.getAttribute('data-integration'));
 
-    (document.body.querySelector('[data-list-sort-flip]') as HTMLElement).click();
+    await flipSort();
     await settle();
     expect(idsIn('inUse')).toEqual(['youtube', 'twitch', 'spotify']);
 
-    const byCategory = en.dashboard.settings.integrations.sort.category;
-    const kind = [...document.body.querySelectorAll('[data-list-sort] [data-segmented] button')]
-      .find((button) => button.textContent?.trim() === byCategory);
-
-    (kind as HTMLElement).click();
+    await chooseSort(en.dashboard.settings.integrations.sort.category);
     await settle();
     // Kinds: music (Spotify) before platform (Twitch, YouTube).
     expect(idsIn('inUse')).toEqual(['spotify', 'twitch', 'youtube']);
