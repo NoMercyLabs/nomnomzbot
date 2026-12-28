@@ -13,31 +13,7 @@ import { describe, expect, it } from 'vitest';
 
 import { clapVerdict } from '../clap/clapVerdict';
 import { findClap } from '../clap/findClap';
-
-const sampleRate = 48_000;
-const seconds = 6;
-
-type Sound = (time: number) => number;
-
-// The same noise on every run.
-function noise(level: number): Sound {
-  let seed = 7;
-
-  return () => {
-    seed = (seed * 16_807) % 2_147_483_647;
-
-    return level * (seed / 1_073_741_823.5 - 1);
-  };
-}
-
-function clap(at: number, level = 0.8): Sound {
-  const rattle = noise(level);
-
-  return (time) =>
-    time < at
-      ? 0
-      : rattle(time) * Math.exp(-50 * (time - at));
-}
+import { clap, noise, record, sampleRate } from './clapSounds';
 
 function chord(time: number): number {
   const notes = [220, 277, 330];
@@ -49,11 +25,6 @@ function chordFromTwo(time: number): number {
   return time < 2
     ? 0
     : chord(time);
-}
-
-function record(...sounds: readonly Sound[]): Float32Array {
-  return new Float32Array(sampleRate * seconds).map((_, index) =>
-    sounds.reduce((sum, sound) => sum + sound(index / sampleRate), 0));
 }
 
 function clapTime(samples: Float32Array): number {
