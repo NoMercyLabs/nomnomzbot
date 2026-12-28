@@ -3592,8 +3592,9 @@
       "accentColor": {
         "label": "Accentkleur"
       },
-      "durationMs": {
-        "label": "Duur (ms)"
+      "durationSeconds": {
+        "help": "Hoe lang hij aftelt, in minuten en seconden. Hij begint opnieuw elke keer dat de bron laadt.",
+        "label": "Duur"
       },
       "label": {
         "label": "Label"
@@ -3602,8 +3603,8 @@
         "label": "Tekst bij voltooiing"
       },
       "target": {
-        "help": "ISO-datumtijd om naartoe af te tellen; leeg gebruikt de duur.",
-        "label": "Doeltijd"
+        "help": "De datum en tijd waar hij naartoe aftelt, op de klok van dit apparaat. Laat het leeg om de duur te gebruiken.",
+        "label": "Aftellen naar"
       }
     },
     "custom_data": {
@@ -3666,6 +3667,10 @@
           "parachute": "Parachute",
           "seedlingdrop": "Coding Garden"
         }
+      },
+      "soundVolume": {
+        "help": "Hoe luid de geluiden van het themapakket klinken. 0 is stil. Het hoofdvolume en het dempen van het kanaal gelden ook.",
+        "label": "Geluidsvolume (%)"
       }
     },
     "emote_wall": {

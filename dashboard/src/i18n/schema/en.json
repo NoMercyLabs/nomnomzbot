@@ -3592,8 +3592,9 @@
       "accentColor": {
         "label": "Accent color"
       },
-      "durationMs": {
-        "label": "Duration (ms)"
+      "durationSeconds": {
+        "help": "How long it counts, in minutes and seconds. It starts again each time the source loads.",
+        "label": "Duration"
       },
       "label": {
         "label": "Label"
@@ -3602,8 +3603,8 @@
         "label": "On-complete text"
       },
       "target": {
-        "help": "ISO date-time to count down to; blank uses the duration.",
-        "label": "Target time"
+        "help": "The date and time it counts down to, on the clock of this device. Leave it empty to use the duration.",
+        "label": "Count down to"
       }
     },
     "custom_data": {
@@ -3666,6 +3667,10 @@
           "parachute": "Parachute",
           "seedlingdrop": "Coding Garden"
         }
+      },
+      "soundVolume": {
+        "help": "How loud the sounds of the theme pack play. 0 is silent. The master volume and the mute of the channel also apply.",
+        "label": "Sound volume (%)"
       }
     },
     "emote_wall": {

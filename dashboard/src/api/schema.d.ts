@@ -28511,7 +28511,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List community members for a channel, filterable by role (follower, VIP, moderator, or all chatters) and paginated. */
+        /** List community members for a channel, filterable by role (follower, subscriber, vip, moderator, regular, new, or everyone seen) and paginated. */
         get: {
             parameters: {
                 query?: {
@@ -52513,7 +52513,8 @@ export interface paths {
         get?: never;
         /**
          * Records, on the streamer's word, that a channel the operator moderates takes part in their mass bans — the
-         *     way in for a channel that never joined the bot. The note says where the permission came from.
+         *     way in for a channel that never joined the bot. Refused with a 403 for a streamer who signed up: only their
+         *     own switch counts. The note says where the permission came from.
          */
         put: {
             parameters: {
@@ -59123,7 +59124,10 @@ export interface paths {
                 };
             };
         };
-        /** The channel owner turns moderators' mass bans for this channel on or off. */
+        /**
+         * The channel owner turns moderators' mass bans for this channel on or off. Off also declines every mass ban
+         *     that still waits for this channel.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -77707,6 +77711,195 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v{version}/channels/{channelId}/moderation/raid-waves/{waveId}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release every account the bot holds back in this raid wave. Returns how many were released. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channelId: string;
+                    waveId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfint"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v{version}/channels/{channelId}/moderation/raid-waves/{waveId}/members/{platformUserId}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release one account the bot holds back in this raid wave. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    channelId: string;
+                    waveId: string;
+                    platformUserId: string;
+                    version: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": unknown;
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v{version}/channels/{channelId}/render-manifest": {
         parameters: {
             query?: never;
@@ -82880,7 +83073,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["StatusResponseOfint"];
+                        "application/json": components["schemas"]["StatusResponseOfFollowBotRestore"];
                     };
                 };
                 /** @description Bad Request */
@@ -99880,6 +100073,13 @@ export interface components {
              * @default 100
              */
             musicDuckPercent: number | string;
+            /** @default false */
+            isMuted: boolean;
+            /**
+             * Format: int32
+             * @description The master volume that plays now: 0 while muted, else int ChannelAudioMixDto.MasterVolume.
+             */
+            effectiveMasterVolume?: number | string;
             /**
              * Format: int32
              * @description The music duck share a channel with no saved mix gets (100 = no ducking).
@@ -99907,7 +100107,7 @@ export interface components {
             maxVolume?: number | string;
             /**
              * Format: double
-             * @description The 0..1 gain for text-to-speech playback: tts volume times master volume.
+             * @description The 0..1 gain for text-to-speech playback: tts volume times master volume; 0 while muted.
              */
             ttsPlaybackVolume?: number | string;
         };
@@ -103168,6 +103368,18 @@ export interface components {
             restoredAt?: null | string;
             /** Format: date-time */
             blockedAt: string;
+            wasDryRun: boolean;
+        };
+        /**
+         * @description What restoring a follow-bot batch really did. Failed accounts are still blocked or
+         *     banned; RefusalReason is the first answer the platform gave for one of them.
+         */
+        FollowBotRestore: {
+            /** Format: int32 */
+            restored: number | string;
+            /** Format: int32 */
+            failed: number | string;
+            refusalReason?: null | string;
         };
         /** @description Body for forcing a re-migration — the justification lands in the audit row. */
         ForceRemigrationRequest: {
@@ -110488,6 +110700,19 @@ export interface components {
             code?: null | string;
             args?: null | unknown[];
         };
+        StatusResponseOfFollowBotRestore: {
+            status?: string;
+            data?: null | components["schemas"]["FollowBotRestore"];
+            message?: null | string;
+            /**
+             * @description The failure's machine-readable `Result.ErrorCode` (e.g. `PROVIDER_NOT_CONFIGURED`) — absent on
+             *     success. Without this the client can only key off the HTTP status, which collapses every 4xx/5xx cause
+             *     into one bucket; a caller that needs to branch on WHY (e.g. open a BYOC onboarding dialog instead of a
+             *     generic error toast) reads this field.
+             */
+            code?: null | string;
+            args?: null | unknown[];
+        };
         StatusResponseOfFoundersBadge: {
             status?: string;
             data?: null | components["schemas"]["FoundersBadge"];
@@ -116648,7 +116873,7 @@ export interface components {
         };
         /**
          * @description MusicDuckPercent left out keeps the stored value, so a client that predates ducking
-         *             never resets it.
+         *             never resets it. IsMuted left out keeps the stored mute the same way.
          */
         UpdateChannelAudioMixRequest: {
             /** Format: int32 */
@@ -116657,6 +116882,7 @@ export interface components {
             ttsVolume: number | string;
             /** Format: int32 */
             musicDuckPercent?: null | number | string;
+            isMuted?: null | boolean;
         };
         /** @description Request to update channel settings. */
         UpdateChannelSettings: {
@@ -118199,7 +118425,9 @@ export interface components {
          * @description One editable setting on a widget. string WidgetSettingsField.Type picks the control the dashboard renders:
          *     `bool` (switch), `number` (stepper/slider), `text` (field), `color` (colour control),
          *     `select` (single-choice dropdown over IReadOnlyList&lt;WidgetSettingsFieldOption&gt;? WidgetSettingsField.Options), `multiselect` (chip toggles over
-         *     IReadOnlyList&lt;WidgetSettingsFieldOption&gt;? WidgetSettingsField.Options), or `json` (raw-JSON textarea for a structural map/list the schema does not flatten).
+         *     IReadOnlyList&lt;WidgetSettingsFieldOption&gt;? WidgetSettingsField.Options), `time` (`HH:mm`), `date` (`yyyy-MM-dd`), `datetime` (one moment,
+         *     saved as ISO 8601 text), `timezone` (an IANA id), `duration` (a length, saved as a number of seconds),
+         *     `list` (texts edited row by row), `group` (an object edited key by key), or `json` (raw-JSON textarea for a structural map/list the schema does not flatten).
          *     object? WidgetSettingsField.Default is the catalogue default (so a cleared field falls back to the widget's shipped value);
          *     double? WidgetSettingsField.Min/double? WidgetSettingsField.Max/double? WidgetSettingsField.Step bound a numeric control; LocalizedText WidgetSettingsField.Group lets the form
          *     section the fields. string? WidgetSettingsField.Picker (a `text` field only) names a pipeline resource-picker kind
