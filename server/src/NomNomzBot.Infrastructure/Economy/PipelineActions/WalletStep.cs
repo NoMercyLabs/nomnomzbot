@@ -117,19 +117,13 @@ internal static class WalletStep
     {
         string step = run.CurrentStepId switch
         {
-            { } stepId => $"{TriggerOf(run)}:{stepId:N}",
+            { } stepId => $"{run.TriggerId}:{stepId:N}",
             null => $"{run.ExecutionId}:{run.CallDepth}:{run.CurrentStepIndex}",
         };
         return NameBasedGuid.Version5(
             TriggerNamespace,
             $"{run.BroadcasterId:N}:{step}:{receiver:N}"
         );
-    }
-
-    private static string TriggerOf(PipelineExecutionContext run)
-    {
-        string?[] ids = [run.RedemptionId, run.MessageId, run.ChannelEventId];
-        return ids.FirstOrDefault(id => !string.IsNullOrEmpty(id)) ?? run.ExecutionId;
     }
 
     /// <summary>The refusal in words that say what to do.</summary>

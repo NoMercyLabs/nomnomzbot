@@ -46,6 +46,23 @@ public sealed class PipelineExecutionContext
     /// <c>null</c> for chat-command/timer triggers, which log no ChannelEvent.</summary>
     public string? ChannelEventId { get; init; }
 
+    /// <summary>What started this run: the redemption, else the chat message, else the channel event, else the run
+    /// itself. The same when the trigger arrives twice; set by hand only to keep it across a pause.</summary>
+    public string TriggerId
+    {
+        get => field ?? OwnTriggerId;
+        init;
+    }
+
+    private string OwnTriggerId
+    {
+        get
+        {
+            string?[] ids = [RedemptionId, MessageId, ChannelEventId];
+            return ids.FirstOrDefault(id => !string.IsNullOrEmpty(id)) ?? ExecutionId;
+        }
+    }
+
     public required string RawMessage { get; init; }
     public CancellationToken CancellationToken { get; init; }
 
