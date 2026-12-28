@@ -21,6 +21,7 @@ using NomNomzBot.Domain.Music.ValueObjects;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.BackgroundServices;
 using NomNomzBot.Infrastructure.Music;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Tests.Music;
 using NSubstitute;
@@ -160,6 +161,7 @@ public sealed class MusicStatePollingServiceDirectorRecoveryTests
                 clock,
                 Substitute.For<IChannelRegistry>(),
                 Substitute.For<IEngineFeed>(),
+                new DetachedWork(NullLogger<DetachedWork>.Instance),
                 NullLogger<MusicStatePollingService>.Instance
             );
 

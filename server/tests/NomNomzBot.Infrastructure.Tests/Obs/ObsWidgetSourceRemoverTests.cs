@@ -16,6 +16,7 @@ using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Infrastructure.Obs;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Obs;
@@ -81,7 +82,11 @@ public sealed class ObsWidgetSourceRemoverTests
     }
 
     private static ObsWidgetWork Work() =>
-        new(TimeProvider.System, NullLogger<ObsWidgetWork>.Instance);
+        new(
+            TimeProvider.System,
+            new DetachedWork(NullLogger<DetachedWork>.Instance),
+            NullLogger<ObsWidgetWork>.Instance
+        );
 
     private static ChannelConfigChangedEvent Changed(
         Guid widgetId,

@@ -21,9 +21,13 @@ namespace NomNomzBot.Infrastructure.Obs.Bridge;
 /// in does not wait for its handlers: a bridge's calls run one at a time, so the answer to a command such a handler
 /// sends would stay behind the event and never arrive in time.
 /// </summary>
-public sealed class ObsBridgeEvents(IEventBus eventBus, ILogger<ObsBridgeEvents> logger)
+public sealed class ObsBridgeEvents(
+    IEventBus eventBus,
+    DetachedWork detached,
+    ILogger<ObsBridgeEvents> logger
+)
 {
-    private readonly OrderedWork _work = new(logger);
+    private readonly OrderedWork _work = new(logger, detached);
 
     public void Publish<TEvent>(TEvent @event)
         where TEvent : class, IDomainEvent =>

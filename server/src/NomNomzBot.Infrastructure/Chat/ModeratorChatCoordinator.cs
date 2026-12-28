@@ -75,7 +75,7 @@ public sealed class ModeratorChatCoordinator : IModeratorChatReaders
         _time = time;
     }
 
-    public Task RequestSyncAsync(Guid userId)
+    public Task RequestSyncAsync(Guid userId, CancellationToken ct = default)
     {
         DateTimeOffset now = _time.GetUtcNow();
         lock (_state)
@@ -88,7 +88,7 @@ public sealed class ModeratorChatCoordinator : IModeratorChatReaders
             _lastRequested[userId] = now;
         }
 
-        return SyncUserAsync(userId, CancellationToken.None);
+        return SyncUserAsync(userId, ct);
     }
 
     public IReadOnlyList<ModeratorChatReaderStatus> Snapshot()

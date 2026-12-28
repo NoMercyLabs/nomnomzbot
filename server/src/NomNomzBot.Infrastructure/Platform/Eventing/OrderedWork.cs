@@ -19,7 +19,7 @@ namespace NomNomzBot.Infrastructure.Platform.Eventing;
 /// and answers hands its events over here: a handler that asks something over the same socket would otherwise wait
 /// for an answer the socket cannot read until that handler is done.
 /// </summary>
-public sealed class OrderedWork(ILogger logger)
+public sealed class OrderedWork(ILogger logger, DetachedWork detached)
 {
     /// <summary>A lane whose work never ends takes no more than this, so it cannot fill the memory.</summary>
     public const int LaneLimit = 5000;
@@ -51,7 +51,8 @@ public sealed class OrderedWork(ILogger logger)
             lane.Tail = done.Task;
         }
 
-        _ = RunAsync(laneName, lane, previous, work, done);
+        // A stop of the bot waits for the lanes too; queued work is already running, so it is waited for as well.
+        _ = detached.RunNow(_ => RunAsync(laneName, lane, previous, work, done));
     }
 
     private async Task RunAsync(

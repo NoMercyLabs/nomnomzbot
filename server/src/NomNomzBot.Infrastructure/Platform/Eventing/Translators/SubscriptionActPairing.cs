@@ -19,7 +19,11 @@ namespace NomNomzBot.Infrastructure.Platform.Eventing.Translators;
 /// self-sub is held for a short window; a resub message for the same viewer in that window takes it over, so only
 /// the resub (with its months and message) goes out. Without a resub the sub goes out when the window ends.
 /// </summary>
-public sealed class SubscriptionActPairing(TimeProvider clock, TimeSpan window)
+public sealed class SubscriptionActPairing(
+    TimeProvider clock,
+    TimeSpan window,
+    DetachedWork detached
+)
 {
     /// <summary>Live window: the two Twitch events arrive about one second apart.</summary>
     public static readonly TimeSpan LiveWindow = TimeSpan.FromSeconds(3);
@@ -37,7 +41,8 @@ public sealed class SubscriptionActPairing(TimeProvider clock, TimeSpan window)
 
         object ticket = new();
         _held[(channel, userId)] = ticket;
-        _ = ReleaseLaterAsync((channel, userId), ticket, publish);
+        // A stop of the bot waits for the window to end, so a held sub still goes out.
+        _ = detached.RunNow(_ => ReleaseLaterAsync((channel, userId), ticket, publish));
 
         return Task.CompletedTask;
     }

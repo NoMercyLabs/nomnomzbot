@@ -40,6 +40,7 @@ using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Infrastructure.AutomationApi;
 using NomNomzBot.Infrastructure.Commands;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Chat;
 using NSubstitute;
@@ -240,6 +241,7 @@ public sealed class AutomationCommandServiceTests
             obs,
             new OutboundSanctionAccessor(),
             TimeProvider.System,
+            new DetachedWork(NullLogger<DetachedWork>.Instance),
             NullLogger<AutomationCommandService>.Instance
         );
         return new()

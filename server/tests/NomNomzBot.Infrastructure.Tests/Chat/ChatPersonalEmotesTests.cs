@@ -19,6 +19,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Infrastructure.Chat;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Chat;
@@ -51,6 +52,7 @@ public sealed class ChatPersonalEmotesTests
         services.AddSingleton<ILogger<ChatPersonalEmoteRefresher>>(
             NullLogger<ChatPersonalEmoteRefresher>.Instance
         );
+        services.AddSingleton(new DetachedWork(NullLogger<DetachedWork>.Instance));
         services.AddSingleton<ChatPersonalEmoteRefresher>();
         services.AddScoped<ChatPersonalEmotes>();
         _services = services.BuildServiceProvider();

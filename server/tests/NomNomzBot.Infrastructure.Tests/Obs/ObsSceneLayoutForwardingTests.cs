@@ -15,6 +15,7 @@ using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Domain.Obs.Events;
 using NomNomzBot.Infrastructure.Obs;
 using NomNomzBot.Infrastructure.Obs.EventHandlers;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Tests.Identity;
 
 namespace NomNomzBot.Infrastructure.Tests.Obs;
@@ -40,6 +41,7 @@ public sealed class ObsSceneLayoutForwardingTests
                 new ObsSceneLayoutCoalescer(
                     Bus,
                     Clock,
+                    new DetachedWork(NullLogger<DetachedWork>.Instance),
                     NullLogger<ObsSceneLayoutCoalescer>.Instance
                 ),
                 NullLogger<ObsDashboardStateForwarder>.Instance

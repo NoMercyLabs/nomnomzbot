@@ -11,6 +11,7 @@
 
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Common.Interfaces;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Infrastructure.Music.Playback;
 
@@ -34,6 +35,7 @@ internal sealed class PlaybackDeadlineTimer : IDisposable
         PlaybackDirector director,
         TimeProvider time,
         IActiveInstanceGate? instanceGate,
+        DetachedWork detached,
         ILogger? logger
     )
     {
@@ -48,12 +50,17 @@ internal sealed class PlaybackDeadlineTimer : IDisposable
             true => null,
             false => ExecutionContext.SuppressFlow(),
         };
-        _timer = time.CreateTimer(_ => _ = TickAsync(), null, TickInterval, TickInterval);
+        _timer = time.CreateTimer(
+            _ => _ = detached.RunNow(TickAsync),
+            null,
+            TickInterval,
+            TickInterval
+        );
     }
 
     public void Dispose() => _timer.Dispose();
 
-    private async Task TickAsync()
+    private async Task TickAsync(CancellationToken stopping)
     {
         if (_instanceGate is { IsActiveInstance: false })
             return;
@@ -62,7 +69,7 @@ internal sealed class PlaybackDeadlineTimer : IDisposable
 
         try
         {
-            await _director.CheckDeadlinesAsync();
+            await _director.CheckDeadlinesAsync(stopping);
         }
         catch (Exception ex)
         {

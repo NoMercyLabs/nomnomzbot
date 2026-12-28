@@ -16,6 +16,7 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.BackgroundServices;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Tests.Music;
 using NomNomzBot.Infrastructure.Tests.Platform;
@@ -56,6 +57,7 @@ public sealed partial class MusicStatePollingServiceTests
             new FakeTimeProvider(T0),
             Substitute.For<IChannelRegistry>(),
             Substitute.For<IEngineFeed>(),
+            new DetachedWork(NullLogger<DetachedWork>.Instance),
             NullLogger<MusicStatePollingService>.Instance
         );
 
@@ -105,6 +107,7 @@ public sealed partial class MusicStatePollingServiceTests
             clock,
             registry,
             Substitute.For<IEngineFeed>(),
+            new DetachedWork(NullLogger<DetachedWork>.Instance),
             NullLogger<MusicStatePollingService>.Instance
         );
 

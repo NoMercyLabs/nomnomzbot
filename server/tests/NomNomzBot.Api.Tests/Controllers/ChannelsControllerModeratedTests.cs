@@ -12,6 +12,7 @@
 using System.Security.Claims;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Api.Controllers.V1;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Abstractions.Auth;
@@ -20,6 +21,7 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Controllers;
@@ -249,7 +251,26 @@ public sealed class ChannelsControllerModeratedTests
 
         await controller.GetModeratedChannels(default);
 
-        await _moderatorChat.Received(1).RequestSyncAsync(Caller);
+        await _detached.StopAsync(CancellationToken.None);
+        await _moderatorChat.Received(1).RequestSyncAsync(Caller, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_stop_waits_for_the_chat_sync_that_listing_the_channels_started()
+    {
+        (ChannelsController controller, _, IChannelAccessService access, _) = Build();
+        access
+            .ResolveOwnChannelAsync(Caller.ToString(), Arg.Any<CancellationToken>())
+            .Returns(Guid.Empty);
+        TaskCompletionSource sync = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _moderatorChat.RequestSyncAsync(Caller, Arg.Any<CancellationToken>()).Returns(sync.Task);
+        await controller.GetModeratedChannels(default);
+
+        Task stop = _detached.StopAsync(CancellationToken.None);
+
+        stop.IsCompleted.Should().BeFalse("the sync has not ended yet");
+        sync.SetResult();
+        await stop.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
     [Fact]
@@ -407,6 +428,7 @@ public sealed class ChannelsControllerModeratedTests
 
     private readonly ITwitchUsersApi _users = Substitute.For<ITwitchUsersApi>();
     private readonly ITwitchStreamsApi _streams = Substitute.For<ITwitchStreamsApi>();
+    private readonly DetachedWork _detached = new(NullLogger<DetachedWork>.Instance);
 
     private (
         ChannelsController Controller,
@@ -450,7 +472,8 @@ public sealed class ChannelsControllerModeratedTests
             Substitute.For<IViewAsScope>(),
             _moderatorChat,
             _users,
-            _streams
+            _streams,
+            _detached
         )
         {
             ControllerContext = new()

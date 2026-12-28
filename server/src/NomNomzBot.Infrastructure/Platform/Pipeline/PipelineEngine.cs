@@ -14,6 +14,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
@@ -28,6 +29,7 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Identity;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
 
 namespace NomNomzBot.Infrastructure.Platform.Pipeline;
@@ -115,6 +117,7 @@ public sealed class PipelineEngine : IPipelineEngine
     // Steps that run on their own outlive the run that started them, so they get services of their own. Null in a
     // test run: its steps must keep the captured actions of this engine.
     private readonly IServiceScopeFactory? _scopes;
+    private readonly DetachedWork _detachedWork;
 
     public PipelineEngine(
         IApplicationDbContext db,
@@ -128,9 +131,12 @@ public sealed class PipelineEngine : IPipelineEngine
         Func<double>? randomSource = null,
         IPipelineConcurrencyLimitProvider? concurrencyLimit = null,
         IRoleResolver? roles = null,
-        IServiceScopeFactory? scopes = null
+        IServiceScopeFactory? scopes = null,
+        DetachedWork? detachedWork = null
     )
     {
+        // The bot's own instance, whose stop waits for detached steps; an engine built by hand keeps its own.
+        _detachedWork = detachedWork ?? new(NullLogger<DetachedWork>.Instance);
         _roles = roles;
         _scopes = scopes;
         _sanctions = sanctions;
@@ -2680,20 +2686,24 @@ public sealed class PipelineEngine : IPipelineEngine
         foreach ((string name, string value) in ctx.Variables)
             detached.Variables[name] = value;
 
-        _ = Task.Run(() => RunDetachedStepsAsync(node.Children, detached, depth + 1, timeout));
+        _ = _detachedWork.Run(stopping =>
+            RunDetachedStepsAsync(node.Children, detached, depth + 1, timeout, stopping)
+        );
     }
 
     private async Task RunDetachedStepsAsync(
         List<PipelineTreeNode> steps,
         PipelineExecutionContext ctx,
         int depth,
-        CancellationTokenSource timeout
+        CancellationTokenSource timeout,
+        CancellationToken stopping
     )
     {
         // The stream going offline stops these steps like it stops the main run.
         ChannelContext? channel = _registry.Get(ctx.BroadcasterId);
         try
         {
+            await using CancellationTokenRegistration stop = stopping.Register(timeout.Cancel);
             if (channel is not null)
                 channel.ActivePipelines[ctx.ExecutionId] = timeout;
 

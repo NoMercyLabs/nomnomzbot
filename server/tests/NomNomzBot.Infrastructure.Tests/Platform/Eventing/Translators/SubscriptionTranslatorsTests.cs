@@ -11,9 +11,11 @@
 
 using System.Text.Json;
 using FluentAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.DTOs.Twitch.EventSub;
 using NomNomzBot.Domain.Rewards.Events;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Platform.Eventing.Translators;
 using NomNomzBot.Infrastructure.Tests.Platform.Transport.Helix;
 
@@ -30,7 +32,11 @@ public sealed class SubscriptionTranslatorsTests
     private static readonly FakeTimeProvider Clock = new(new(2026, 6, 20, 12, 0, 0, TimeSpan.Zero));
 
     // No hold: these tests read one translator's fields; the sub/resub pairing has its own tests.
-    private static readonly SubscriptionActPairing Immediate = new(Clock, TimeSpan.Zero);
+    private static readonly SubscriptionActPairing Immediate = new(
+        Clock,
+        TimeSpan.Zero,
+        new DetachedWork(NullLogger<DetachedWork>.Instance)
+    );
 
     private static EventSubNotification Notification(Guid tenant, string type, string payload)
     {

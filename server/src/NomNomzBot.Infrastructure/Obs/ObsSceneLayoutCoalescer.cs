@@ -12,6 +12,7 @@
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Domain.Obs.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Infrastructure.Obs;
 
@@ -26,6 +27,7 @@ public sealed class ObsSceneLayoutCoalescer
 
     private readonly IEventBus _eventBus;
     private readonly TimeProvider _time;
+    private readonly DetachedWork _detached;
     private readonly ILogger<ObsSceneLayoutCoalescer> _logger;
     private readonly Lock _gate = new();
     private readonly Dictionary<(Guid Channel, string? Scene, int? Item), ItemWindow> _windows = [];
@@ -33,9 +35,11 @@ public sealed class ObsSceneLayoutCoalescer
     public ObsSceneLayoutCoalescer(
         IEventBus eventBus,
         TimeProvider time,
+        DetachedWork detached,
         ILogger<ObsSceneLayoutCoalescer> logger
     )
     {
+        _detached = detached;
         _eventBus = eventBus;
         _time = time;
         _logger = logger;
@@ -64,13 +68,16 @@ public sealed class ObsSceneLayoutCoalescer
 
     private ITimer StartTimer((Guid Channel, string? Scene, int? Item) key) =>
         _time.CreateTimer(
-            state => _ = CloseWindowAsync(key),
+            state => _ = _detached.RunNow(stopping => CloseWindowAsync(key, stopping)),
             null,
             Window,
             Timeout.InfiniteTimeSpan
         );
 
-    private async Task CloseWindowAsync((Guid Channel, string? Scene, int? Item) key)
+    private async Task CloseWindowAsync(
+        (Guid Channel, string? Scene, int? Item) key,
+        CancellationToken ct
+    )
     {
         ObsDashboardStateChangedEvent? pending;
         lock (_gate)
@@ -93,7 +100,7 @@ public sealed class ObsSceneLayoutCoalescer
 
         try
         {
-            await _eventBus.PublishAsync(pending);
+            await _eventBus.PublishAsync(pending, ct);
         }
         catch (Exception ex)
         {

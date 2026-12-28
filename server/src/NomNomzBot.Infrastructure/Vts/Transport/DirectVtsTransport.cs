@@ -77,6 +77,7 @@ public sealed class DirectVtsTransport : IVtsTransport, IAsyncDisposable, IDispo
         IServiceScopeFactory scopeFactory,
         IEventBus eventBus,
         TimeProvider clock,
+        DetachedWork detached,
         ILogger<DirectVtsTransport> logger
     )
     {
@@ -85,7 +86,7 @@ public sealed class DirectVtsTransport : IVtsTransport, IAsyncDisposable, IDispo
         _eventBus = eventBus;
         _clock = clock;
         _logger = logger;
-        _events = new(logger);
+        _events = new(logger, detached);
     }
 
     private sealed class VtsSession : IAsyncDisposable

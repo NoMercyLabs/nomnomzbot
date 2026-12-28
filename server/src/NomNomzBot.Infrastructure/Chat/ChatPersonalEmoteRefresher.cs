@@ -12,6 +12,7 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Infrastructure.Chat;
 
@@ -25,13 +26,16 @@ public sealed class ChatPersonalEmoteRefresher
 
     private readonly IServiceScopeFactory _scopes;
     private readonly ILogger<ChatPersonalEmoteRefresher> _logger;
+    private readonly DetachedWork _detached;
     private readonly ConcurrentDictionary<string, Lazy<Task>> _running = new();
 
     public ChatPersonalEmoteRefresher(
         IServiceScopeFactory scopes,
+        DetachedWork detached,
         ILogger<ChatPersonalEmoteRefresher> logger
     )
     {
+        _detached = detached;
         _scopes = scopes;
         _logger = logger;
     }
@@ -51,17 +55,21 @@ public sealed class ChatPersonalEmoteRefresher
     private Task Detach(string key, Func<ChatPersonalEmotes, CancellationToken, Task> refresh)
     {
         using AsyncFlowControl flow = ExecutionContext.SuppressFlow();
-        return Task.Run(() => RunAsync(key, refresh));
+        return _detached.Run(stopping => RunAsync(key, refresh, stopping));
     }
 
     private async Task RunAsync(
         string key,
-        Func<ChatPersonalEmotes, CancellationToken, Task> refresh
+        Func<ChatPersonalEmotes, CancellationToken, Task> refresh,
+        CancellationToken stopping
     )
     {
         try
         {
-            using CancellationTokenSource timeout = new(Timeout);
+            using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(
+                stopping
+            );
+            timeout.CancelAfter(Timeout);
             await using AsyncServiceScope scope = _scopes.CreateAsyncScope();
             await refresh(
                 scope.ServiceProvider.GetRequiredService<ChatPersonalEmotes>(),

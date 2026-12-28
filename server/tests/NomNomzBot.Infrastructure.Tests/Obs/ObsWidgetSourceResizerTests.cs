@@ -17,6 +17,7 @@ using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Widgets.Events;
 using NomNomzBot.Infrastructure.Obs;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Obs;
@@ -26,7 +27,11 @@ public sealed class ObsWidgetSourceResizerTests
     private static readonly Guid Broadcaster = Guid.NewGuid();
 
     private static ObsWidgetWork Work() =>
-        new(TimeProvider.System, NullLogger<ObsWidgetWork>.Instance);
+        new(
+            TimeProvider.System,
+            new DetachedWork(NullLogger<DetachedWork>.Instance),
+            NullLogger<ObsWidgetWork>.Instance
+        );
 
     // Live 2026-12-08: a save took 16 seconds, because it waited for OBS before the overlay got the new settings.
     [Fact]

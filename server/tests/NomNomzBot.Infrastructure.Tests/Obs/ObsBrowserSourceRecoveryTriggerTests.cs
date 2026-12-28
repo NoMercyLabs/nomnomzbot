@@ -19,6 +19,7 @@ using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Obs.Events;
 using NomNomzBot.Domain.Widgets.Events;
 using NomNomzBot.Infrastructure.Obs.Recovery;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Tests.Seeding;
 using NSubstitute;
 
@@ -132,6 +133,7 @@ public sealed class ObsBrowserSourceRecoveryTriggerTests
             Scheduler = new(
                 services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
                 clock,
+                new DetachedWork(NullLogger<DetachedWork>.Instance),
                 logger ?? NullLogger<ObsBrowserSourceRecoveryScheduler>.Instance
             ),
             Clock = clock,

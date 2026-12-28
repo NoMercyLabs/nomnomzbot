@@ -116,7 +116,7 @@ public sealed partial class MusicStatePollingService
         TimeSpan dueIn = armed.Basis.EndsAt - _timeProvider.GetUtcNow();
         _armedForecasts[channelId] = armed;
         _forecastTimers[channelId] = _timeProvider.CreateTimer(
-            _ => _ = PublishForecastAsync(channelId, armed),
+            _ => _ = _detached.RunNow(stopping => PublishForecastAsync(channelId, armed, stopping)),
             null,
             dueIn > TimeSpan.Zero ? dueIn : TimeSpan.Zero,
             Timeout.InfiniteTimeSpan
@@ -125,7 +125,11 @@ public sealed partial class MusicStatePollingService
 
     /// <summary>Publishes the armed forecast if the same song still plays toward the same end and no request
     /// plays next. Never throws: it runs on a timer, outside the poll loop.</summary>
-    private async Task PublishForecastAsync(Guid channelId, ArmedForecast armed)
+    private async Task PublishForecastAsync(
+        Guid channelId,
+        ArmedForecast armed,
+        CancellationToken stopping
+    )
     {
         try
         {
@@ -148,7 +152,7 @@ public sealed partial class MusicStatePollingService
             )
                 return;
 
-            await _eventBus.PublishAsync(ToForecast(channelId, armed), CancellationToken.None);
+            await _eventBus.PublishAsync(ToForecast(channelId, armed), stopping);
         }
         catch (Exception ex)
         {
