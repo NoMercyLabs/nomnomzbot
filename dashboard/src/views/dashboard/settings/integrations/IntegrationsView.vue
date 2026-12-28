@@ -49,6 +49,7 @@ import { useListSortControl } from '@/composables/useListSort';
 import ListSort from '@/components/layout/ListSort.vue';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { errorText } from '@/lib/errors';
+import { humanize } from '@/lib/text';
 import ObsLinkFacts from '@/views/dashboard/obs/components/ObsLinkFacts.vue';
 import { useObsLink } from '@/views/dashboard/obs/useObsLink';
 
@@ -185,7 +186,7 @@ function plainName(key: string): string {
 
   return te(path)
     ? t(path)
-    : (key.split('.').at(-1) ?? key).replaceAll('_', ' ');
+    : humanize(key.split('.').at(-1) ?? key);
 }
 
 // The permissions Reconnect adds to a connected service, such as the YouTube member list and the analytics.

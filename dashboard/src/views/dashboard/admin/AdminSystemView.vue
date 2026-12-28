@@ -42,6 +42,7 @@ import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { claimError } from '@/lib/errors';
 import { byText, sortedByText } from '@/lib/order';
+import { humanize } from '@/lib/text';
 import BrokenChannelsNotice from './components/BrokenChannelsNotice.vue';
 import UpdateCard from './components/UpdateCard.vue';
 
@@ -147,7 +148,7 @@ function latency(service: ServiceHealth): string | null {
 function checkName(service: ServiceHealth): string {
   return te(`dashboard.admin.system.checks.${service.name}.name`)
     ? t(`dashboard.admin.system.checks.${service.name}.name`)
-    : service.name;
+    : humanize(service.name);
 }
 
 // The checks A to Z by the name shown.

@@ -36,6 +36,7 @@ import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { lookup, merge } from '@/lib/array';
 import { errorText } from '@/lib/errors';
+import { humanize } from '@/lib/text';
 
 const { t, te, d } = useI18n();
 const { channelId } = useCurrentChannel();
@@ -79,7 +80,7 @@ const statusLabel = computed(() => {
 
   return te(key)
     ? t(key)
-    : plan.value?.status ?? '';
+    : humanize(plan.value?.status ?? '');
 });
 
 type DateRow = {

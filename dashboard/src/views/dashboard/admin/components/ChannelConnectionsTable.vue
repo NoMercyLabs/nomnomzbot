@@ -30,6 +30,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useProviderName } from '@/composables/useProviderName';
+import { humanize } from '@/lib/text';
 
 defineProps<{ connections: readonly ChannelConnection[] }>();
 
@@ -65,14 +67,16 @@ function stateOf(connection: ChannelConnection): ConnectionState {
   return { key: 'common.connection.connected', tone: null };
 }
 
-// A family the bot adds later shows as the bot names it.
+// A family the bot adds later shows in readable words.
 function kindText(kind: string): string {
   const key = `dashboard.admin.console.connections.kind.${kind}`;
 
   return te(key)
     ? t(key)
-    : kind;
+    : humanize(kind);
 }
+
+const providerName = useProviderName();
 </script>
 
 <template>
@@ -90,7 +94,7 @@ function kindText(kind: string): string {
     <TableBody>
       <TableRow v-for="connection in connections" :key="connection.id" data-connection-row>
         <TableCell stack="title">
-          <div class="font-medium">{{ connection.provider }}</div>
+          <div class="font-medium">{{ providerName(connection.provider) }}</div>
           <div class="text-sm text-muted-foreground">{{ kindText(connection.kind) }}</div>
           <div v-if="connection.accountName || connection.accountId" class="text-sm wrap-anywhere">
             {{

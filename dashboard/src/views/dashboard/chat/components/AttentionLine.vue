@@ -13,6 +13,8 @@
 // is open the line is as loud as the loudest event, so a held message is never lost among them; once anyone resolves it, the line says the verdict and who gave it.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+
+import { humanize } from '@/lib/text';
 import AlertTriangle from '~icons/nnz/alert-triangle';
 
 import { reviewReasonSource, type ReviewQueueItem } from '@/api/home';
@@ -64,7 +66,7 @@ const verdict = computed<string>(() => {
 
   return te(key)
     ? t(key, { name: by })
-    : props.item.status;
+    : humanize(props.item.status);
 });
 </script>
 

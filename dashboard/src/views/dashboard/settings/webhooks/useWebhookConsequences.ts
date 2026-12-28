@@ -11,6 +11,8 @@
 
 import { useI18n } from 'vue-i18n';
 
+import { humanize } from '@/lib/text';
+
 import type { WebhookBlastRadius } from '@/api/webhooks';
 
 // What the delete of a webhook breaks, one line per kind of use, from the count the bot made.
@@ -22,7 +24,7 @@ export function useWebhookConsequences(): (blast: WebhookBlastRadius) => string[
 
     return te(path)
       ? t(path)
-      : key.replaceAll('_', ' ');
+      : humanize(key);
   }
 
   return (blast) => {

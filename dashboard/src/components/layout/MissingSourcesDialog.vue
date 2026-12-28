@@ -26,6 +26,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useMissingSources } from '@/composables/useMissingSources';
+import { humanize } from '@/lib/text';
 
 const { t, te } = useI18n();
 const router = useRouter();
@@ -45,7 +46,7 @@ const lines = computed(() =>
     const key = `common.missingSources.surfaces.${item.surfaceKey}`;
     const surface = te(key)
       ? t(key)
-      : item.surfaceKey;
+      : humanize(item.surfaceKey);
 
     return {
       key: item.surfaceKey,

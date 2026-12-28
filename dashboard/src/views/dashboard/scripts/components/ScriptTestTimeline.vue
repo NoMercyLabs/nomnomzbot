@@ -13,6 +13,7 @@
 import { useI18n } from 'vue-i18n';
 
 import type { TestRunResult } from '@/composables/useEditorBridge';
+import { humanize } from '@/lib/text';
 
 import { powerLabel } from './powerLabel';
 
@@ -26,7 +27,7 @@ function kindLabel(kind: string): string {
 
   return te(key)
     ? t(key)
-    : kind;
+    : humanize(kind);
 }
 
 // The bot writes an effect step as "effect.key: preview". The key reads as words; the preview stays as sent.

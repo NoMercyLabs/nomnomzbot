@@ -50,6 +50,7 @@ import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
 import { useTime } from '@/composables/useTime';
 import { claimError } from '@/lib/errors';
+import { humanize } from '@/lib/text';
 
 const statuses = ['running', 'completed', 'failed'] as const;
 const statusLabelKey = (key: string) =>
@@ -180,7 +181,7 @@ function requesterOf(row: ErasureRequest): string {
   return t('dashboard.admin.dataRequests.list.by', {
     by: te(key)
       ? t(key)
-      : row.requestedBy,
+      : humanize(row.requestedBy),
   });
 }
 

@@ -37,6 +37,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useCan } from '@/composables/useCan';
+import { humanize } from '@/lib/text';
 import { formatLength } from '@/lib/time';
 
 const props = defineProps<{
@@ -76,7 +77,7 @@ const meta = computed<string>(() => {
   const length = formatLength(Number(props.row.durationSeconds), locale.value);
   const sourceName = te(source)
     ? t(source)
-    : props.row.sourceType;
+    : humanize(props.row.sourceType);
 
   parts.push(length, sourceName);
 

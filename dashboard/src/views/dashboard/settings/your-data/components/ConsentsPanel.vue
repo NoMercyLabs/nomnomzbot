@@ -21,6 +21,7 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
 import { usePanelState } from '@/composables/usePanelState';
 import { errorText } from '@/lib/errors';
+import { humanize } from '@/lib/text';
 
 const { t, te } = useI18n();
 const consents = useConsents();
@@ -36,14 +37,14 @@ function label(record: ConsentRecord): string {
 
   return te(path)
     ? t(path)
-    : record.consentType.replaceAll('_', ' ');
+    : humanize(record.consentType);
 }
 
 function basis(record: ConsentRecord): string {
   const path = `dashboard.settings.yourData.consents.basisName.${record.lawfulBasis}`;
   const name = te(path)
     ? t(path)
-    : record.lawfulBasis.replaceAll('_', ' ');
+    : humanize(record.lawfulBasis);
 
   return t('dashboard.settings.yourData.consents.basis', { basis: name });
 }

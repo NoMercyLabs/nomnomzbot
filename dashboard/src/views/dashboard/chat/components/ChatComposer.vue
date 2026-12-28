@@ -57,6 +57,7 @@ import { useTouchScreen } from '@/composables/useLayout';
 import { keyCaps, useShortcut } from '@/composables/useShortcut';
 import { lookup as tableEntry, merge } from '@/lib/array';
 import { errorText } from '@/lib/errors';
+import { humanize } from '@/lib/text';
 import { withoutTrackers } from '@/lib/trackers';
 
 import { ChatInput, EmoteNode, type EmoteImage } from '../chatEditor';
@@ -199,7 +200,7 @@ function argumentName({ name }: CommandArgument): string {
 
   return te(key)
     ? t(key)
-    : name;
+    : humanize(name);
 }
 
 // "<user> [reason]", as the slash commands show it: square brackets for what may be left out.
