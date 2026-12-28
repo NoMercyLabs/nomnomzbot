@@ -255,7 +255,8 @@ public sealed class EconomyPipelineActionsTests
                         0,
                         null,
                         "Everyone",
-                        null
+                        null,
+                        []
                     ),
                 ])
             );

@@ -101,7 +101,8 @@ public sealed class GameBuiltinsTests
             CooldownFloorSeconds: 0,
             MaxPlaysPerStream: null,
             Permission: "Everyone",
-            Config: null
+            Config: null,
+            Settings: []
         );
 
     private static (CoinflipBuiltin Sut, IGameService Games) Build(

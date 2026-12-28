@@ -12,6 +12,7 @@
 using System.Security.Claims;
 using System.Text.Json.Nodes;
 using FluentAssertions;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;

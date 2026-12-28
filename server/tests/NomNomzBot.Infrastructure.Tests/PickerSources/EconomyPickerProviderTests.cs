@@ -42,7 +42,8 @@ public sealed class EconomyPickerProviderTests
             0,
             null,
             "everyone",
-            null
+            null,
+            []
         );
 
     private static SavingsJarDto Jar(Guid id, string name, long balance, long? goal) =>

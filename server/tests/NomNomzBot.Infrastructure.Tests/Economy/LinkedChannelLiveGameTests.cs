@@ -20,7 +20,6 @@ using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.Games.Dtos;
 using NomNomzBot.Application.Games.Services;
-using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Chat.Interfaces;

@@ -78,6 +78,7 @@ public sealed class ScriptHostBridgeTests
         IUserService? users = null,
         ITwitchBotIdentity? botIdentity = null,
         string? triggeringUserId = null,
+        string triggeringPlatform = "twitch",
         int triggeringBits = 0
     ) =>
         BuildFor(
@@ -103,7 +104,8 @@ public sealed class ScriptHostBridgeTests
             users,
             botIdentity,
             triggeringUserId,
-            triggeringBits: triggeringBits
+            triggeringPlatform,
+            triggeringBits
         );
 
     // Same wiring, but bound to an arbitrary tenant — the tenant-isolation tests need a channel-B bridge.
