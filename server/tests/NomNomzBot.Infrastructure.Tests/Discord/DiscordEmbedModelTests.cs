@@ -68,7 +68,8 @@ public sealed class DiscordEmbedModelTests
             new DiscordTestUnitOfWork(db),
             DiscordTemplateTestSupport.CreateResolver(),
             DiscordTemplateTestSupport.CreateValidator(),
-            Substitute.For<IEventBus>()
+            Substitute.For<IEventBus>(),
+            new RecordingGateway()
         );
 
     private static DiscordGoLiveNotificationHandler GoLive(

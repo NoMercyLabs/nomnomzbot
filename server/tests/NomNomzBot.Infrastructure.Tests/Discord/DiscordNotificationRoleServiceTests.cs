@@ -156,6 +156,58 @@ public sealed class DiscordNotificationRoleServiceTests
     }
 
     [Fact]
+    public async Task The_role_button_is_never_posted_on_another_server()
+    {
+        using DiscordSqliteTestDatabase database = DiscordSqliteTestDatabase.Open();
+        Guid channel = await SeedChannelAsync(database);
+        Guid connectionId = await SeedConnectionAsync(database, channel);
+        Guid roleId = await SeedRoleAsync(database, channel, connectionId, "discord-role-9");
+        RecordingGateway gateway = new();
+
+        await using DiscordTestDbContext db = database.NewContext();
+        DiscordNotificationRoleService service = NewService(db, gateway);
+        Result<DiscordNotificationRoleDto> foreign = await service.PostOptInButtonAsync(
+            channel,
+            roleId,
+            "foreign-chan"
+        );
+
+        foreign.ErrorCode.Should().Be("VALIDATION_FAILED");
+        gateway.Buttons.Should().BeEmpty();
+        (await db.DiscordNotificationRoles.SingleAsync()).ButtonChannelId.Should().BeNull();
+
+        Result<DiscordNotificationRoleDto> own = await service.PostOptInButtonAsync(
+            channel,
+            roleId,
+            "chan-1"
+        );
+
+        own.IsSuccess.Should().BeTrue(own.ErrorMessage);
+        gateway.Buttons.Should().ContainSingle().Which.ChannelId.Should().Be("chan-1");
+    }
+
+    [Fact]
+    public async Task A_person_who_is_not_on_the_server_is_never_opted_in()
+    {
+        using DiscordSqliteTestDatabase database = DiscordSqliteTestDatabase.Open();
+        Guid channel = await SeedChannelAsync(database);
+        Guid connectionId = await SeedConnectionAsync(database, channel);
+        Guid roleId = await SeedRoleAsync(database, channel, connectionId, "discord-role-9");
+        RecordingGateway gateway = new();
+        gateway.Strangers.Add("stranger-1");
+        RecordingEventBus bus = new();
+
+        await using DiscordTestDbContext db = database.NewContext();
+        Result result = await NewService(db, gateway, bus)
+            .OptInMemberAsync(channel, roleId, "stranger-1", "dashboard");
+
+        result.ErrorCode.Should().Be("VALIDATION_FAILED");
+        (await db.DiscordMemberOptIns.AnyAsync()).Should().BeFalse();
+        gateway.RoleAdds.Should().BeEmpty();
+        bus.Published.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task OptOutMemberAsync_RemovesRoleViaGateway_AndPublishesOptedOut()
     {
         using DiscordSqliteTestDatabase database = DiscordSqliteTestDatabase.Open();

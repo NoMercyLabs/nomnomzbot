@@ -179,6 +179,26 @@ public sealed class DiscordNotificationDispatcherTests
         result.Value.Error.Should().Be("Discord down");
     }
 
+    [Fact]
+    public async Task An_old_rule_that_points_at_another_server_posts_nothing()
+    {
+        using DiscordSqliteTestDatabase database = DiscordSqliteTestDatabase.Open();
+        Guid channel = await SeedChannelAsync(database);
+        Guid connectionId = await SeedActiveConnectionAsync(database, channel);
+        await SeedConfigAsync(database, channel, connectionId, "live!", "foreign-chan");
+        RecordingGateway gateway = new();
+
+        await using DiscordTestDbContext db = database.NewContext();
+        Result<DiscordDispatchOutcomeDto> result = await NewDispatcher(db, gateway, new())
+            .DispatchAsync(
+                new(channel, "go_live", "go_live:s10", null, new Dictionary<string, string>())
+            );
+
+        gateway.Posts.Should().BeEmpty();
+        result.Value.Status.Should().Be("failed");
+        result.Value.Error.Should().Contain("not on your connected server");
+    }
+
     // ─── Personal DM fan-out (discord-notifications: decided 2026-07-17) ────
 
     [Fact]
