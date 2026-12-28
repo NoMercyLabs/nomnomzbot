@@ -6225,8 +6225,12 @@
     <string name="pipeline_play_tts_description">Spreek tekst uit via tekst-naar-spraak</string>
     <string name="pipeline_playlist_add_description">Voeg het huidige (of een opgegeven) nummer toe aan een afspeellijst</string>
     <string name="pipeline_post_quote_description">Plaats een opgeslagen quote in de chat</string>
-    <string name="pipeline_redemption_fulfill_description">Markeer de activerende inwisseling als vervuld op Twitch</string>
-    <string name="pipeline_redemption_refund_description">Vergoed de activerende inwisseling (punten worden teruggegeven)</string>
+    <string name="pipeline_redemption_fulfill_description">Markeer een inwisseling als gedaan op Twitch</string>
+    <string name="pipeline_redemption_fulfill_redemption_id_help">De id van één bepaalde inwisseling. Laat dit meestal leeg.</string>
+    <string name="pipeline_redemption_fulfill_viewer_help">Neemt de nieuwste inwisseling van deze kijker die nog wacht. Laat leeg voor de inwisseling die de pipeline startte.</string>
+    <string name="pipeline_redemption_refund_description">Betaal een inwisseling terug, zodat de kijker de punten terugkrijgt</string>
+    <string name="pipeline_redemption_refund_redemption_id_help">De id van één bepaalde inwisseling. Laat dit meestal leeg.</string>
+    <string name="pipeline_redemption_refund_viewer_help">Betaalt de nieuwste inwisseling van deze kijker terug die nog wacht. Laat leeg voor de inwisseling die de pipeline startte.</string>
     <string name="pipeline_require_tier_description">Vereist minimaal een bepaalde betaalplan-tier om verder te gaan</string>
     <string name="pipeline_return_value_description">Retourneer een waarde vanuit een subpipeline</string>
     <string name="pipeline_run_code_description">Voer een aangepast gesandboxed script uit</string>

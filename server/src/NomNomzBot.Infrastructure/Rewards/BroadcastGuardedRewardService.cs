@@ -103,6 +103,13 @@ public sealed class BroadcastGuardedRewardService(
         CancellationToken cancellationToken = default
     ) => inner.ListRedemptionsAsync(broadcasterId, status, pagination, cancellationToken);
 
+    public Task<Result<WaitingRedemption>> FindWaitingRedemptionAsync(
+        Guid broadcasterId,
+        string userId,
+        string platform,
+        CancellationToken cancellationToken = default
+    ) => inner.FindWaitingRedemptionAsync(broadcasterId, userId, platform, cancellationToken);
+
     public Task<Result> SetRedemptionStatusAsync(
         string broadcasterId,
         string redemptionId,

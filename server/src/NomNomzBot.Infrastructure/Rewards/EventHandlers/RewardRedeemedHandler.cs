@@ -362,7 +362,7 @@ public sealed class RewardRedeemedHandler
             reward,
             @event,
             replay,
-            VerdictOf(run),
+            VerdictOf(run, @event.RedemptionId),
             cancellationToken
         );
         return run is null ? outcome : outcome.Plus(ReplaySteps.Tally(run));
@@ -387,14 +387,15 @@ public sealed class RewardRedeemedHandler
         LeaveAlone,
     }
 
-    private static RunVerdict VerdictOf(PipelineExecutionResult? run)
+    private static RunVerdict VerdictOf(PipelineExecutionResult? run, string redemptionId)
     {
         if (run is null)
             return RunVerdict.Failed;
         if (run.Outcome is PipelineOutcome.Suspended)
             return RunVerdict.LeaveAlone;
+        // A step can settle another viewer's redemption; this one still needs its own ending then.
         bool settledItself = run.StepLogs.Any(log =>
-            log is { Succeeded: true, ActionType: "redemption_refund" or "redemption_fulfill" }
+            log.Succeeded && log.SettledRedemptionId == redemptionId
         );
         if (settledItself)
             return RunVerdict.LeaveAlone;

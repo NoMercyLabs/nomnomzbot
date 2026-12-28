@@ -47,6 +47,9 @@ public sealed record RedemptionListItem(
     string Platform = AuthEnums.Platform.Twitch
 );
 
+/// <summary>A redemption that still waits to be finished or refunded, with the reward it belongs to.</summary>
+public sealed record WaitingRedemption(string RedemptionId, string RewardId);
+
 /// <summary>Whether the channel can have channel points: Twitch gives them to Affiliates and Partners only.</summary>
 public sealed record RewardAvailability(bool ChannelPointsAvailable, string BroadcasterType);
 

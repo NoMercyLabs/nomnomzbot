@@ -6241,8 +6241,12 @@
     <string name="pipeline_play_tts_description">Speak text through text-to-speech</string>
     <string name="pipeline_playlist_add_description">Add the current (or a given) track to a playlist</string>
     <string name="pipeline_post_quote_description">Post a saved quote to chat</string>
-    <string name="pipeline_redemption_fulfill_description">Mark the triggering redemption fulfilled on Twitch</string>
-    <string name="pipeline_redemption_refund_description">Refund the triggering redemption (points returned)</string>
+    <string name="pipeline_redemption_fulfill_description">Mark a redemption as done on Twitch</string>
+    <string name="pipeline_redemption_fulfill_redemption_id_help">The id of one exact redemption. Leave it empty in most cases.</string>
+    <string name="pipeline_redemption_fulfill_viewer_help">Takes the newest redemption of this viewer that still waits. Leave it empty to take the redemption that started the pipeline.</string>
+    <string name="pipeline_redemption_refund_description">Refund a redemption, so the viewer gets the points back</string>
+    <string name="pipeline_redemption_refund_redemption_id_help">The id of one exact redemption. Leave it empty in most cases.</string>
+    <string name="pipeline_redemption_refund_viewer_help">Refunds the newest redemption of this viewer that still waits. Leave it empty to refund the redemption that started the pipeline.</string>
     <string name="pipeline_require_tier_description">Require a minimum billing tier before continuing</string>
     <string name="pipeline_return_value_description">Return a value from a sub-pipeline</string>
     <string name="pipeline_run_code_description">Run a custom sandboxed script</string>

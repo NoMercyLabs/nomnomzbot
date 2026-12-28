@@ -184,6 +184,29 @@ public sealed class RewardRedeemedHandlerAutoAcceptTests
         await AssertStatusAsync(rewards, "CANCELED");
     }
 
+    private static void EngineSettles(IPipelineEngine engine, string action, string redemptionId) =>
+        engine
+            .ExecuteAsync(Arg.Any<PipelineRequest>(), Arg.Any<CancellationToken>())
+            .Returns(
+                new PipelineExecutionResult
+                {
+                    ExecutionId = "run-1",
+                    Outcome = PipelineOutcome.Completed,
+                    Duration = TimeSpan.FromSeconds(1),
+                    StepLogs =
+                    [
+                        new()
+                        {
+                            StepIndex = 0,
+                            ActionType = action,
+                            Succeeded = true,
+                            Duration = TimeSpan.Zero,
+                            SettledRedemptionId = redemptionId,
+                        },
+                    ],
+                }
+            );
+
     [Theory]
     [InlineData("redemption_refund")]
     [InlineData("redemption_fulfill")]
@@ -191,10 +214,21 @@ public sealed class RewardRedeemedHandlerAutoAcceptTests
     {
         IRewardService rewards = await RunAsync(
             true,
-            e => EngineReturns(e, PipelineOutcome.Completed, "send_message", action)
+            engine => EngineSettles(engine, action, "redemption-9")
         );
 
         await AssertNoStatusAsync(rewards);
+    }
+
+    [Fact]
+    public async Task A_run_that_refunded_another_viewer_still_finishes_its_own_redemption()
+    {
+        IRewardService rewards = await RunAsync(
+            true,
+            engine => EngineSettles(engine, "redemption_refund", "redemption-of-someone-else")
+        );
+
+        await AssertStatusAsync(rewards, "FULFILLED");
     }
 
     [Fact]
