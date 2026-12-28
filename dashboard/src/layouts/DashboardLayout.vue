@@ -12,7 +12,7 @@
 import { computed, provide, watchEffect } from 'vue';
 import { useRoute } from 'vue-router';
 
-import { frameActionsKey } from '@/components/layout/frameActions';
+import { frameActionsKey, framePageBarKey } from '@/components/layout/frameActions';
 import MissingSourcesDialog from '@/components/layout/MissingSourcesDialog.vue';
 import ProfileDialog from '@/components/layout/ProfileDialog.vue';
 import SkipLink from '@/components/layout/SkipLink.vue';
@@ -22,7 +22,7 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { railWanted } from '@/composables/useFrameRail';
 import { useIntentPrefetch } from '@/composables/useIntentPrefetch';
 import { useInviteOutcome } from '@/composables/useInviteOutcome';
-import { useScreenFrom } from '@/composables/useLayout';
+import { useFlatPhone, useScreenFrom } from '@/composables/useLayout';
 import { useRestoreOffer } from '@/composables/useRestoreOffer';
 import { useRouteChannel } from '@/composables/useRouteChannel';
 import { applyAccent, defaultAccent } from '@/lib/accent';
@@ -51,6 +51,9 @@ import ViewAsBanner from './dashboard/ViewAsBanner.vue';
 // Three frames (spec frontend-vue-components.md section 2): sidebar from 1024 px, icon rail from 600 px, bottom bar below.
 const wide = useScreenFrom('sidebar');
 const medium = useScreenFrom('rail');
+// Sideways on a phone the page's bar shares the frame's own header row, which only the frames without a sidebar have.
+const flat = useFlatPhone();
+const hasPageBar = computed(() => flat.value && !wide.value);
 
 const { current, channels, channelId } = useCurrentChannel();
 const { name: channelName, denied } = useRouteChannel();
@@ -72,6 +75,7 @@ const fillsPage = computed(() => lacksChannel.value && offer.isOpen.value);
 watchEffect(() => applyAccent(current.value?.chatColor ?? defaultAccent));
 
 provide(frameActionsKey, FrameActions);
+provide(framePageBarKey, hasPageBar);
 useRealtime();
 useIntentPrefetch();
 useInviteOutcome();
@@ -112,6 +116,7 @@ useBotGuideOpener();
           <div class="w-48 min-w-0">
             <ChannelSwitch compact />
           </div>
+          <div data-slot="frame-page-bar" class="flex min-w-0 flex-1 empty:hidden" />
           <div class="ml-auto">
             <ProfileMenu icon />
           </div>

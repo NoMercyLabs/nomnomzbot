@@ -64,7 +64,8 @@ const frameActions: Component | null = inject(frameActionsKey, null);
     data-dock-header
     class="@container flex min-h-12 flex-none items-center gap-2 border-b border-border px-3"
   >
-    <h1 class="min-w-0 truncate text-base font-semibold tracking-tight" :title="countLabel">
+    <!-- Sideways on a phone the lit "Chat" in the menu beside it says the same, and the row has no room for both. -->
+    <h1 class="min-w-0 truncate text-base font-semibold tracking-tight flat:sr-only" :title="countLabel">
       {{ title }}
     </h1>
     <StatusBadge :tone="live ? 'live' : 'off'" :label="statusLabel" />
