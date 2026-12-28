@@ -14,6 +14,7 @@ using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Consequences;
+using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Platform;
 
 namespace NomNomzBot.Infrastructure.Identity;

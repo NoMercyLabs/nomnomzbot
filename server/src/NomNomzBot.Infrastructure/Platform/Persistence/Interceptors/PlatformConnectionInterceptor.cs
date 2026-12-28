@@ -23,7 +23,8 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Interceptors;
 /// </summary>
 public sealed class PlatformConnectionInterceptor(TimeProvider clock) : SaveChangesInterceptor
 {
-    private static readonly HashSet<string> Watched =
+    /// <summary>The channel columns that a connection depends on.</summary>
+    internal static readonly HashSet<string> Watched =
     [
         .. ChannelConnectionWriter.CopiedColumns,
         nameof(Channel.Name),

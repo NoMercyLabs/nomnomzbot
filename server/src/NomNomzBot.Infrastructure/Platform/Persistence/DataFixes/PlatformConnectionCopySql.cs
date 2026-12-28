@@ -41,7 +41,10 @@ public static class PlatformConnectionCopySql
             WHERE p."Provider" = c."Provider" AND p."ExternalChannelId" = c."ExternalChannelId");
         """;
 
-    /// <summary>The main channel is the Twitch one, then the oldest, as <c>OwnedChannels.MainFirst</c> says.</summary>
+    /// <summary>
+    /// The main channel is the Twitch one, then the oldest, as <c>OwnedChannels.MainFirst</c> says. When more
+    /// rows share one platform id (possible after a way back), only one of them, a live one first, comes in use.
+    /// </summary>
     public const string Complete = """
         UPDATE "PlatformConnections" SET
             "ChannelId" = COALESCE(s."MainId", s."Id"),
@@ -70,7 +73,11 @@ public static class PlatformConnectionCopySql
             ) linked ON linked."Id" = c."Id" AND linked."Place" = 1 AND linked."MainId" <> c."Id"
         ) s
         WHERE "PlatformConnections"."Provider" = s."Provider"
-          AND "PlatformConnections"."ExternalChannelId" = s."ExternalChannelId";
+          AND "PlatformConnections"."ExternalChannelId" = s."ExternalChannelId"
+          AND "PlatformConnections"."Id" = (
+              SELECT p."Id" FROM "PlatformConnections" p
+              WHERE p."Provider" = s."Provider" AND p."ExternalChannelId" = s."ExternalChannelId"
+              ORDER BY CASE WHEN p."DeletedAt" IS NULL THEN 0 ELSE 1 END, p."CreatedAt", p."Id" LIMIT 1);
         """;
 
     /// <summary>The way back: a linked platform hangs under its own channel row again.</summary>

@@ -7262,9 +7262,36 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
 
+                    b.Property<string>("BotChoice")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool?>("BotIsModerator")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("BotJoinedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("BotModeratorRemovedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BotModeratorStatusBotUserId")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("BotModeratorStatusChangedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("ChannelId")
                         .HasColumnType("TEXT")
                         .UseCollation("NOCASE");
+
+                    b.Property<DateTime?>("ConnectedAt")
+                        .HasColumnType("TEXT");
+
+                    b.PrimitiveCollection<string>("ContentLabels")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
@@ -7286,15 +7313,62 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("FormerChannelId")
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<string>("GameId")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("GameName")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsBrandedContent")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("IsLive")
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("IsPrimary")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Language")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Login")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("");
+
                     b.Property<string>("Provider")
                         .IsRequired()
                         .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("RewardsSyncedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("connected");
+
+                    b.Property<int>("StreamDelay")
+                        .HasColumnType("INTEGER");
+
+                    b.PrimitiveCollection<string>("Tags")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(255)
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("UpdatedAt")
@@ -7305,9 +7379,15 @@ namespace NomNomzBot.Migrations.Sqlite.Migrations
                     b.HasIndex("ChannelId")
                         .HasDatabaseName("IX_PlatformConnection_ChannelId");
 
+                    b.HasIndex("ChannelId", "Provider")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PlatformConnection_ChannelId_Provider")
+                        .HasFilter("\"DeletedAt\" IS NULL");
+
                     b.HasIndex("Provider", "ExternalChannelId")
                         .IsUnique()
-                        .HasDatabaseName("IX_PlatformConnection_Provider_ExternalChannelId");
+                        .HasDatabaseName("IX_PlatformConnection_Provider_ExternalChannelId")
+                        .HasFilter("\"DeletedAt\" IS NULL");
 
                     b.ToTable("PlatformConnections");
                 });

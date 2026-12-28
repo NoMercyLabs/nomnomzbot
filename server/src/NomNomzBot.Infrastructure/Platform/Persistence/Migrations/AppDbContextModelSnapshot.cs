@@ -6930,8 +6930,37 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("BotChoice")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<bool?>("BotIsModerator")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("BotJoinedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("BotModeratorRemovedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("BotModeratorStatusBotUserId")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime?>("BotModeratorStatusChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("ChannelId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ConnectedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.PrimitiveCollection<string>("ContentLabels")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasDefaultValueSql("'[]'::jsonb");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -6952,16 +6981,64 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid?>("FormerChannelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("GameId")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("GameName")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<bool>("IsBrandedContent")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsLive")
                         .HasColumnType("boolean");
 
                     b.Property<bool>("IsPrimary")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("Language")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Login")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasDefaultValue("");
+
                     b.Property<string>("Provider")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("RewardsSyncedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("connected");
+
+                    b.Property<int>("StreamDelay")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<string>("Tags")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasDefaultValueSql("'[]'::jsonb");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -6971,9 +7048,15 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                     b.HasIndex("ChannelId")
                         .HasDatabaseName("IX_PlatformConnection_ChannelId");
 
+                    b.HasIndex("ChannelId", "Provider")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PlatformConnection_ChannelId_Provider")
+                        .HasFilter("\"DeletedAt\" IS NULL");
+
                     b.HasIndex("Provider", "ExternalChannelId")
                         .IsUnique()
-                        .HasDatabaseName("IX_PlatformConnection_Provider_ExternalChannelId");
+                        .HasDatabaseName("IX_PlatformConnection_Provider_ExternalChannelId")
+                        .HasFilter("\"DeletedAt\" IS NULL");
 
                     b.ToTable("PlatformConnections");
                 });
