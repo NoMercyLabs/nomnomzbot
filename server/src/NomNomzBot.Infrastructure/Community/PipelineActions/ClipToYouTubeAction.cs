@@ -123,18 +123,8 @@ public sealed class ClipToYouTubeAction(
         );
     }
 
-    private IdempotencyKey Claim(Guid channel, string key)
-    {
-        DateTime now = clock.GetUtcNow().UtcDateTime;
-        return new()
-        {
-            Scope = ClaimScope,
-            Key = key,
-            BroadcasterId = channel,
-            CreatedAt = now,
-            ExpiresAt = now + ClaimKept,
-        };
-    }
+    private IdempotencyKey Claim(Guid channel, string key) =>
+        IdempotencyClaims.Of(ClaimScope, key, channel, clock.GetUtcNow().UtcDateTime, ClaimKept);
 
     private static string ReasonFor(string outcome) =>
         outcome switch

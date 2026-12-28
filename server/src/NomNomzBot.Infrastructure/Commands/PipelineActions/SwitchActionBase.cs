@@ -50,6 +50,9 @@ public abstract class SwitchActionBase(IChannelRegistry channels) : ICommandActi
     /// <summary>The picker of that parameter.</summary>
     protected abstract PipelineActionFieldKind TargetKind { get; }
 
+    /// <summary>The choices, when the thing to switch is one of a fixed list.</summary>
+    protected virtual IReadOnlyList<string>? TargetOptions => null;
+
     public LocalizedText Category => new("pipeline.category.switches");
 
     public LocalizedText Description => new($"pipeline.{ActionType}.description");
@@ -62,6 +65,7 @@ public abstract class SwitchActionBase(IChannelRegistry channels) : ICommandActi
                 TargetField,
                 TargetKind,
                 Required: true,
+                Options: TargetOptions,
                 Description: new($"pipeline.{ActionType}.{TargetField}.help")
             ),
             new(

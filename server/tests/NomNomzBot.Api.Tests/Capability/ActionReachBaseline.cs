@@ -20,7 +20,7 @@ namespace NomNomzBot.Api.Tests.Capability;
 public static class ActionReachBaseline
 {
     /// <summary>The number of missing steps. Lower it with each step that is built; never raise it.</summary>
-    public const int MissingStepCeiling = 17;
+    public const int MissingStepCeiling = 12;
 
     private static readonly ActionReach Setup = ActionReach.Without(NoStepReason.AccountSetup);
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
@@ -185,7 +185,7 @@ public static class ActionReachBaseline
             { "DELETE egress-allowlist/{}", Setup },
             { "PUT egress-allowlist/{}/enabled", Setup },
             // Also the only on and off switch of the greetings.
-            { "PUT engagement/config", Missing },
+            { "PUT engagement/config", By("switch_greetings") },
             { "PUT event-responses/{}", Content },
             { "POST event-responses/{}/reset", Content },
             { "POST event-responses/{}/test", Content },
@@ -213,10 +213,10 @@ public static class ActionReachBaseline
             { "POST giveaways/code-pools/{}/codes", Content },
             { "DELETE giveaways/{}", Content },
             { "PUT giveaways/{}", Content },
-            { "POST giveaways/{}/close", Missing },
+            { "POST giveaways/{}/close", By("close_giveaway") },
             { "POST giveaways/{}/draw", By("draw_giveaway") },
             { "POST giveaways/{}/open", By("open_giveaway") },
-            { "POST giveaways/{}/winners/{}/redraw", Missing },
+            { "POST giveaways/{}/winners/{}/redraw", By("redraw_giveaway") },
             { "POST guest-star/session", By("guest_star_session") },
             { "DELETE guest-star/sessions/{}", By("guest_star_session") },
             { "POST guest-star/sessions/{}/invites", By("guest_star_invite") },
@@ -431,7 +431,7 @@ public static class ActionReachBaseline
             { "POST sound-clips/stop", By("stop_sound") },
             { "DELETE sound-clips/{}", Content },
             // Also the only on and off switch of a sound.
-            { "PUT sound-clips/{}", Missing },
+            { "PUT sound-clips/{}", By("switch_sound") },
             { "POST sound-clips/{}/preview", By("play_sound") },
             { "POST spam-defense/detections/{}/overturn", By("undo_spam_catch") },
             { "POST spam-defense/follow-bot-blocks/{}/restore", By("restore_follow_bots") },
@@ -478,7 +478,7 @@ public static class ActionReachBaseline
             { "PUT users/me/own-name-spam-removal", OwnData },
             { "PUT users/{}/profile", OwnData },
             // clear_viewer_data clears a key for every viewer, never for one.
-            { "DELETE viewers/{}/data/{}", Missing },
+            { "DELETE viewers/{}/data/{}", By("delete_viewer_data") },
             { "PUT viewers/{}/data/{}", By("set_viewer_data") },
             { "POST voice-triggers", Content },
             { "DELETE voice-triggers/{}", Content },

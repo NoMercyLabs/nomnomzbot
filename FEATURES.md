@@ -503,8 +503,8 @@ From `commands-pipelines.md` §6, `pipeline-control-flow.md`:
   `set_viewer_data`, `adjust_viewer_data`, `clear_viewer_data`, `check_balance`, `grant_currency`,
   `deduct_currency`, `adjust_currency`, `transfer_currency`, `freeze_wallet`, `purchase_item`, `refund_purchase`,
   `jar_contribute`, `jar_withdraw`, `play_game`, `switch_game`, `open_giveaway`, `enter_giveaway`,
-  `draw_giveaway`, `start_live_game`, `cancel_live_game`, `redemption_fulfill`, `redemption_refund`.
-- **Sound/TTS/widgets/outbound:** `play_sound`, `stop_sound`, `play_tts`, `tts_synthesize`,
+  `draw_giveaway`, `close_giveaway`, `redraw_giveaway`, `delete_viewer_data`, `switch_greetings`, `start_live_game`, `cancel_live_game`, `redemption_fulfill`, `redemption_refund`.
+- **Sound/TTS/widgets/outbound:** `play_sound`, `stop_sound`, `switch_sound`, `play_tts`, `tts_synthesize`,
   `widget_event`, `send_webhook`, `send_discord_notification`, `discord_role`,
   `discord_role_button`, `switch_widget`, `set_widget_setting`,
   `switch_voice_trigger`, `clip_to_youtube`.
