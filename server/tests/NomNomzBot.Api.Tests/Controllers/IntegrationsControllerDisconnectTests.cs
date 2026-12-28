@@ -29,6 +29,7 @@ using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Integrations.Dtos;
 using NomNomzBot.Application.Integrations.Services;
 using NomNomzBot.Application.Services;
+using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Integrations.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -371,6 +372,60 @@ public sealed class IntegrationsControllerDisconnectTests
         stillPresent.Should().BeFalse();
         vault.RevokeCalls.Should().ContainSingle();
     }
+
+    /// <summary>The Kick page shows the main channel's Discord server, so its disconnect says where to go.</summary>
+    [Fact]
+    public async Task Disconnect_discord_on_a_linked_channel_is_refused_and_the_server_stays()
+    {
+        await using SqliteConnection database = new("DataSource=:memory:");
+        await database.OpenAsync();
+        await using AppDbContext db = new(
+            new DbContextOptionsBuilder<AppDbContext>().UseSqlite(database).Options
+        );
+        await db.Database.EnsureCreatedAsync();
+        await db.Database.ExecuteSqlRawAsync("PRAGMA foreign_keys = OFF;");
+        Guid owner = Guid.CreateVersion7();
+        Guid kick = Guid.CreateVersion7();
+        db.Channels.AddRange(
+            OwnedChannel(Tenant, owner, AuthEnums.Platform.Twitch),
+            OwnedChannel(kick, owner, AuthEnums.Platform.Kick)
+        );
+        db.DiscordGuildConnections.Add(
+            new()
+            {
+                Id = Guid.CreateVersion7(),
+                BroadcasterId = Tenant,
+                GuildId = "guild-1",
+            }
+        );
+        await db.SaveChangesAsync();
+
+        IActionResult result = await Build(db, Substitute.For<IIntegrationTokenVault>())
+            .Disconnect(kick.ToString(), "discord", CancellationToken.None);
+
+        StatusResponseDto<object> body = result
+            .Should()
+            .BeOfType<ConflictObjectResult>()
+            .Which.Value.Should()
+            .BeOfType<StatusResponseDto<object>>()
+            .Subject;
+        body.Code.Should().Be("DISCORD_ON_MAIN_CHANNEL");
+        body.Message.Should()
+            .Be("Discord is linked to your main channel. Open that channel to disconnect it.");
+        (await db.DiscordGuildConnections.CountAsync()).Should().Be(1);
+    }
+
+    private static Channel OwnedChannel(Guid id, Guid owner, string provider) =>
+        new()
+        {
+            Id = id,
+            OwnerUserId = owner,
+            Provider = provider,
+            ExternalChannelId = provider,
+            Name = provider,
+            NameNormalized = provider,
+            OverlayToken = id.ToString("N"),
+        };
 
     /// <summary>The real vault on the production context: a disconnect leaves no stored sign-in behind.</summary>
     [Fact]

@@ -120,6 +120,7 @@
     "lockdownAtMaximum": "This lockdown already lasts as long as your spam settings allow.",
     "obsUnavailable": "OBS did not answer. Check the connection.",
     "discordNoPublicKey": "A button cannot work yet. The person who runs this bot must add the Discord public key.",
+    "discordOnMainChannel": "Discord is linked to your main channel. Open that channel to disconnect it.",
     "notFound": "That could not be found.",
     "forbidden": "You do not have the right for this.",
     "rateLimited": "Too many tries. Wait a moment.",

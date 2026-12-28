@@ -17,6 +17,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Infrastructure.Commands;
 
 namespace NomNomzBot.Infrastructure.Platform.Pipeline.CoreActions;
 
@@ -36,8 +37,8 @@ namespace NomNomzBot.Infrastructure.Platform.Pipeline.CoreActions;
 ///   immediately without waiting.
 ///
 /// Both modes fail closed when the target pipeline id does not resolve to a pipeline owned by the
-/// CALLER's own channel — a pipeline can never reach into another channel's automation
-/// (platform-conventions.md tenant isolation).
+/// CALLER's own channel or by the main channel a linked one runs. The callee then runs in the caller's
+/// chat. A pipeline can never reach into another streamer's automation (platform-conventions.md tenant isolation).
 /// </summary>
 public sealed class RunPipelineAction : ICommandAction
 {
@@ -149,11 +150,16 @@ public sealed class RunPipelineAction : ICommandAction
     )
     {
         // Fail closed up front — never spawn a detached run against a pipeline this channel does
-        // not own, whether or not the caller waits for it.
-        NomNomzBot.Domain.Commands.Entities.Pipeline? target = await _db
-            .Pipelines.AsNoTracking()
+        // not run, whether or not the caller waits for it.
+        List<Guid> channels = await ConfigOwner.OwnAndConfigAsync(
+            _db,
+            ctx.BroadcasterId,
+            ctx.CancellationToken
+        );
+        NomNomzBot.Domain.Commands.Entities.Pipeline? target = await _db.PipelinesOf(channels)
+            .AsNoTracking()
             .FirstOrDefaultAsync(
-                p => p.Id == targetPipelineId && p.BroadcasterId == ctx.BroadcasterId,
+                pipeline => pipeline.Id == targetPipelineId,
                 ctx.CancellationToken
             );
         if (target is null)

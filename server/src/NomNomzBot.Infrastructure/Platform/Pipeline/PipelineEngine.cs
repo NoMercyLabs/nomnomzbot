@@ -26,6 +26,7 @@ using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Identity;
 using NomNomzBot.Infrastructure.Tts.PipelineActions;
 
@@ -216,6 +217,7 @@ public sealed class PipelineEngine : IPipelineEngine
         DateTimeOffset startedAt = _timeProvider.GetUtcNow();
 
         Dictionary<string, string> boundInputs = [];
+        List<Guid> ownerChannels = [];
         if (request.PipelineId is { } boundPipelineId)
         {
             // The one switch for every way in. A test run stays allowed: the streamer tries it before turning it on.
@@ -232,10 +234,11 @@ public sealed class PipelineEngine : IPipelineEngine
                     FailureShape = new(RunFailureKind.Permission),
                 };
 
-            string? inputJson = await _db
-                .Pipelines.AsNoTracking()
-                .Where(p => p.Id == boundPipelineId && p.BroadcasterId == request.BroadcasterId)
-                .Select(p => p.ParameterNamesJson)
+            ownerChannels = await OwnerChannelsAsync(request.BroadcasterId, ct);
+            string? inputJson = await _db.PipelinesOf(ownerChannels)
+                .AsNoTracking()
+                .Where(pipeline => pipeline.Id == boundPipelineId)
+                .Select(pipeline => pipeline.ParameterNamesJson)
                 .FirstOrDefaultAsync(ct);
             Result<Dictionary<string, string>> binding = PipelineInputs.BindStrings(
                 PipelineInputs.Parse(inputJson),
@@ -299,7 +302,7 @@ public sealed class PipelineEngine : IPipelineEngine
         string? treeGraphJson = null;
 
         if (request.PipelineId.HasValue)
-            treeRows = await LoadStepRowsAsync(request.BroadcasterId, request.PipelineId.Value, ct);
+            treeRows = await LoadStepRowsAsync(ownerChannels, request.PipelineId.Value, ct);
 
         if (treeRows is { Count: > 0 })
         {
@@ -870,7 +873,11 @@ public sealed class PipelineEngine : IPipelineEngine
     )
     {
         if (runState.DefinitionJson is null)
-            return await LoadStepRowsAsync(runState.BroadcasterId, runState.PipelineId, ct);
+            return await LoadStepRowsAsync(
+                await OwnerChannelsAsync(runState.BroadcasterId, ct),
+                runState.PipelineId,
+                ct
+            );
 
         PipelineDefinition? definition = ParseJson(runState.DefinitionJson);
         return definition switch
@@ -1433,21 +1440,27 @@ public sealed class PipelineEngine : IPipelineEngine
 
     // ─── Step resolution helpers ─────────────────────────────────────────────
 
+    // The channels whose pipelines may run in this channel: itself and its main channel.
+    private Task<List<Guid>> OwnerChannelsAsync(Guid broadcasterId, CancellationToken ct) =>
+        ConfigOwner.OwnAndConfigAsync(_registry, _db, broadcasterId, ct);
+
     /// <summary>
-    /// Loads every enabled <see cref="PipelineStep"/> row for a pipeline (any depth) in the running
-    /// channel, with its condition-tree rows, ordered by <c>Order</c>. The channel filter is explicit because
-    /// background runs have no ambient tenant. The caller decides tree-vs-flat from the shape
+    /// Loads every enabled <see cref="PipelineStep"/> row for a pipeline (any depth) of these owner
+    /// channels, with its condition-tree rows, ordered by <c>Order</c>. The channel filter is explicit because
+    /// background runs have no ambient tenant, and a linked channel's request hides the main channel's rows.
+    /// The caller decides tree-vs-flat from the shape
     /// (<see cref="PipelineStep.BlockKind"/>/<see cref="PipelineStep.ParentStepId"/>).
     /// </summary>
     private async Task<List<PipelineStep>> LoadStepRowsAsync(
-        Guid broadcasterId,
+        List<Guid> ownerChannels,
         Guid pipelineId,
         CancellationToken ct
     ) =>
         await _db
-            .PipelineSteps.Include(s => s.Conditions)
+            .PipelineSteps.IgnoreQueryFilters()
+            .Include(s => s.Conditions)
             .Where(s =>
-                s.PipelineId == pipelineId && s.BroadcasterId == broadcasterId && s.IsEnabled
+                s.PipelineId == pipelineId && ownerChannels.Contains(s.BroadcasterId) && s.IsEnabled
             )
             .OrderBy(s => s.Order)
             .ToListAsync(ct);
@@ -1598,15 +1611,15 @@ public sealed class PipelineEngine : IPipelineEngine
                 "max_recursion_depth_exceeded"
             );
 
-        // Tenant scoping: the callee must belong to the SAME channel as the caller — never rely
+        // Tenant scoping: the callee must belong to the caller's channel or its main channel — never rely
         // solely on a possibly-absent ambient tenant filter for a background/EventSub-driven run
         // (platform-conventions.md). A cross-tenant id fails closed before a single callee row loads.
-        NomNomzBot.Domain.Commands.Entities.Pipeline? calleePipeline = await _db
-            .Pipelines.AsNoTracking()
-            .FirstOrDefaultAsync(
-                p => p.Id == targetPipelineId && p.BroadcasterId == callerCtx.BroadcasterId,
-                ct
-            );
+        List<Guid> ownerChannels = await OwnerChannelsAsync(callerCtx.BroadcasterId, ct);
+        NomNomzBot.Domain.Commands.Entities.Pipeline? calleePipeline = await _db.PipelinesOf(
+                ownerChannels
+            )
+            .AsNoTracking()
+            .FirstOrDefaultAsync(pipeline => pipeline.Id == targetPipelineId, ct);
         if (calleePipeline is null)
             return Result.Failure<string?>(
                 "pipeline not found in this channel",
@@ -1646,11 +1659,7 @@ public sealed class PipelineEngine : IPipelineEngine
         if (boundNamedArgs.IsFailure)
             return Result.Failure<string?>(boundNamedArgs.ErrorMessage!, boundNamedArgs.ErrorCode!);
 
-        List<PipelineStep> rows = await LoadStepRowsAsync(
-            callerCtx.BroadcasterId,
-            targetPipelineId,
-            ct
-        );
+        List<PipelineStep> rows = await LoadStepRowsAsync(ownerChannels, targetPipelineId, ct);
         if (rows.Count == 0)
             return Result.Success<string?>(null);
 

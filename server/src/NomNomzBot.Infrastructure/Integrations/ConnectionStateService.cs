@@ -13,8 +13,10 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Integrations.Dtos;
 using NomNomzBot.Application.Integrations.Services;
+using NomNomzBot.Domain.Discord.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Integrations.Entities;
+using NomNomzBot.Infrastructure.Discord;
 
 namespace NomNomzBot.Infrastructure.Integrations;
 
@@ -107,11 +109,11 @@ public sealed class ConnectionStateService(
         CancellationToken cancellationToken
     )
     {
-        var server = await db
-            .DiscordGuildConnections.Where(link => link.BroadcasterId == broadcasterId)
-            .OrderByDescending(link => link.CreatedAt)
-            .Select(link => new { link.GuildName })
-            .FirstOrDefaultAsync(cancellationToken);
+        DiscordGuildConnection? server = await DiscordShownLink.FindAsync(
+            db,
+            broadcasterId,
+            cancellationToken
+        );
 
         return new(
             AuthEnums.IntegrationProvider.Discord,

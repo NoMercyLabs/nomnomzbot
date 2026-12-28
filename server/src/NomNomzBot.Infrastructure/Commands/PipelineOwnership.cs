@@ -38,15 +38,8 @@ public static class PipelineOwnership
         if (pipelineId is null || pipelineId == Guid.Empty)
             return Result.Success();
         List<Guid> channels = await ConfigOwner.OwnAndConfigAsync(db, broadcasterId, ct);
-        bool owned = await db
-            .Pipelines.IgnoreQueryFilters()
-            .AnyAsync(
-                p =>
-                    p.Id == pipelineId.Value
-                    && channels.Contains(p.BroadcasterId)
-                    && p.DeletedAt == null,
-                ct
-            );
+        bool owned = await db.PipelinesOf(channels)
+            .AnyAsync(pipeline => pipeline.Id == pipelineId.Value, ct);
         return owned switch
         {
             true => Result.Success(),

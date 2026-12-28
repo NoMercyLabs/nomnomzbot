@@ -15,6 +15,7 @@ using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Consequences;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Integrations.Services;
+using NomNomzBot.Domain.Discord.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Discord;
 
@@ -156,11 +157,9 @@ public sealed class IntegrationBlastRadiusService : IIntegrationBlastRadiusServi
                 "VALIDATION_FAILED"
             );
 
-        if (!await IsConnectedAsync(broadcasterId, provider, ct))
-            return Result<BlastRadiusDto>.Failure(
-                $"Integration '{integrationId}' is not connected.",
-                "NOT_FOUND"
-            );
+        Result connected = await EnsureConnectedAsync(broadcasterId, provider, ct);
+        if (connected.IsFailure)
+            return connected.ToTyped<BlastRadiusDto>();
 
         List<BlastRadiusCategoryDto> categories = [];
         bool isMinimum = false;
@@ -224,9 +223,34 @@ public sealed class IntegrationBlastRadiusService : IIntegrationBlastRadiusServi
         return Result<BlastRadiusDto>.Success(new BlastRadiusDto(categories, isMinimum));
     }
 
+    // Discord is connected per server, and only the channel that holds the server can disconnect it.
+    private async Task<Result> EnsureConnectedAsync(
+        Guid broadcasterId,
+        string provider,
+        CancellationToken ct
+    )
+    {
+        if (provider != AuthEnums.IntegrationProvider.Discord)
+            return await IsConnectedAsync(broadcasterId, provider, ct) switch
+            {
+                true => Result.Success(),
+                false => NotConnected(provider),
+            };
+
+        DiscordGuildConnection? server = await DiscordShownLink.FindAsync(_db, broadcasterId, ct);
+        return server switch
+        {
+            null => NotConnected(provider),
+            _ => DiscordShownLink.EnsureLinkedHere(server, broadcasterId),
+        };
+    }
+
+    private static Result NotConnected(string provider) =>
+        Result.Failure($"Integration '{provider}' is not connected.", "NOT_FOUND");
+
     /// <summary>
     /// A provider is connected when it holds a live vault connection OR a legacy <c>Service</c> row — the two
-    /// custody shapes the disconnect endpoint itself accepts. Discord is connected per guild instead.
+    /// custody shapes the disconnect endpoint itself accepts.
     /// </summary>
     private async Task<bool> IsConnectedAsync(
         Guid broadcasterId,
@@ -234,12 +258,6 @@ public sealed class IntegrationBlastRadiusService : IIntegrationBlastRadiusServi
         CancellationToken ct
     )
     {
-        if (provider == "discord")
-            return await _db.DiscordGuildConnections.AnyAsync(
-                connection => connection.BroadcasterId == broadcasterId,
-                ct
-            );
-
         if (provider == "custom_bot")
             return await _db.ChannelBotAuthorizations.AnyAsync(
                 authorization =>

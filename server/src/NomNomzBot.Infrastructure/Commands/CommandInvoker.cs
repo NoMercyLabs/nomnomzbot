@@ -145,29 +145,23 @@ public sealed class CommandInvoker(
         );
     }
 
-    // Pipelines and commands are the streamer's, kept on the config owner (D1); they run in the calling chat.
+    // The channel's own pipelines and commands and its main channel's (D1); they run in the calling chat.
     private async Task<PipelineEntity?> FindPipelineAsync(
         Guid broadcasterId,
         Guid pipelineId,
         CancellationToken cancellationToken
     )
     {
-        Guid ownerChannelId = await ConfigOwner.ResolveAsync(
+        List<Guid> ownerChannels = await ConfigOwner.OwnAndConfigAsync(
             channels,
             db,
             broadcasterId,
             cancellationToken
         );
-        // The tenant filter of a linked chat's request would hide the owner's row; the owner check stands in for it.
-        return await db
-            .Pipelines.IgnoreQueryFilters()
+        return await db.PipelinesOf(ownerChannels)
             .AsNoTracking()
             .FirstOrDefaultAsync(
-                pipeline =>
-                    pipeline.Id == pipelineId
-                    && pipeline.BroadcasterId == ownerChannelId
-                    && pipeline.DeletedAt == null
-                    && pipeline.IsEnabled,
+                pipeline => pipeline.Id == pipelineId && pipeline.IsEnabled,
                 cancellationToken
             );
     }
@@ -200,21 +194,16 @@ public sealed class CommandInvoker(
                 ),
             };
 
-        Guid ownerChannelId = await ConfigOwner.ResolveAsync(
+        List<Guid> ownerChannels = await ConfigOwner.OwnAndConfigAsync(
             channels,
             db,
             broadcasterId,
             cancellationToken
         );
-        Command? command = await db
-            .Commands.IgnoreQueryFilters()
+        Command? command = await db.CommandsOf(ownerChannels)
             .AsNoTracking()
             .FirstOrDefaultAsync(
-                candidate =>
-                    candidate.Id == commandId
-                    && candidate.BroadcasterId == ownerChannelId
-                    && candidate.DeletedAt == null
-                    && candidate.IsEnabled,
+                candidate => candidate.Id == commandId && candidate.IsEnabled,
                 cancellationToken
             );
         if (command is null)
