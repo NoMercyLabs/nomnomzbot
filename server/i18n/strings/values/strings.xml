@@ -3017,6 +3017,7 @@
     <string name="pipelines_block_set_suspicious">Mark viewer as suspicious</string>
     <string name="pipelines_block_reset_escalation">Forget earlier offenses</string>
     <string name="pipelines_block_answer_unban_request">Answer unban request</string>
+    <string name="pipelines_block_answer_held_message">Answer held message</string>
     <string name="pipelines_block_delete_message">Delete message</string>
     <string name="pipelines_block_clear_chat">Clear chat</string>
     <string name="pipelines_block_set_chat_mode">Set chat mode</string>
@@ -5659,6 +5660,9 @@
     <string name="pipeline_answer_unban_request_user_id_help">The viewer who asked to be unbanned. Pick a viewer, or use {args.1} for the name typed after the command. The step fails when this viewer has no open request.</string>
     <string name="pipeline_answer_unban_request_answer_help">Approve lifts the ban at once. Deny keeps the ban.</string>
     <string name="pipeline_answer_unban_request_note_help">A message to the viewer about your answer. Use {args.2+} for everything typed after the name. You can leave it empty.</string>
+    <string name="pipeline_answer_held_message_description">Approve or deny the message of a viewer that is held for review</string>
+    <string name="pipeline_answer_held_message_user_id_help">The viewer whose message is held. Pick a viewer, or use {args.1} for the name typed after the command. The step fails when this viewer has no held message, or more than one.</string>
+    <string name="pipeline_answer_held_message_answer_help">Approve shows a message that AutoMod held in chat. Deny keeps it out of chat. The viewer is not timed out or banned.</string>
     <string name="pipeline_set_chat_mode_mode_help">The chat mode to change. The other modes stay as they are.</string>
     <string name="pipeline_set_chat_mode_state_help">Turn the mode on or off.</string>
     <string name="pipeline_set_chat_mode_slow_seconds_help">Only for slow mode: how long a viewer waits between two messages, from 3 to 120 seconds. Blank uses Twitch's own default.</string>

@@ -28,4 +28,15 @@ public interface IPipelineHeldAnswerService
         string? note,
         CancellationToken ct = default
     );
+
+    /// <summary>
+    /// Answers the held message of the viewer. More than one is a failure: nobody has looked at which one is meant.
+    /// Denying drops the message only; it never bans or times out.
+    /// </summary>
+    Task<Result> AnswerHeldMessageAsync(
+        Guid broadcasterId,
+        PipelinePerson person,
+        bool approve,
+        CancellationToken ct = default
+    );
 }

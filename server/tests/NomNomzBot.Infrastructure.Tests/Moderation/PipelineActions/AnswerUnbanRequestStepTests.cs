@@ -112,6 +112,7 @@ public sealed class AnswerUnbanRequestStepTests : IDisposable
                 new PipelineHeldAnswerService(
                     _channel.Db,
                     _channel.Moderation,
+                    Substitute.For<IModerationQueueService>(),
                     _channel.ActingModerator
                 )
             ),

@@ -9,10 +9,12 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Moderation.Enums;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
@@ -20,6 +22,7 @@ namespace NomNomzBot.Infrastructure.Moderation;
 public sealed class PipelineHeldAnswerService(
     IApplicationDbContext db,
     IModerationService moderation,
+    IModerationQueueService queue,
     IActingModeratorResolverService actingModerator
 ) : IPipelineHeldAnswerService
 {
@@ -66,6 +69,53 @@ public sealed class PipelineHeldAnswerService(
             approve,
             confirm: true,
             note,
+            ct
+        );
+    }
+
+    public async Task<Result> AnswerHeldMessageAsync(
+        Guid broadcasterId,
+        PipelinePerson person,
+        bool approve,
+        CancellationToken ct = default
+    )
+    {
+        Result<Guid> signer = await PipelineChannelOwner.SignerAsync(
+            db,
+            actingModerator,
+            broadcasterId,
+            person.Provider,
+            ct
+        );
+        if (signer.IsFailure)
+            return signer;
+
+        List<Guid> held = await db
+            .ModerationQueueItems.Where(item =>
+                item.BroadcasterId == broadcasterId
+                && item.Status == ModerationQueueStatus.Pending
+                && item.Provider == person.Provider
+                && item.TargetTwitchUserId == person.UserId
+                && item.AutoModMessageId != null
+            )
+            .OrderBy(item => item.CreatedAt)
+            .Select(item => item.Id)
+            .Take(2)
+            .ToListAsync(ct);
+        if (held.Count == 0)
+            return Result.Failure($"{person.DisplayName} has no held message", "NOT_FOUND");
+        if (held.Count > 1)
+            return Result.Failure(
+                $"{person.DisplayName} has more than one held message. Answer them one by one in the dashboard",
+                "VALIDATION_FAILED"
+            );
+
+        ResolveModerationQueueItemRequest answer = new() { Action = approve ? "approve" : "deny" };
+        return await queue.ResolveAsync(
+            broadcasterId.ToString(),
+            held[0],
+            answer,
+            signer.Value.ToString(),
             ct
         );
     }
