@@ -130,6 +130,13 @@
     "makeFirst": "Make the first one",
     "fieldInfo": "More about this field",
     "readOnly": "You can view this, but your role cannot change it. Ask the streamer for a higher role.",
+    "timezone": {
+      "title": "Timezone",
+      "placeholder": "Not set (UTC)",
+      "detected": "Detected: {zone}",
+      "search": "Search timezones",
+      "empty": "No timezone matches."
+    },
     "off": {
       "noChanges": "Change something first, then you can save.",
       "fixFields": "Fix the field that shows a message first.",
@@ -169,13 +176,6 @@
       "atMost": "Use {max} or less.",
       "whole": "Use a whole number, without a decimal point.",
       "length": "Type minutes and seconds, like 4:30."
-    "readOnly": "You can view this, but your role cannot change it.",
-    "timezone": {
-      "title": "Timezone",
-      "placeholder": "Not set (UTC)",
-      "detected": "Detected: {zone}",
-      "search": "Search timezones",
-      "empty": "No timezone matches."
     },
     "missingSources": {
       "titleOne": "One thing is missing",
@@ -482,7 +482,7 @@
       "countAtLeast": "At least {count} {what}",
       "unchecked": "Could not check everything, so something may still use this.",
       "categories": {
-        "blast_radius_category_code_script_versions":"saved versions of this script",
+        "blast_radius_category_code_script_versions": "saved versions of this script",
         "blast_radius_category_code_scripts": "scripts",
         "blast_radius_category_pipeline_steps": "pipeline steps",
         "blast_radius_category_pipelines": "pipelines",
@@ -1715,7 +1715,7 @@
         "attention_obs_not_connected_message": "Actions that could not run because OBS was not connected: {count}. They are in the event journal. This notice clears when OBS connects again.",
         "attention_bot_banned_title": "{botName} is banned in your channel",
         "attention_bot_banned_message": "Type /unban {botName} in your Twitch chat, then type /mod {botName}. Until then the bot stays quiet. This notice clears by itself, up to 10 minutes after you lift the ban.",
-        "attention_bot_not_moderator_title":"{botName} is not a moderator in your channel",
+        "attention_bot_not_moderator_title": "{botName} is not a moderator in your channel",
         "attention_bot_not_moderator_message": "Type /mod {botName} in your Twitch chat. Twitch limits what a bot without the moderator role can do.",
         "attention_bot_send_refused_title": "Twitch refused {botName}'s message in {channelName}",
         "attention_bot_send_refused_message": "{botName} cannot talk in {channelName} yet. Make {botName} a moderator in {channelName}: ask the channel owner to type /mod {botName} in their Twitch chat. The bot talks again by itself after that.",
@@ -1795,12 +1795,36 @@
       "result": "Gives back",
       "resultParts": "In the result",
       "groups": {
-        "events": { "name": "Events", "one": "Event", "text": "React when something happens on stream" },
-        "actions": { "name": "Actions", "one": "Action", "text": "Let the bot do something" },
-        "calls": { "name": "Bot calls", "one": "Bot call", "text": "Read data and talk to the bot" },
-        "settings": { "name": "Settings", "one": "Setting", "text": "Make a settings form and read it" },
-        "helpers": { "name": "Template helpers", "one": "Template helper", "text": "Names the bot fills in inside a text template" },
-        "javascript": { "name": "JavaScript", "one": "JavaScript", "text": "Standard functions, such as fetch and setTimeout" }
+        "events": {
+          "name": "Events",
+          "one": "Event",
+          "text": "React when something happens on stream"
+        },
+        "actions": {
+          "name": "Actions",
+          "one": "Action",
+          "text": "Let the bot do something"
+        },
+        "calls": {
+          "name": "Bot calls",
+          "one": "Bot call",
+          "text": "Read data and talk to the bot"
+        },
+        "settings": {
+          "name": "Settings",
+          "one": "Setting",
+          "text": "Make a settings form and read it"
+        },
+        "helpers": {
+          "name": "Template helpers",
+          "one": "Template helper",
+          "text": "Names the bot fills in inside a text template"
+        },
+        "javascript": {
+          "name": "JavaScript",
+          "one": "JavaScript",
+          "text": "Standard functions, such as fetch and setTimeout"
+        }
       },
       "events": {
         "follow": "New follower",
@@ -2250,7 +2274,7 @@
       "previewUnavailableHint": "Save & Compile still builds on the server.",
       "previewCannotResolve": "Cannot resolve {path} from {importer}",
       "previewOwnFilesOnly": "{path} cannot be used: a widget can only use its own files.",
-      "previewUnsupportedImport":"{path} cannot be imported: a widget can import only vue, VueUse ({'@'}vueuse/core), its own files and your libraries.",
+      "previewUnsupportedImport": "{path} cannot be imported: a widget can import only vue, VueUse ({'@'}vueuse/core), its own files and your libraries.",
       "previewErrorBuildTitle": "The preview could not be built",
       "previewErrorRunTitle": "The widget stopped with an error",
       "previewErrorDetails": "Details",

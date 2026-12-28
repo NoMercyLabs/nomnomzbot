@@ -130,6 +130,13 @@
     "makeFirst": "Maak de eerste",
     "fieldInfo": "Meer over dit veld",
     "readOnly": "Je kunt dit bekijken, maar je rol kan het niet wijzigen. Vraag de streamer om een hogere rol.",
+    "timezone": {
+      "title": "Tijdzone",
+      "placeholder": "Niet ingesteld (UTC)",
+      "detected": "Gedetecteerd: {zone}",
+      "search": "Zoek tijdzones",
+      "empty": "Geen tijdzone gevonden."
+    },
     "off": {
       "noChanges": "Verander eerst iets, daarna kun je opslaan.",
       "fixFields": "Verbeter eerst het veld waar een melding bij staat.",
@@ -169,13 +176,6 @@
       "atMost": "Gebruik {max} of minder.",
       "whole": "Gebruik een heel getal, zonder komma.",
       "length": "Typ minuten en seconden, zoals 4:30."
-    "readOnly": "Je kunt dit bekijken, maar je rol kan het niet wijzigen.",
-    "timezone": {
-      "title": "Tijdzone",
-      "placeholder": "Niet ingesteld (UTC)",
-      "detected": "Gedetecteerd: {zone}",
-      "search": "Zoek tijdzones",
-      "empty": "Geen tijdzone gevonden."
     },
     "missingSources": {
       "titleOne": "Er ontbreekt één ding",
@@ -482,7 +482,7 @@
       "countAtLeast": "Minstens {count} {what}",
       "unchecked": "Niet alles kon worden gecontroleerd, dus iets gebruikt dit misschien nog.",
       "categories": {
-        "blast_radius_category_code_script_versions":"opgeslagen versies van dit script",
+        "blast_radius_category_code_script_versions": "opgeslagen versies van dit script",
         "blast_radius_category_code_scripts": "scripts",
         "blast_radius_category_pipeline_steps": "pipeline-stappen",
         "blast_radius_category_pipelines": "pipelines",
@@ -1721,7 +1721,7 @@
         "attention_obs_not_connected_message": "Acties die niet konden draaien omdat OBS niet verbonden was: {count}. Ze staan in het gebeurtenissenlogboek. Deze melding verdwijnt zodra OBS weer verbindt.",
         "attention_bot_banned_title": "{botName} is verbannen in je kanaal",
         "attention_bot_banned_message": "Typ /unban {botName} in je Twitch-chat en typ daarna /mod {botName}. Tot die tijd blijft de bot stil. Deze melding verdwijnt vanzelf, tot 10 minuten nadat je de ban hebt opgeheven.",
-        "attention_bot_not_moderator_title":"{botName} is geen moderator in je kanaal",
+        "attention_bot_not_moderator_title": "{botName} is geen moderator in je kanaal",
         "attention_bot_not_moderator_message": "Typ /mod {botName} in je Twitch-chat. Twitch beperkt wat een bot zonder moderatorrol kan doen.",
         "attention_bot_send_refused_title": "Twitch weigerde het bericht van {botName} in {channelName}",
         "attention_bot_send_refused_message": "{botName} kan nog niet praten in {channelName}. Maak {botName} moderator in {channelName}: vraag de kanaaleigenaar om /mod {botName} te typen in de Twitch-chat. Daarna praat de bot vanzelf weer.",
@@ -1750,7 +1750,7 @@
         "attention_twitch_web_broken_message": "De eigen web-API van Twitch antwoordde niet zoals verwacht, dus de badgekeuze is verborgen. De bot controleert het zelf opnieuw en zet hem terug als hij werkt.",
         "attention_twitch_web_sign_in_ended_message": "Je Twitch-webaanmelding is verlopen, dus de badgekeuze is verborgen. Open Chatidentiteit, verwijder de token en vul een nieuwe in.",
         "attention_twitch_web_browser_check_message": "De browsercontrole van Twitch blokkeert de badgekeuze, dus die is verborgen. De bot omzeilt die controle niet.",
-        "attention_spotify_blocked_title":"Spotify heeft je muziek gepauzeerd tot {until}",
+        "attention_spotify_blocked_title": "Spotify heeft je muziek gepauzeerd tot {until}",
         "attention_spotify_blocked_message": "Spotify heeft je Spotify-app geblokkeerd na te veel verzoeken. Verzoeknummers en nu-speelt wachten tot dan. Wil je nu verder? Maak een nieuwe app in het Spotify Developer Dashboard en vul de Client ID en Client Secret in op de pagina Integraties.",
         "attention_channel_purge_failed_title": "Een verwijderd kanaal is niet helemaal weg",
         "attention_channel_purge_failed_message": "De tijd om het terug te zetten is voorbij, maar de bot kon niet alle data verwijderen. Hij probeert het elke dag opnieuw. In het serverlog staat wat er misging.",
@@ -1801,12 +1801,36 @@
       "result": "Geeft terug",
       "resultParts": "In het resultaat",
       "groups": {
-        "events": { "name": "Gebeurtenissen", "one": "Gebeurtenis", "text": "Reageer als er iets gebeurt op stream" },
-        "actions": { "name": "Acties", "one": "Actie", "text": "Laat de bot iets doen" },
-        "calls": { "name": "Bot-aanroepen", "one": "Bot-aanroep", "text": "Lees gegevens en praat met de bot" },
-        "settings": { "name": "Instellingen", "one": "Instelling", "text": "Maak een instellingenformulier en lees het uit" },
-        "helpers": { "name": "Sjabloonhulpjes", "one": "Sjabloonhulpje", "text": "Namen die de bot invult in een tekstsjabloon" },
-        "javascript": { "name": "JavaScript", "one": "JavaScript", "text": "Standaardfuncties, zoals fetch en setTimeout" }
+        "events": {
+          "name": "Gebeurtenissen",
+          "one": "Gebeurtenis",
+          "text": "Reageer als er iets gebeurt op stream"
+        },
+        "actions": {
+          "name": "Acties",
+          "one": "Actie",
+          "text": "Laat de bot iets doen"
+        },
+        "calls": {
+          "name": "Bot-aanroepen",
+          "one": "Bot-aanroep",
+          "text": "Lees gegevens en praat met de bot"
+        },
+        "settings": {
+          "name": "Instellingen",
+          "one": "Instelling",
+          "text": "Maak een instellingenformulier en lees het uit"
+        },
+        "helpers": {
+          "name": "Sjabloonhulpjes",
+          "one": "Sjabloonhulpje",
+          "text": "Namen die de bot invult in een tekstsjabloon"
+        },
+        "javascript": {
+          "name": "JavaScript",
+          "one": "JavaScript",
+          "text": "Standaardfuncties, zoals fetch en setTimeout"
+        }
       },
       "events": {
         "follow": "Nieuwe volger",
@@ -2256,7 +2280,7 @@
       "previewUnavailableHint": "Opslaan & compileren bouwt nog steeds op de server.",
       "previewCannotResolve": "{path} is niet te vinden vanuit {importer}",
       "previewOwnFilesOnly": "{path} kan niet worden gebruikt: een widget kan alleen zijn eigen bestanden gebruiken.",
-      "previewUnsupportedImport":"{path} kan niet worden geïmporteerd: een widget kan alleen vue, VueUse ({'@'}vueuse/core), zijn eigen bestanden en jouw bibliotheken importeren.",
+      "previewUnsupportedImport": "{path} kan niet worden geïmporteerd: een widget kan alleen vue, VueUse ({'@'}vueuse/core), zijn eigen bestanden en jouw bibliotheken importeren.",
       "previewErrorBuildTitle": "Het voorbeeld kon niet worden gebouwd",
       "previewErrorRunTitle": "De widget is gestopt met een fout",
       "previewErrorDetails": "Details",
