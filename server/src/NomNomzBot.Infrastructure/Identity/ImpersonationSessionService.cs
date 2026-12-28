@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -34,22 +33,19 @@ public sealed class ImpersonationSessionService(
 {
     private const string EndedCode = "IMPERSONATION_ENDED";
 
-    public ActAsTokenClaims? ReadActAsToken(string accessToken)
+    public async Task<ActAsTokenClaims?> ReadActAsTokenAsync(string accessToken)
     {
         // Same keys, issuer, audience and pinned algorithm as bearer validation — only the lifetime check is
         // off, so an act-as token that just expired can still be recognised (and refused as the operator).
         TokenValidationParameters parameters = jwt.GetValidationParameters().Clone();
         parameters.ValidateLifetime = false;
 
-        ClaimsPrincipal principal;
-        try
-        {
-            principal = new JwtSecurityTokenHandler().ValidateToken(accessToken, parameters, out _);
-        }
-        catch (Exception)
-        {
+        ClaimsPrincipal? principal = await AccessTokenValidator.ValidateAsync(
+            accessToken,
+            parameters
+        );
+        if (principal is null)
             return null;
-        }
 
         string? actor = principal.FindFirstValue(JwtTokenService.ActorClaim);
         if (
@@ -74,7 +70,7 @@ public sealed class ImpersonationSessionService(
         CancellationToken ct = default
     )
     {
-        ActAsTokenClaims? claims = ReadActAsToken(actAsAccessToken);
+        ActAsTokenClaims? claims = await ReadActAsTokenAsync(actAsAccessToken);
         if (claims is null)
             return Result.Failure<ImpersonationTokenDto>(
                 "Not an act-as token of this deployment.",

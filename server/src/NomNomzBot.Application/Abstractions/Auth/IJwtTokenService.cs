@@ -67,7 +67,7 @@ public interface IJwtTokenService
     /// Validates signature + lifetime + issuer/audience and returns the principal, or null on any failure.
     /// No state change.
     /// </summary>
-    ClaimsPrincipal? ValidateAccessToken(string token);
+    Task<ClaimsPrincipal?> ValidateAccessTokenAsync(string token);
 
     /// <summary>
     /// The exact <see cref="TokenValidationParameters"/> this instance signs with — issuer, audience,

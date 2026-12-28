@@ -10,9 +10,12 @@
 // -----------------------------------------------------------------------------
 
 using System.Security.Claims;
+using System.Text;
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Time.Testing;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 using NomNomzBot.Infrastructure.Platform.Auth;
 
 namespace NomNomzBot.Infrastructure.Tests.Platform.Auth;
@@ -64,12 +67,12 @@ public class JwtTokenServiceTests
     }
 
     [Fact]
-    public void GenerateAccessToken_EmbedsSubTenantAndSessionClaims()
+    public async Task GenerateAccessToken_EmbedsSubTenantAndSessionClaims()
     {
         JwtTokenService svc = Create();
         string token = svc.GenerateAccessToken(UserId, "alice", TenantId, SessionId);
 
-        ClaimsPrincipal principal = svc.ValidateAccessToken(token)!;
+        ClaimsPrincipal principal = (await svc.ValidateAccessTokenAsync(token))!;
 
         principal.FindFirstValue(ClaimTypes.NameIdentifier).Should().Be(UserId.ToString());
         principal.FindFirstValue(ClaimTypes.Name).Should().Be("alice");
@@ -78,17 +81,17 @@ public class JwtTokenServiceTests
     }
 
     [Fact]
-    public void GenerateAccessToken_NoTenant_OmitsTenantClaim()
+    public async Task GenerateAccessToken_NoTenant_OmitsTenantClaim()
     {
         JwtTokenService svc = Create();
         string token = svc.GenerateAccessToken(UserId, "alice", broadcasterId: null, SessionId);
 
-        ClaimsPrincipal principal = svc.ValidateAccessToken(token)!;
+        ClaimsPrincipal principal = (await svc.ValidateAccessTokenAsync(token))!;
         principal.FindFirst(JwtTokenService.TenantClaim).Should().BeNull();
     }
 
     [Fact]
-    public void GenerateAccessToken_WithRoles_EmbedsRoleClaims()
+    public async Task GenerateAccessToken_WithRoles_EmbedsRoleClaims()
     {
         JwtTokenService svc = Create();
         string token = svc.GenerateAccessToken(
@@ -99,7 +102,7 @@ public class JwtTokenServiceTests
             ["user", "admin"]
         );
 
-        ClaimsPrincipal principal = svc.ValidateAccessToken(token)!;
+        ClaimsPrincipal principal = (await svc.ValidateAccessTokenAsync(token))!;
         principal.FindAll(ClaimTypes.Role).Select(c => c.Value).Should().Contain(["user", "admin"]);
     }
 
@@ -116,9 +119,8 @@ public class JwtTokenServiceTests
             idp: "twitch"
         );
 
-        // Assert the raw wire claim (ValidateAccessToken remaps the "idp" short name to a URI).
-        System.IdentityModel.Tokens.Jwt.JwtSecurityToken jwt =
-            new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(token);
+        // Assert the raw wire claim (ValidateAccessTokenAsync remaps the "idp" short name to a URI).
+        JsonWebToken jwt = new JsonWebTokenHandler().ReadJsonWebToken(token);
         jwt.Claims.Should().ContainSingle(c => c.Type == "idp").Which.Value.Should().Be("twitch");
     }
 
@@ -128,13 +130,12 @@ public class JwtTokenServiceTests
         JwtTokenService svc = Create();
         string token = svc.GenerateAccessToken(UserId, "alice", TenantId, SessionId);
 
-        System.IdentityModel.Tokens.Jwt.JwtSecurityToken jwt =
-            new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(token);
+        JsonWebToken jwt = new JsonWebTokenHandler().ReadJsonWebToken(token);
         jwt.Claims.Should().NotContain(c => c.Type == "idp");
     }
 
     [Fact]
-    public void GenerateAccessToken_ForImpersonation_EmbedsActClaims_AndKeepsTheTargetsRoles()
+    public async Task GenerateAccessToken_ForImpersonation_EmbedsActClaims_AndKeepsTheTargetsRoles()
     {
         JwtTokenService svc = Create();
 
@@ -149,9 +150,8 @@ public class JwtTokenServiceTests
             actorUserId: "admin-operator-id"
         );
 
-        // Read the raw wire claims (ValidateAccessToken may remap short names for role/sub).
-        System.IdentityModel.Tokens.Jwt.JwtSecurityToken jwt =
-            new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(token);
+        // Read the raw wire claims (ValidateAccessTokenAsync may remap short names for role/sub).
+        JsonWebToken jwt = new JsonWebTokenHandler().ReadJsonWebToken(token);
         jwt.Claims.Should()
             .ContainSingle(c => c.Type == JwtTokenService.ActorClaim)
             .Which.Value.Should()
@@ -168,15 +168,13 @@ public class JwtTokenServiceTests
         );
         HashSet<string> ownTypes =
         [
-            .. new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler()
-                .ReadJwtToken(ownToken)
-                .Claims.Select(c => c.Type),
+            .. new JsonWebTokenHandler().ReadJsonWebToken(ownToken).Claims.Select(c => c.Type),
         ];
         HashSet<string> actAsTypes = [.. jwt.Claims.Select(c => c.Type)];
         actAsTypes.Except(ownTypes).Should().BeEquivalentTo([JwtTokenService.ActorClaim]);
 
         // The role claims are the TARGET's — the operator's `admin` role never leaks onto the token.
-        ClaimsPrincipal principal = svc.ValidateAccessToken(token)!;
+        ClaimsPrincipal principal = (await svc.ValidateAccessTokenAsync(token))!;
         List<string> roles = [.. principal.FindAll(ClaimTypes.Role).Select(c => c.Value)];
         roles.Should().ContainSingle().Which.Should().Be("user");
         roles.Should().NotContain("admin");
@@ -188,8 +186,7 @@ public class JwtTokenServiceTests
         JwtTokenService svc = Create();
         string token = svc.GenerateAccessToken(UserId, "alice", TenantId, SessionId);
 
-        System.IdentityModel.Tokens.Jwt.JwtSecurityToken jwt =
-            new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(token);
+        JsonWebToken jwt = new JsonWebTokenHandler().ReadJsonWebToken(token);
         jwt.Claims.Should().NotContain(c => c.Type == JwtTokenService.ActorClaim);
     }
 
@@ -220,57 +217,57 @@ public class JwtTokenServiceTests
     // ─── ValidateAccessToken ──────────────────────────────────────────────────
 
     [Fact]
-    public void ValidateAccessToken_GoodToken_ReturnsPrincipal()
+    public async Task ValidateAccessToken_GoodToken_ReturnsPrincipal()
     {
         JwtTokenService svc = Create();
         string token = svc.GenerateAccessToken(UserId, "alice", TenantId, SessionId);
 
-        svc.ValidateAccessToken(token).Should().NotBeNull();
+        (await svc.ValidateAccessTokenAsync(token)).Should().NotBeNull();
     }
 
     [Fact]
-    public void ValidateAccessToken_TamperedSignature_ReturnsNull()
+    public async Task ValidateAccessToken_TamperedSignature_ReturnsNull()
     {
         JwtTokenService svc = Create();
         string token = svc.GenerateAccessToken(UserId, "alice", TenantId, SessionId);
         string[] parts = token.Split('.');
         string tampered = $"{parts[0]}.{parts[1]}.INVALIDSIGNATURE";
 
-        svc.ValidateAccessToken(tampered).Should().BeNull();
+        (await svc.ValidateAccessTokenAsync(tampered)).Should().BeNull();
     }
 
     [Fact]
-    public void ValidateAccessToken_WrongKey_ReturnsNull()
+    public async Task ValidateAccessToken_WrongKey_ReturnsNull()
     {
         JwtTokenService signer = Create(key: "super-secret-key-that-is-at-least-32-bytes-long!");
         JwtTokenService verifier = Create(key: "different-key-that-is-at-least-32-bytes-long-x!");
 
         string token = signer.GenerateAccessToken(UserId, "alice", TenantId, SessionId);
-        verifier.ValidateAccessToken(token).Should().BeNull();
+        (await verifier.ValidateAccessTokenAsync(token)).Should().BeNull();
     }
 
     [Fact]
-    public void ValidateAccessToken_WrongIssuer_ReturnsNull()
+    public async Task ValidateAccessToken_WrongIssuer_ReturnsNull()
     {
         JwtTokenService signer = Create(issuer: "Issuer1");
         JwtTokenService verifier = Create(issuer: "Issuer2");
 
         string token = signer.GenerateAccessToken(UserId, "alice", TenantId, SessionId);
-        verifier.ValidateAccessToken(token).Should().BeNull();
+        (await verifier.ValidateAccessTokenAsync(token)).Should().BeNull();
     }
 
     [Fact]
-    public void ValidateAccessToken_WrongAudience_ReturnsNull()
+    public async Task ValidateAccessToken_WrongAudience_ReturnsNull()
     {
         JwtTokenService signer = Create(audience: "Audience1");
         JwtTokenService verifier = Create(audience: "Audience2");
 
         string token = signer.GenerateAccessToken(UserId, "alice", TenantId, SessionId);
-        verifier.ValidateAccessToken(token).Should().BeNull();
+        (await verifier.ValidateAccessTokenAsync(token)).Should().BeNull();
     }
 
     [Fact]
-    public void ValidateAccessToken_ExpiredToken_ReturnsNull()
+    public async Task ValidateAccessToken_ExpiredToken_ReturnsNull()
     {
         // Mint the token with a clock set well in the past so its `exp` is already behind real-time
         // (and behind the validator's 1-minute clock skew). The handler validates lifetime against the
@@ -280,15 +277,17 @@ public class JwtTokenServiceTests
 
         string expiredToken = svc.GenerateAccessToken(UserId, "alice", TenantId, SessionId);
 
-        svc.ValidateAccessToken(expiredToken).Should().BeNull();
+        (await svc.ValidateAccessTokenAsync(expiredToken)).Should().BeNull();
     }
 
     [Fact]
-    public void ValidateAccessToken_EmptyOrGarbage_ReturnsNull()
+    public async Task ValidateAccessToken_EmptyOrGarbage_ReturnsNull()
     {
         JwtTokenService svc = Create();
-        svc.ValidateAccessToken(string.Empty).Should().BeNull();
-        svc.ValidateAccessToken("not.a.valid.token").Should().BeNull();
+        (await svc.ValidateAccessTokenAsync(string.Empty)).Should().BeNull();
+        (await svc.ValidateAccessTokenAsync("not.a.valid.token")).Should().BeNull();
+        (await svc.ValidateAccessTokenAsync("not-a.jwt")).Should().BeNull();
+        (await svc.ValidateAccessTokenAsync("%%%.%%%.%%%")).Should().BeNull();
     }
 
     // ─── GetValidationParameters — algorithm pinning (S098b) ───────────────────
@@ -300,11 +299,11 @@ public class JwtTokenServiceTests
 
         svc.GetValidationParameters()
             .ValidAlgorithms.Should()
-            .BeEquivalentTo([Microsoft.IdentityModel.Tokens.SecurityAlgorithms.HmacSha256]);
+            .BeEquivalentTo([SecurityAlgorithms.HmacSha256]);
     }
 
     [Fact]
-    public void ValidateAccessToken_TokenSignedWithDifferentAlgorithm_UnderTheSameKey_IsRejected()
+    public async Task ValidateAccessToken_TokenSignedWithDifferentAlgorithm_UnderTheSameKey_IsRejected()
     {
         // Same secret, but the token is minted with HS384 instead of the HS256 the service is pinned to.
         // Without a ValidAlgorithms pin, a symmetric key of sufficient length validates under either
@@ -312,23 +311,17 @@ public class JwtTokenServiceTests
         const string sharedSecret = "super-secret-key-that-is-at-least-32-bytes-long!";
         JwtTokenService svc = Create(key: sharedSecret);
 
-        Microsoft.IdentityModel.Tokens.SymmetricSecurityKey key = new(
-            System.Text.Encoding.UTF8.GetBytes(sharedSecret)
-        );
-        Microsoft.IdentityModel.Tokens.SigningCredentials hs384Credentials = new(
-            key,
-            Microsoft.IdentityModel.Tokens.SecurityAlgorithms.HmacSha384
-        );
-        System.IdentityModel.Tokens.Jwt.JwtSecurityToken hs384Token = new(
-            issuer: "TestIssuer",
-            audience: "TestAudience",
-            claims: [new(ClaimTypes.NameIdentifier, UserId.ToString())],
-            expires: DateTime.UtcNow.AddMinutes(60),
-            signingCredentials: hs384Credentials
-        );
-        string tokenString =
-            new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().WriteToken(hs384Token);
+        SymmetricSecurityKey key = new(Encoding.UTF8.GetBytes(sharedSecret));
+        SecurityTokenDescriptor descriptor = new()
+        {
+            Issuer = "TestIssuer",
+            Audience = "TestAudience",
+            Subject = new ClaimsIdentity([new(ClaimTypes.NameIdentifier, UserId.ToString())]),
+            Expires = DateTime.UtcNow.AddMinutes(60),
+            SigningCredentials = new(key, SecurityAlgorithms.HmacSha384),
+        };
+        string hs384Token = new JsonWebTokenHandler().CreateToken(descriptor);
 
-        svc.ValidateAccessToken(tokenString).Should().BeNull();
+        (await svc.ValidateAccessTokenAsync(hs384Token)).Should().BeNull();
     }
 }
