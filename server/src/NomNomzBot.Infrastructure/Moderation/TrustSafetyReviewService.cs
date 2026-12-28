@@ -18,6 +18,7 @@ using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.SpamDefense;
+using NomNomzBot.Infrastructure.Moderation.MassBan;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
@@ -32,6 +33,7 @@ public sealed class TrustSafetyReviewService(
     IPlatformIamService iam,
     IModerationService moderation,
     IActingModeratorResolverService actingModerator,
+    OwnBanUndo ownBans,
     TimeProvider time
 ) : ITrustSafetyReviewService
 {
@@ -250,7 +252,12 @@ public sealed class TrustSafetyReviewService(
 
         // The undo is signed by the identity the automatic action was signed with: the owner on a signed-up
         // channel, the bot's acting moderator on one that never signed up (its owner is a stub with no token).
-        Result reversal = await UnbanAsActingModeratorAsync(detection, actingPrincipalId, ct);
+        OwnBan ban = OwnBan.Of(detection);
+        Result<string?> reversal = await ownBans.UndoAsync(
+            ban,
+            () => UnbanAsActingModeratorAsync(detection, actingPrincipalId, ct),
+            ct
+        );
         if (reversal.IsFailure)
             return Result.Failure(
                 $"Could not reverse the automatic action: {reversal.ErrorMessage}",
@@ -259,6 +266,8 @@ public sealed class TrustSafetyReviewService(
 
         detection.OverturnedAt = time.GetUtcNow().UtcDateTime;
         detection.OverturnedByUserId = actingPrincipalId;
+        if (reversal.Value is { } holder)
+            return await ownBans.RecordKeptAsync(ban, holder, actingPrincipalId, ct);
         await db.SaveChangesAsync(ct);
         return Result.Success();
     }

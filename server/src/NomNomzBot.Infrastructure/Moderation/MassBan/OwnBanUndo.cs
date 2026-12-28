@@ -95,7 +95,16 @@ public sealed class OwnBanUndo(IApplicationDbContext db, StandingRestriction sta
 }
 
 /// <summary>A ban the bot placed by itself in one channel, and when.</summary>
-internal sealed record OwnBan(Guid ChannelId, string Platform, string UserId, DateTime PlacedAt);
+internal sealed record OwnBan(Guid ChannelId, string Platform, string UserId, DateTime PlacedAt)
+{
+    public static OwnBan Of(SpamDetection detection) =>
+        new(
+            detection.BroadcasterId,
+            detection.Provider,
+            detection.SubjectPlatformUserId,
+            detection.DetectedAt
+        );
+}
 
 /// <summary>What can keep an account banned after the bot took its own ban back.</summary>
 internal static class MassBanHolders

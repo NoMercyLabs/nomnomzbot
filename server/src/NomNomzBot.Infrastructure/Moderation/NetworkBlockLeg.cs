@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
+using NomNomzBot.Infrastructure.Moderation.MassBan;
 using RecordEntity = NomNomzBot.Domain.Platform.Entities.Record;
 
 namespace NomNomzBot.Infrastructure.Moderation;
@@ -58,6 +59,15 @@ internal static class NetworkBlockLeg
             UserId = actorPrincipalId.ToString(),
         };
 
+    /// <summary>Notes that the block was lifted here, but the account stays banned for a list or nuke.</summary>
+    public static void MarkHeld(RecordEntity leg, string holder)
+    {
+        if (JsonSerializer.Deserialize<LegData>(leg.Data) is not { } data)
+            return;
+        data.HeldByOther = holder;
+        leg.Data = JsonSerializer.Serialize(data);
+    }
+
     /// <summary>The Twitch ban reason every leg uses.</summary>
     public static string BanReason(NetworkBlock block) => block.Reason ?? "Network-wide block.";
 
@@ -70,5 +80,8 @@ internal static class NetworkBlockLeg
         public string? Reason { get; set; }
         public string? Origin { get; set; }
         public Guid? NetworkBlockId { get; set; }
+
+        /// <summary>The <see cref="MassBanHolders"/> that kept the account banned when the block was lifted.</summary>
+        public string? HeldByOther { get; set; }
     }
 }

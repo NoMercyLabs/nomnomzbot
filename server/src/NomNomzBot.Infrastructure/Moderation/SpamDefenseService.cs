@@ -28,6 +28,7 @@ using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Identity;
+using NomNomzBot.Infrastructure.Moderation.MassBan;
 using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Moderation;
@@ -56,6 +57,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
     private readonly OperatorModeratedSenders _moderatedSenders;
     private readonly ChatterJoinBurstTracker _joinBursts;
     private readonly IActingModeratorResolverService _actingModerator;
+    private readonly OwnBanUndo _ownBans;
     private readonly IChannelRegistry? _channels;
     private readonly IEventBus? _eventBus;
 
@@ -69,6 +71,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
         StaffMessageEchoes staffEchoes,
         OperatorModeratedSenders moderatedSenders,
         IActingModeratorResolverService actingModerator,
+        OwnBanUndo ownBans,
         ChatterJoinBurstTracker? joinBursts = null,
         IChannelRegistry? channels = null,
         IEventBus? eventBus = null
@@ -77,6 +80,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
         _eventBus = eventBus;
         _channels = channels;
         _actingModerator = actingModerator;
+        _ownBans = ownBans;
         _joinBursts = joinBursts ?? new ChatterJoinBurstTracker();
         _staffEchoes = staffEchoes;
         _moderatedSenders = moderatedSenders;
@@ -313,28 +317,50 @@ public sealed class SpamDefenseService : ISpamDefenseService
         // lift: an unban there could only undo a ban a moderator placed for another reason.
         bool punishedAccount =
             detection is { WasDryRun: false, Outcome: SpamOutcome.DeleteAndEscalate };
+        OwnBan ban = OwnBan.Of(detection);
+        string? holder = null;
         if (punishedAccount)
         {
-            Result<ModerationActionResult> reversal = await _moderation.UnbanAsync(
-                broadcasterId.ToString(),
-                operatorUserId,
-                detection.SubjectPlatformUserId,
-                operatorUserId.ToString(),
-                ct
-            );
+            Result<string?> reversal = await UndoOwnBanAsync(ban, operatorUserId, ct);
             if (reversal.IsFailure)
                 return Result.Failure(
                     $"Could not reverse the automatic action: {reversal.ErrorMessage}",
                     "REVERSAL_FAILED"
                 );
+            holder = reversal.Value;
         }
 
         detection.OverturnedAt = _time.GetUtcNow().UtcDateTime;
         detection.OverturnedByUserId = operatorUserId;
+        if (holder is not null)
+        {
+            Result recorded = await _ownBans.RecordKeptAsync(ban, holder, operatorUserId, ct);
+            if (recorded.IsFailure)
+                return recorded;
+        }
         await _db.SaveChangesAsync(ct);
         await PublishCatchesChangedAsync(broadcasterId, "overturned", ct);
         return Result.Success();
     }
+
+    // Signed with the token of the moderator who asked for the undo.
+    private Task<Result<string?>> UndoOwnBanAsync(
+        OwnBan ban,
+        Guid operatorUserId,
+        CancellationToken ct
+    ) =>
+        _ownBans.UndoAsync(
+            ban,
+            async () =>
+                await _moderation.UnbanAsync(
+                    ban.ChannelId.ToString(),
+                    operatorUserId,
+                    ban.UserId,
+                    operatorUserId.ToString(),
+                    ct
+                ),
+            ct
+        );
 
     // Another moderator with the page open sees the change at once.
     private Task PublishCatchesChangedAsync(
@@ -454,12 +480,7 @@ public sealed class SpamDefenseService : ISpamDefenseService
         {
             if (!block.WasDryRun)
             {
-                Result lifted = await LiftFollowBotBlockAsync(
-                    broadcasterId,
-                    block.SubjectPlatformUserId,
-                    operatorUserId,
-                    ct
-                );
+                Result lifted = await LiftFollowBotBlockAsync(block, operatorUserId, ct);
                 if (lifted.IsFailure)
                 {
                     refusal ??= lifted.ErrorMessage;
@@ -489,23 +510,28 @@ public sealed class SpamDefenseService : ISpamDefenseService
     // The sweep blocks the account and bans it, so both are lifted. Lifting one that is already gone
     // succeeds, so a retry after a half-done restore finishes it.
     private async Task<Result> LiftFollowBotBlockAsync(
-        Guid broadcasterId,
-        string accountId,
+        FollowBotBlock block,
         Guid operatorUserId,
         CancellationToken ct
     )
     {
-        Result<ModerationActionResult> unbanned = await _moderation.UnbanAsync(
-            broadcasterId.ToString(),
-            operatorUserId,
-            accountId,
-            operatorUserId.ToString(),
-            ct
+        // The sweep runs on Twitch only.
+        OwnBan ban = new(
+            block.BroadcasterId,
+            AuthEnums.Platform.Twitch,
+            block.SubjectPlatformUserId,
+            block.BlockedAt
         );
-        if (unbanned.IsFailure)
-            return unbanned;
+        Result<string?> undone = await UndoOwnBanAsync(ban, operatorUserId, ct);
+        if (undone.IsFailure)
+            return undone;
 
-        return await _twitchUsers.UnblockUserAsync(broadcasterId, accountId, ct);
+        Result unblocked = await _twitchUsers.UnblockUserAsync(ban.ChannelId, ban.UserId, ct);
+        return (unblocked.IsSuccess, undone.Value) switch
+        {
+            (true, { } holder) => await _ownBans.RecordKeptAsync(ban, holder, operatorUserId, ct),
+            _ => unblocked,
+        };
     }
 
     public async Task<SpamEvaluationResult?> EvaluateAsync(
