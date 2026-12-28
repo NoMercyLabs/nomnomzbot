@@ -13,6 +13,7 @@ import type { JsonValue } from '@/lib/json';
 // One setting of a step in the inspector, with the control its kind needs. Text and numbers hand their value
 // over when the field is left or Enter is pressed, so one typed value is one undo step. An emptied field hands
 // over undefined: the step saves without the setting.
+// list-order: the tokens keep the order the step declares them in.
 import { computed, ref, useId, watch } from 'vue';
 
 import ChevronDown from '~icons/nnz/chevron-down';

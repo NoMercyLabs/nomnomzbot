@@ -10,6 +10,7 @@
 -->
 <script setup lang="ts">
 // The poll and prediction row of Quick actions: each running one with its time, or the offer to start one.
+// list-order: at most two rows in a fixed place, the poll before the prediction.
 import { useI18n } from 'vue-i18n';
 
 import Countdown from '@/components/layout/Countdown.vue';

@@ -19,6 +19,7 @@ import { ref } from 'vue';
 import { createMemoryHistory, createRouter, createWebHistory, type Router, type RouterHistory } from 'vue-router';
 
 import { position, pressBack } from '@/__tests__/backHistory';
+import { chooseSort, flipSort } from '@/__tests__/listSortMenu';
 import DetailEditorPane from '@/components/layout/DetailEditorPane.vue';
 import { i18n } from '@/i18n';
 import { settingsNav } from '@/layouts/dashboard/settingsNavigation';
@@ -760,11 +761,8 @@ describe('Permissions', () => {
         el.getAttribute('data-grant') ?? '');
 
     const choose = async (label: string): Promise<void> => {
-      const segment = [...document.body.querySelectorAll<HTMLElement>(
-        '[data-panel="person-grants"] [data-list-sort] [data-segmented] button',
-      )].find((button) => button.textContent?.trim() === label);
-
-      await click(segment as HTMLElement);
+      await chooseSort(label, q('[data-panel="person-grants"]'));
+      await settle();
     };
 
     // aaron (OBS control) before vipvic (Allow one link) by person; Allow one link before OBS control by capability.
@@ -831,13 +829,15 @@ describe('Permissions layout', () => {
     expect(q('[data-panel="action-areas"]').textContent).toContain('3 areas');
   });
 
-  it('turns the order of the areas around with the sort button', async () => {
+  it('turns the order of the areas around from the sort menu', async () => {
     await open('actions');
-    await click(q('[data-list-sort-flip]'));
+    await flipSort();
+    await settle();
 
     expect(texts('[data-area] [data-slot="summary-row-title"]')).toEqual(['OBS', 'Chat', 'Bot manager']);
 
-    await click(q('[data-list-sort-flip]'));
+    await flipSort();
+    await settle();
 
     expect(texts('[data-area] [data-slot="summary-row-title"]')).toEqual(['Bot manager', 'Chat', 'OBS']);
   });

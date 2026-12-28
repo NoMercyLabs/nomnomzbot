@@ -11,6 +11,7 @@
 <script setup lang="ts">
 // Everyone banned in the channel (Twitch's live list and the bot's YouTube bans), with the platform, who and why.
 // Unban is outline and has no confirm, because banning the person again undoes it.
+// list-order: the server sends the newest ban first and pages in that order.
 import { refDebounced } from '@vueuse/core';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';

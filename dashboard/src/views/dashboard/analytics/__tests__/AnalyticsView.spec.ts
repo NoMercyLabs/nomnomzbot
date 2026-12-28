@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
+import { chooseSort, flipSort } from '@/__tests__/listSortMenu';
 import { laptopWidth, phoneWidth, setWidth } from '@/__tests__/viewport';
 import { onTheWire } from '@/api/__tests__/wire';
 import { i18n } from '@/i18n';
@@ -448,14 +449,11 @@ describe('the Streams tab', () => {
     localStorage.clear();
     await open('/app/analytics?view=streams');
 
-    const segment = [...document.body.querySelectorAll('[data-list-sort] [data-segmented] button')]
-      .find((button) => button.textContent?.trim() === 'Length');
-
-    (segment as HTMLElement).click();
+    await chooseSort('Length');
     await settle();
     expect(textOf('[data-stream-row]').map((row) => row.includes('2 hr 30 min'))).toEqual([true, false]);
 
-    (document.body.querySelector('[data-list-sort-flip]') as HTMLElement).click();
+    await flipSort();
     await settle();
     expect(textOf('[data-stream-row]').map((row) => row.includes('1 hr 30 min'))).toEqual([true, false]);
   });

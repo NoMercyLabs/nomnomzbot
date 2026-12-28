@@ -17,9 +17,9 @@
 // It has a sort control when it uses ListSort (the shared control), useListSort or useTableSort. It is ordered
 // when it has such a control, or uses the order.ts helpers (byText, sortedByText, compareText, newestFirst,
 // highestFirst), toSorted or .sort, or carries a marker comment "list-order: <reason>" for a list whose order the
-// user or the data source sets (steps, layers, queues, priority rules, a fixed sequence). The script only
-// reports: it prints both counts and each file that is not ordered, and always exits 0. It does not fail the
-// build yet.
+// user or the data source sets (steps, layers, queues, priority rules, a fixed sequence). The script prints
+// both counts and each file that is not ordered. It exits 1 on a list that is not ordered, and on more lists
+// without a sort control than the ceiling. Lower the ceiling when the count drops; never raise it.
 //
 // Exemption: a file that loops over a fixed set that is not a list (the rows of a form, where the order is
 // the person's own or the screen's layout) carries a comment `list-sort-exempt: <reason>`. It is then
@@ -31,6 +31,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const views = join(root, 'dashboard', 'src', 'views');
+const UNSORTED_CEILING = 70;
 
 const LIST = /<ListPanel\b|\bv-for="\(?\s*(row|item|entry|\w*Row|\w*Item)\b[^"]*\bin\b/;
 const SORTED = /\bListSort\b|\buseListSort\b|\buseTableSort\b/;
@@ -66,3 +67,9 @@ console.log(`List views not ordered (no control, no order helper, no list-order 
 
 for (const file of unordered)
   console.log(relative(root, file));
+
+if (unsorted.length > UNSORTED_CEILING)
+  console.log(`More lists without a sort control than the ceiling of ${UNSORTED_CEILING}.`);
+
+if (unordered.length > 0 || unsorted.length > UNSORTED_CEILING)
+  process.exitCode = 1;

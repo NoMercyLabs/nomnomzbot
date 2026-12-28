@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 
+import { chooseSort } from '@/__tests__/listSortMenu';
 import { laptopWidth, phoneWidth, setWidth } from '@/__tests__/viewport';
 import { i18n } from '@/i18n';
 
@@ -211,7 +212,7 @@ describe('Voice triggers tab', () => {
   });
 
   // Owner 2026-12-06, a shot of this list with no search and no sort: "dude.... CONSISTENCY!!!!!!".
-  it('leads the bar with the sort and searches the list by word, like every list page', async () => {
+  it('sorts from the list head and searches the list by word, like every list page', async () => {
     rows = [
       voice('a', { lastFiredAt: '2026-10-05T10:00:00Z' }),
       voice('b', { currentCount: 17 }),
@@ -219,14 +220,15 @@ describe('Voice triggers tab', () => {
 
     await open();
 
-    const sort = document.body.querySelector<HTMLElement>('[data-slot="page-bar"] [data-list-sort]')!;
-    const choose = async (label: string): Promise<void> =>
-      click([...sort.querySelectorAll<HTMLElement>('button')].find((button) => button.textContent?.trim() === label)!);
+    const head = document.body.querySelector<HTMLElement>('[data-slot="panel-card"] header')!;
 
-    await choose('Most used');
+    expect(head.querySelector('[data-list-sort]')).not.toBeNull();
+    expect(document.body.querySelector('[data-slot="page-bar"] [data-list-sort]')).toBeNull();
+
+    await chooseSort('Most used', head);
     expect(words()).toEqual(['word b', 'word a']);
 
-    await choose('Last run');
+    await chooseSort('Last run', head);
     expect(words()).toEqual(['word a', 'word b']);
 
     await type(document.body.querySelector<HTMLInputElement>('input[type="search"]')!, 'word b');

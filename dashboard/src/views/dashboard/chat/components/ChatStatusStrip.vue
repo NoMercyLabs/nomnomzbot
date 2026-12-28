@@ -12,6 +12,7 @@
 // One line above the chat feed with the most important live state; nothing at all while none is active.
 // A new state slides in once and its dot pulses once, then the line holds still (Stoney 2026-12-22:
 // "it should attract my eyes but not be a nusance"). The clock is hidden from screen readers.
+// list-order: most urgent state first, by the priority statusStrip.ts gives each one.
 import { computed, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ChevronDown from '~icons/nnz/chevron-down';

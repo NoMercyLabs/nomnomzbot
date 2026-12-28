@@ -352,6 +352,11 @@ jobs:
         if: matrix.part == 'checks'
         run: npm run lint
 
+      # Every list is ordered, and the number of lists without a sort control only goes down.
+      - name: List sort check
+        if: matrix.part == 'checks'
+        run: node ../scripts/list-sort-check.mjs
+
       - name: Unit tests
         if: matrix.part == 'unit'
         run: npx vitest run --shard=${{ matrix.shard }}

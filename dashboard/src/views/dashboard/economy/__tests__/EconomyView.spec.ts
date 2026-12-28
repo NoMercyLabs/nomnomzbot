@@ -1096,25 +1096,31 @@ describe('Economy tabs laid out like Commands', () => {
     ['jars', 'jar', 'New camera'],
     ['leaderboards', 'leaderboard', 'Balance'],
   ])('gives %s a sort, a search, rows with only a switch, and an editor beside them', async (tab, kind, name) => {
-    catalog = [{
+    // Two rows in every list: a list of one has nothing to sort, so it shows no sort.
+    const hat: Row = {
       id: 'i1',
       name: 'Hat',
       cost: 5,
       isEnabled: true,
-    }];
+    };
 
-    boards = [{
+    const board: Row = {
       id: 'b1',
       metric: 'balance',
       scope: 'channel',
       period: 'alltime',
       topN: 10,
       isPublic: true,
-    }];
+    };
+
+    catalog = [hat, { ...hat, id: 'i2', name: 'Zebra' }];
+    boards = [board, { ...board, id: 'b2', metric: 'earned' }];
+    jars = [jar('j1', 'New camera'), jar('j2', 'New lens')];
 
     await open(tab);
 
-    const row = document.body.querySelector<HTMLElement>(`[data-${kind}-row]`) as HTMLElement;
+    const rows = [...document.body.querySelectorAll<HTMLElement>(`[data-${kind}-row]`)];
+    const row = rows.find((candidate) => candidate.textContent.includes(name)) as HTMLElement;
     const controls = [...row.parentElement!.querySelectorAll<HTMLElement>('button')];
 
     expect(row.textContent).toContain(name);

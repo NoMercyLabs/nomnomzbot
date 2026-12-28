@@ -12,6 +12,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { flipSort } from '@/__tests__/listSortMenu';
 import type { PipelineActionDescriptor } from '@/api/pipelines';
 import { i18n } from '@/i18n';
 import schemaEn from '@/i18n/schema/en.json';
@@ -149,12 +150,12 @@ describe('StepPalette search', () => {
 });
 
 describe('StepPalette sort', () => {
-  it('opens A to Z and the flip button reverses the steps', async () => {
+  it('opens A to Z and flipping reverses the steps', async () => {
     const wrapper = await open();
 
     expect(types(wrapper)).toEqual(['a_step', 'b_step', 'c_step']);
 
-    await wrapper.get('[data-list-sort-flip]').trigger('click');
+    await flipSort(wrapper.element);
 
     expect(types(wrapper)).toEqual(['c_step', 'b_step', 'a_step']);
   });

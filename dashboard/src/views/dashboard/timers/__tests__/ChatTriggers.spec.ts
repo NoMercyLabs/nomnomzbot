@@ -17,6 +17,7 @@ import { ref } from 'vue';
 import { createMemoryHistory, createRouter, createWebHistory, type Router, type RouterHistory } from 'vue-router';
 
 import { position, pressBack } from '@/__tests__/backHistory';
+import { chooseSort } from '@/__tests__/listSortMenu';
 import { chooseTarget, openTargetPicker, targetRow } from '@/components/layout/__tests__/targetPickerDom';
 import { i18n } from '@/i18n';
 
@@ -226,17 +227,10 @@ describe('Chat triggers tab', () => {
 
     await open();
 
-    const sort = document.body.querySelector<HTMLElement>('[data-list-sort]')!;
-
-    const choose = async (label: string): Promise<void> => {
-      [...sort.querySelectorAll<HTMLElement>('button')].find((button) => button.textContent?.trim() === label)!.click();
-      await flushPromises();
-    };
-
-    await choose('Newest');
+    await chooseSort('Newest');
     expect(patterns()).toEqual(['words b', 'words a']);
 
-    await choose('Last edited');
+    await chooseSort('Last edited');
     expect(patterns()).toEqual(['words a', 'words b']);
 
     const search = document.body.querySelector<HTMLInputElement>('input[type="search"]')!;

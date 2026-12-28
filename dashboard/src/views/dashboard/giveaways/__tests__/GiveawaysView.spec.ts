@@ -275,6 +275,13 @@ describe('GiveawaysView', () => {
         available: 7,
         assigned: 3,
       },
+      {
+        id: 'p2',
+        name: 'Game keys',
+        total: 5,
+        available: 5,
+        assigned: 0,
+      },
     ];
 
     for (const [at, row] of [['', 'giveaway'], ['?view=pools', 'pool']]) {

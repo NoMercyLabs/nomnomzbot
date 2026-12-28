@@ -10,6 +10,7 @@
 -->
 <script setup lang="ts">
 // The messages the spam defense judged, newest first.
+// list-order: newest first, as the server sends and pages them.
 import { useSpamDetections } from '@/api/spamCatches';
 import ListPanel from '@/components/layout/ListPanel.vue';
 import ShowMoreFooter from '@/components/layout/ShowMoreFooter.vue';

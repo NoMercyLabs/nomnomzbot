@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
+import { chooseSort } from '@/__tests__/listSortMenu';
 import { eventJournalKey, type JournalEntry } from '@/api/eventJournal';
 import { i18n } from '@/i18n';
 import { keysOf } from '@/lib/array';
@@ -384,17 +385,9 @@ describe('Event journal backup and rebuild tab', () => {
       [...document.body.querySelectorAll('[data-rebuild-result] li')].map((li) =>
         ['analytics-dailies', 'viewer-profiles'].find((name) => li.textContent?.includes(name)) ?? '');
 
-    const choose = async (label: string): Promise<void> => {
-      const segment = [...document.body.querySelectorAll<HTMLElement>(
-        '[data-panel="read-models"] [data-list-sort] [data-segmented] button',
-      )].find((button) => button.textContent?.trim() === label);
-
-      await click(segment as HTMLElement);
-    };
-
     expect(names()).toEqual(['analytics-dailies', 'viewer-profiles']);
 
-    await choose('Most events');
+    await chooseSort('Most events', q('[data-panel="read-models"]'));
 
     expect(names()).toEqual(['viewer-profiles', 'analytics-dailies']);
   });

@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed, ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
+import { chooseSort, flipSort, sortKeys } from '@/__tests__/listSortMenu';
 import type { NewPipeline, PipelineListItem } from '@/api/pipelines';
 import { Select } from '@/components/ui/select';
 import { i18n } from '@/i18n';
@@ -140,31 +141,19 @@ describe('the pipelines list', () => {
   it('sorts A to Z first, then by last edit, last run or most used, and flips the order', async () => {
     await open();
 
-    const sort = document.body.querySelector<HTMLElement>('[data-list-sort]')!;
-    // Four keys show as segments, like every other list's sort.
-    const segments = [...sort.querySelectorAll<HTMLButtonElement>('[data-segmented] button')];
-    const labels = segments.map((segment) => segment.textContent?.trim());
-    const KEYS = ['name', 'updated', 'lastRun', 'uses'];
-
-    const choose = async (key: string): Promise<void> => {
-      segments[KEYS.indexOf(key)]!.click();
-      await flushPromises();
-    };
-
-    expect(labels).toEqual(['A to Z', 'Last edited', 'Last run', 'Most used']);
+    expect(await sortKeys()).toEqual(['A to Z', 'Last edited', 'Last run', 'Most used']);
     expect(listed()).toEqual(['p1', 'p2']);
 
-    sort.querySelector<HTMLElement>('[data-list-sort-flip]')!.click();
-    await flushPromises();
+    await flipSort();
     expect(listed()).toEqual(['p2', 'p1']);
 
-    await choose('updated');
+    await chooseSort('Last edited');
     expect(listed()).toEqual(['p2', 'p1']);
 
-    await choose('lastRun');
+    await chooseSort('Last run');
     expect(listed()).toEqual(['p1', 'p2']);
 
-    await choose('uses');
+    await chooseSort('Most used');
     expect(listed()).toEqual(['p1', 'p2']);
   });
 

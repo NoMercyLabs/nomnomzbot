@@ -10,6 +10,7 @@
 -->
 <script setup lang="ts">
 // The follow bots the spam defense blocked, one row for each follow spike, newest first.
+// list-order: newest first, as the server sends and pages them.
 import { computed } from 'vue';
 
 import { useFollowBotBlocks } from '@/api/spamCatches';
