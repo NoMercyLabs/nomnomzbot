@@ -48,6 +48,8 @@ function eventPart(event: StoredEvent | null | undefined) {
       title: event.title ?? null,
       tier: event.tier ?? null,
       months: numberOrNull(event.months),
+      amountDisplay: event.amountDisplay ?? null,
+      sticker: Boolean(event.imageUrl),
     },
   } as const satisfies Partial<ChatLineEvent>;
 }

@@ -125,7 +125,38 @@ describe('useChatHistory', () => {
       title: null,
       tier: null,
       months: null,
+      amountDisplay: null,
+      sticker: false,
     });
+  });
+
+  it.each([
+    ['a Super Chat', { amountDisplay: '$5.50' }, { amountDisplay: '$5.50', sticker: false }],
+    [
+      'a Super Sticker',
+      { amountDisplay: '$2.00', imageUrl: 'https://example.com/sticker.png' },
+      { amountDisplay: '$2.00', sticker: true },
+    ],
+    ['a cheer stored without a price', {}, { amountDisplay: null, sticker: false }],
+  ])('gives %s back the way it was paid', async (_name, paid, expected) => {
+    const stored = {
+      ...line('event:row-1'),
+      kind: 'event',
+      event: {
+        type: 'cheer',
+        amount: 550,
+        ...paid,
+      },
+    };
+
+    http.GET.mockResolvedValue({ data: { data: [stored] }, response: ok });
+    const { queries } = mount(() => useChatHistory(channel));
+
+    await settle();
+
+    const [first] = queries.getQueryData<ChatLine[]>(chatKey(channel)) ?? [];
+
+    expect(first?.event).toMatchObject(expected);
   });
 
   it('gives a stored redemption back with its reward and cost', async () => {

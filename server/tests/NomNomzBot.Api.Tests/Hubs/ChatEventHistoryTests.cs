@@ -94,6 +94,45 @@ public sealed class ChatEventHistoryTests
         DateTimeOffset.Parse(line.Timestamp).Should().Be(Noon);
     }
 
+    [Theory]
+    [InlineData("twitch", 100, null, null)]
+    [InlineData("kick", 100, null, null)]
+    [InlineData("youtube", 550, "$5.50", null)]
+    [InlineData("youtube", 200, "$2.00", "https://example.com/sticker.png")]
+    [InlineData("youtube", 550, null, null)]
+    public async Task A_cheer_comes_back_with_its_platform_price_and_picture(
+        string provider,
+        int count,
+        string? price,
+        string? picture
+    )
+    {
+        await using WidgetTestDbContext db = WidgetTestDbContext.New();
+        await ChatEventWriters.Journal(
+            db,
+            new CheerEvent
+            {
+                BroadcasterId = Channel,
+                OccurredAt = Noon,
+                Provider = provider,
+                UserId = "u1",
+                UserDisplayName = "Ana",
+                Bits = count,
+                Message = "nice",
+                IsAnonymous = false,
+                AmountDisplay = price,
+                ImageUrl = picture,
+            }
+        );
+
+        List<DashboardChatMessageDto> lines = await ReadAsync(db);
+
+        DashboardChatMessageDto line = lines.Should().ContainSingle().Subject;
+        line.Provider.Should().Be(provider);
+        line.Event.Should()
+            .Be(new ChatEventDto("cheer", Amount: count, AmountDisplay: price, ImageUrl: picture));
+    }
+
     [Fact]
     public async Task A_reward_comes_back_as_its_redemption_line()
     {

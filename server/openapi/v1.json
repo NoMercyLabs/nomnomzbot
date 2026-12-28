@@ -124751,9 +124751,21 @@
               "string"
             ],
             "format": "int32"
+          },
+          "amountDisplay": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "imageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
-        "description": "A channel event as a chat line. `Type` is the live event name (`follow`, `hype_train_begin`);\n`Amount` is its headline number (bits, viewers, level, subs given, seconds of ads, goal amount)."
+        "description": "A channel event as a chat line. `Type` is the live event name (`follow`, `hype_train_begin`);\n`Amount` is its headline number (bits, viewers, level, subs given, seconds of ads, goal amount).\n`AmountDisplay` is the price of a Super Chat or Super Sticker, `ImageUrl` the picture of the sticker."
       },
       "ChatFilter": {
         "required": [

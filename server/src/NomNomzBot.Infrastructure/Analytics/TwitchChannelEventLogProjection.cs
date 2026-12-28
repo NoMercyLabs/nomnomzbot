@@ -268,7 +268,14 @@ public sealed class TwitchChannelEventLogProjection(IApplicationDbContext db) : 
                 CopyBool(source, data, ("IsAnonymous", "isAnonymous"));
                 break;
             case "CheerEvent":
-                Copy(source, data, ("UserId", "userId"), ("UserDisplayName", "userDisplayName"));
+                Copy(
+                    source,
+                    data,
+                    ("UserId", "userId"),
+                    ("UserDisplayName", "userDisplayName"),
+                    ("AmountDisplay", "amountDisplay"),
+                    ("ImageUrl", "imageUrl")
+                );
                 CopyInt(source, data, ("Bits", "bits"));
                 CopyBool(source, data, ("IsAnonymous", "isAnonymous"));
                 break;

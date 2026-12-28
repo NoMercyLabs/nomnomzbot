@@ -100815,6 +100815,7 @@ export interface components {
         /**
          * @description A channel event as a chat line. `Type` is the live event name (`follow`, `hype_train_begin`);
          *     `Amount` is its headline number (bits, viewers, level, subs given, seconds of ads, goal amount).
+         *     `AmountDisplay` is the price of a Super Chat or Super Sticker, `ImageUrl` the picture of the sticker.
          */
         ChatEvent: {
             type: string;
@@ -100824,6 +100825,8 @@ export interface components {
             tier?: null | string;
             /** Format: int32 */
             months?: null | number | string;
+            amountDisplay?: null | string;
+            imageUrl?: null | string;
         };
         /** @description A custom chat filter (moderation.md J.6) as surfaced to the dashboard. */
         ChatFilter: {
