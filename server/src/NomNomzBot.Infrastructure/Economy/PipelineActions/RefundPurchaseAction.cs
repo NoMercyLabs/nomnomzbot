@@ -27,7 +27,6 @@ public sealed class RefundPurchaseAction(ICatalogService catalog, IApplicationDb
     : ICommandAction
 {
     private const string PurchaseField = "purchase_id";
-    private const string PurchaseVariable = "catalog.purchase.id";
 
     public string ActionType => "refund_purchase";
 
@@ -56,7 +55,7 @@ public sealed class RefundPurchaseAction(ICatalogService catalog, IApplicationDb
         string? typed = action.GetString(PurchaseField);
         string? purchase = string.IsNullOrWhiteSpace(typed) switch
         {
-            true => ctx.Variables.GetValueOrDefault(PurchaseVariable),
+            true => ctx.Variables.GetValueOrDefault(CatalogService.PurchaseVariable),
             false => typed.Trim(),
         };
         if (

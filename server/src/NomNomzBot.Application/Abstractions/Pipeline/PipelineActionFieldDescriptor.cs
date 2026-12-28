@@ -178,6 +178,9 @@ public enum PipelineActionFieldKind
 
     /// <summary>One Discord server the channel linked, with the server admin's approval and the streamer's switch both on; the saved value is the Discord server (guild) id. A sibling <c>discord_channel</c> field lists that server's channels.</summary>
     DiscordServer,
+
+    /// <summary>One item of the channel's store, saved by its id.</summary>
+    StoreItem,
 }
 
 /// <summary>
@@ -322,6 +325,7 @@ public static class PipelineActionFieldKindExtensions
             PipelineActionFieldKind.StreamLanguage => "stream_language",
             PipelineActionFieldKind.TextList => "text_list",
             PipelineActionFieldKind.DiscordServer => "discord_server",
+            PipelineActionFieldKind.StoreItem => "store_item",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null),
         };
 

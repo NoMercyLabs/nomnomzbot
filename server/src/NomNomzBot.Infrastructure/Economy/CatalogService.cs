@@ -51,6 +51,9 @@ public sealed class CatalogService(
     ILogger<CatalogService> logger
 ) : ICatalogService
 {
+    /// <summary>The variable that names the purchase in a run a store item started.</summary>
+    internal const string PurchaseVariable = "catalog.purchase.id";
+
     // Never change this value: it names the ledger's one refund credit per purchase.
     private static readonly Guid RefundNamespace = Guid.Parse(
         "6f0c2f5e-3b0a-4f0e-9a53-0b8f5b7f2d18"
@@ -546,9 +549,7 @@ public sealed class CatalogService(
                         ["catalog.item.id"] = item.Id.ToString(),
                         ["catalog.item.name"] = item.Name,
                         ["catalog.item.cost"] = item.Cost.ToString(CultureInfo.InvariantCulture),
-                        ["catalog.purchase.id"] = purchase.Id.ToString(
-                            CultureInfo.InvariantCulture
-                        ),
+                        [PurchaseVariable] = purchase.Id.ToString(CultureInfo.InvariantCulture),
                     }
                 ),
                 ct

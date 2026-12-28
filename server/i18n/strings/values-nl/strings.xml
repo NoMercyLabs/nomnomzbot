@@ -3327,6 +3327,12 @@
     <string name="pipelines_block_freeze_wallet">Saldo bevriezen of vrijgeven</string>
     <string name="pipelines_block_jar_withdraw">Uitbetalen uit pot</string>
     <string name="pipelines_block_refund_purchase">Winkelaankoop terugbetalen</string>
+    <string name="pipelines_block_purchase_item">Winkelartikel kopen</string>
+    <string name="pipelines_field_item_id">Winkelartikel</string>
+    <string name="pipelines_field_input_args">Tekst voor het artikel</string>
+    <string name="pipeline_purchase_item_description">Koop een winkelartikel voor de kijker die dit startte</string>
+    <string name="pipeline_purchase_item_item_id_help">Het artikel dat je koopt. De kijker betaalt de prijs van het eigen saldo.</string>
+    <string name="pipeline_purchase_item_input_args_help">Wat het artikel krijgt, alsof de kijker het typte. Je mag dit leeg laten, of gebruik {args} voor de tekst achter het commando.</string>
     <string name="pipelines_field_direction">Geven of afnemen</string>
     <string name="pipelines_field_from_user_id">Van kijker</string>
     <string name="pipelines_field_to_user_id">Naar kijker</string>

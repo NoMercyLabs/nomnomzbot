@@ -19,6 +19,7 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Economy.Services;
@@ -52,8 +53,20 @@ public sealed class OncePerTriggerMoneyStepsTests : IDisposable
     private readonly Guid _first;
     private readonly Guid _second;
 
+    // What the next runs know at their start.
+    private readonly Dictionary<string, string> _startVariables = [];
+
     public OncePerTriggerMoneyStepsTests()
     {
+        IRoleResolver roles = Substitute.For<IRoleResolver>();
+        roles
+            .ResolveEffectiveLevelAsync(
+                Arg.Any<Guid>(),
+                MoneyHistoryFixture.Channel,
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(0));
+
         ITwitchUsersApi twitch = Substitute.For<ITwitchUsersApi>();
         twitch
             .GetUsersByIdsAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
@@ -66,6 +79,7 @@ public sealed class OncePerTriggerMoneyStepsTests : IDisposable
         _money = new(services =>
         {
             services.AddSingleton(twitch);
+            services.AddSingleton(roles);
             services.AddSingleton(Substitute.For<ITwitchModeratorsApi>());
             services.AddSingleton(Substitute.For<IModerationService>());
             services.AddSingleton(Substitute.For<IModerationListService>());
@@ -189,6 +203,67 @@ public sealed class OncePerTriggerMoneyStepsTests : IDisposable
     }
 
     [Fact]
+    public async Task Purchase_buys_once_per_message_and_a_repeat_leaves_the_stock_as_it_was()
+    {
+        (string, object)[] step = [("item_id", await AddItemAsync(cost: 40, stock: 5))];
+
+        ActionResult paid = await RunAsync<PurchaseItemAction>(FirstMessage, step);
+        ActionResult repeat = await RunAsync<PurchaseItemAction>(FirstMessage, step);
+
+        paid.Succeeded.Should().BeTrue(paid.ErrorMessage);
+        repeat.Succeeded.Should().BeFalse();
+        await BoughtAsync(purchases: 1, balance: 60, stock: 4);
+
+        ActionResult next = await RunAsync<PurchaseItemAction>(SecondMessage, step);
+
+        next.Succeeded.Should().BeTrue(next.ErrorMessage);
+        await BoughtAsync(purchases: 2, balance: 20, stock: 3);
+    }
+
+    [Fact]
+    public async Task Purchase_without_enough_points_pays_nothing_and_gives_nothing()
+    {
+        (string, object)[] step = [("item_id", await AddItemAsync(cost: 60, stock: 5))];
+        await RunAsync<PurchaseItemAction>(FirstMessage, step);
+
+        ActionResult refused = await RunAsync<PurchaseItemAction>(SecondMessage, step);
+
+        refused.ErrorCode.Should().Be("INSUFFICIENT_FUNDS");
+        await BoughtAsync(purchases: 1, balance: 40, stock: 4);
+    }
+
+    [Theory]
+    [InlineData(1, 0, "OUT_OF_STOCK")]
+    [InlineData(5, 60, "ON_COOLDOWN")]
+    public async Task Purchase_the_store_refuses_takes_nothing(
+        int stock,
+        int cooldownSeconds,
+        string reason
+    )
+    {
+        string item = await AddItemAsync(cost: 40, stock, cooldownSeconds);
+        await RunAsync<PurchaseItemAction>(FirstMessage, ("item_id", item));
+
+        ActionResult refused = await RunAsync<PurchaseItemAction>(SecondMessage, ("item_id", item));
+
+        refused.ErrorCode.Should().Be(reason);
+        await BoughtAsync(purchases: 1, balance: 60, stock: stock - 1);
+    }
+
+    [Fact]
+    public async Task Purchase_in_a_run_that_a_store_item_started_buys_nothing()
+    {
+        string item = await AddItemAsync(cost: 10, stock: 5);
+        _startVariables["catalog.purchase.id"] = "42";
+
+        ActionResult refused = await RunAsync<PurchaseItemAction>(FirstMessage, ("item_id", item));
+
+        refused.Succeeded.Should().BeFalse();
+        (await _money.Db.CatalogPurchases.AnyAsync()).Should().BeFalse();
+        await NothingMovedAsync();
+    }
+
+    [Fact]
     public async Task A_frozen_wallet_takes_no_points_until_it_is_unfrozen()
     {
         (string, object)[] give = [("user_id", FirstId), ("direction", "give"), ("amount", 25)];
@@ -296,6 +371,34 @@ public sealed class OncePerTriggerMoneyStepsTests : IDisposable
     private async Task NothingMovedAsync() =>
         (await _money.Db.CurrencyLedgerEntries.AnyAsync()).Should().BeFalse();
 
+    // The viewer who starts the runs is the one who buys.
+    private async Task BoughtAsync(int purchases, long balance, int stock)
+    {
+        (await _money.Db.CatalogPurchases.CountAsync()).Should().Be(purchases);
+        BalanceOf(_second).Should().Be(balance);
+        CatalogItem item = await _money.Db.CatalogItems.AsNoTracking().SingleAsync();
+        item.StockRemaining.Should().Be(stock);
+    }
+
+    private async Task<string> AddItemAsync(long cost, int stock, int cooldownSeconds = 0)
+    {
+        CatalogItem item = new()
+        {
+            BroadcasterId = MoneyHistoryFixture.Channel,
+            Name = "Air horn",
+            NameNormalized = "air horn",
+            SinkType = "none",
+            Cost = cost,
+            IsEnabled = true,
+            StockLimit = stock,
+            StockRemaining = stock,
+            CooldownSeconds = cooldownSeconds,
+        };
+        _money.Db.CatalogItems.Add(item);
+        await _money.Db.SaveChangesAsync();
+        return item.Id.ToString();
+    }
+
     private async Task<Guid> AddJarAsync(long balance)
     {
         SavingsJar jar = new()
@@ -356,6 +459,8 @@ public sealed class OncePerTriggerMoneyStepsTests : IDisposable
             RawMessage = "!step",
             CurrentStepId = Step,
         };
+        foreach ((string name, string value) in _startVariables)
+            run.Variables[name] = value;
 
         return await action.ExecuteAsync(
             run,

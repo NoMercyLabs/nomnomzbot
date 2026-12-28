@@ -45,6 +45,7 @@ const MARKER_OWNER = 'nnz-texts';
 // The kinds where a value must already exist. The others also take a new name (a counter, a viewer data key).
 const MUST_EXIST = [
   'savings_jar',
+  'store_item',
   'giveaway',
   'reward',
   'twitch_reward',

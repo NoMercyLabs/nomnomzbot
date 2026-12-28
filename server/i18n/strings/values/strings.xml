@@ -3332,6 +3332,12 @@
     <string name="pipelines_block_freeze_wallet">Freeze or unfreeze balance</string>
     <string name="pipelines_block_jar_withdraw">Pay out from jar</string>
     <string name="pipelines_block_refund_purchase">Refund store purchase</string>
+    <string name="pipelines_block_purchase_item">Buy store item</string>
+    <string name="pipelines_field_item_id">Store item</string>
+    <string name="pipelines_field_input_args">Text for the item</string>
+    <string name="pipeline_purchase_item_description">Buy a store item for the viewer who started this</string>
+    <string name="pipeline_purchase_item_item_id_help">The item to buy. The viewer pays its price from their own balance.</string>
+    <string name="pipeline_purchase_item_input_args_help">What the item receives, as if the viewer typed it. You can leave it empty, or use {args} for the text after the command.</string>
     <string name="pipelines_field_direction">Give or take</string>
     <string name="pipelines_field_from_user_id">From viewer</string>
     <string name="pipelines_field_to_user_id">To viewer</string>

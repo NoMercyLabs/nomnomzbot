@@ -19,7 +19,7 @@ namespace NomNomzBot.Api.Tests.Capability;
 public static class ActionReachBaseline
 {
     /// <summary>The number of missing steps. Lower it with each step that is built; never raise it.</summary>
-    public const int MissingStepCeiling = 7;
+    public const int MissingStepCeiling = 6;
 
     private static readonly ActionReach Setup = ActionReach.Without(NoStepReason.AccountSetup);
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
@@ -116,7 +116,7 @@ public static class ActionReachBaseline
             { "POST economy/catalog/purchases/{}/refund", By("refund_purchase") },
             { "DELETE economy/catalog/{}", Content },
             { "PATCH economy/catalog/{}", Content },
-            { "POST economy/catalog/{}/purchase", Missing208 },
+            { "POST economy/catalog/{}/purchase", By("purchase_item") },
             { "PUT economy/config", Content },
             { "PUT economy/earning-rules", Content },
             { "DELETE economy/earning-rules/{}", Content },

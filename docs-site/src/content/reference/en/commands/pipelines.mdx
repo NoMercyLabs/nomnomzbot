@@ -204,6 +204,14 @@ The same chat message or reward redemption moves the currency only once, also wh
 In a loop, each step pays the same viewer only once.
 Anyone who may use the command can start these steps, so let only moderators use it.
 
+### Buy a store item
+
+**Buy store item** buys one item for the viewer who started the pipeline, with their own points.
+The price, stock, cooldown and **Who can buy** of the item count, as in the store. When the store refuses, the step fails and takes nothing.
+The same chat message or reward redemption buys only once.
+After it, `{purchase.item}` holds the name, `{purchase.cost}` the price and `{purchase.id}` the purchase number.
+A pipeline that a store item starts cannot buy another item.
+
 ### Step for sound that does not match the picture
 
 **OBS: set sound delay** changes the delay of one sound source in OBS.

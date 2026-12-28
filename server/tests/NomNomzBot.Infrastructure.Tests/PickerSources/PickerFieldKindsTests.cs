@@ -77,6 +77,7 @@ public sealed class PickerFieldKindsTests
             { "run_pipeline", "pipeline", PipelineActionFieldKind.Pipeline },
             { "jar_contribute", "jar_id", PipelineActionFieldKind.SavingsJar },
             { "jar_withdraw", "jar_id", PipelineActionFieldKind.SavingsJar },
+            { "purchase_item", "item_id", PipelineActionFieldKind.StoreItem },
             { "open_giveaway", "giveaway_id", PipelineActionFieldKind.Giveaway },
             { "draw_giveaway", "giveaway_id", PipelineActionFieldKind.Giveaway },
             { "enter_giveaway", "giveaway_id", PipelineActionFieldKind.Giveaway },

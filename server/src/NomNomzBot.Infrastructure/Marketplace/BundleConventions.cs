@@ -220,6 +220,7 @@ internal static class BundleConventions
         ("transfer_currency", "moves channel currency"),
         ("jar_withdraw", "moves channel currency"),
         ("refund_purchase", "moves channel currency"),
+        ("purchase_item", "moves channel currency"),
         ("freeze_wallet", "can freeze the balance of viewers"),
         ("clip_to_youtube", "puts videos on your YouTube channel"),
         ("play_sound", "plays audio on the overlay"),

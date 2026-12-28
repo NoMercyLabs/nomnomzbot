@@ -621,6 +621,7 @@
             "transfer_currency": "punten verplaatsen, punten overmaken, kijker betalen",
             "freeze_wallet": "punten bevriezen, uitgeven blokkeren, saldo vastzetten, vrijgeven",
             "jar_withdraw": "uit de pot halen, pot legen, spaarpot, punten opnemen",
+            "purchase_item": "aankoop, winkel, bestellen, punten uitgeven",
             "refund_purchase": "punten teruggeven, aankoop ongedaan maken, terugbetaling",
             "redemption_fulfill": "inwisseling voltooien, markeren als gedaan, accepteren, kanaalpunten",
             "redemption_refund": "punten teruggeven, inwisseling annuleren, kanaalpunten",

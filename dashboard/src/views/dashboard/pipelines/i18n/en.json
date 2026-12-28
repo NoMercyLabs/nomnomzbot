@@ -621,6 +621,7 @@
             "transfer_currency": "move points, send points, pay a viewer, gift points",
             "freeze_wallet": "freeze points, block spending, lock balance, unfreeze",
             "jar_withdraw": "take from jar, empty jar, savings jar, withdraw points",
+            "purchase_item": "purchase, store, shop, spend points",
             "refund_purchase": "give points back, undo purchase, store refund",
             "redemption_fulfill": "finish redemption, mark as done, accept, channel points",
             "redemption_refund": "give points back, cancel redemption, channel points",

@@ -441,6 +441,7 @@ export const PICKER_KINDS = [
   'feature',
   'action_type',
   'savings_jar',
+  'store_item',
   'giveaway',
   'quote',
   'webhook_endpoint',
