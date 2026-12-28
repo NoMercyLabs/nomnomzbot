@@ -213,6 +213,7 @@ public sealed class NetworkBlockServiceTests : IDisposable
             new PlatformIamService(db, new RecordingEventBus(), TimeProvider.System, new(mode)),
             twitch,
             sessions,
+            OwnBanUndoBuilder.Over(db),
             new FakeTimeProvider(Now),
             NullLogger<NetworkBlockService>.Instance
         );

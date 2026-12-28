@@ -377,6 +377,9 @@ internal sealed class MassBanTestWorld
     /// <summary>What the network nuke wrote in the log.</summary>
     public ListLogger<NetworkNukeService> NukeLog { get; } = new();
 
+    /// <summary>The undo of the bot's own ban, over the same Twitch and the same lists and nukes.</summary>
+    public OwnBanUndo OwnBans() => new(Db, Standing());
+
     private StandingRestriction Standing() => new(Db, Moderation, Planner(), this.Flags());
 
     private MassBanChannelPlanner Planner() =>

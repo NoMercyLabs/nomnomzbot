@@ -177,6 +177,7 @@ public class SpamDefenseChatPathStandingTests : IDisposable
             NewSpamDefenseService(sp.GetRequiredService<IApplicationDbContext>())
         );
         services.AddScoped<ISpamDefenseService>(sp => sp.GetRequiredService<SpamDefenseService>());
+        services.AddOwnBanUndo();
         services.AddScoped<SpamCampaignReversalExecutor>();
         services.AddScoped<SpamEnforcementExecutor>();
         services.AddScoped<SpamCorrelationService>();
@@ -207,7 +208,8 @@ public class SpamDefenseChatPathStandingTests : IDisposable
                 SpamDefenseServiceTests.NoModeratedChannels(),
                 _moderatedCache
             ),
-            new ActingModeratorResolverService(db, Substitute.For<IModeratorChatReaders>())
+            new ActingModeratorResolverService(db, Substitute.For<IModeratorChatReaders>()),
+            OwnBanUndoBuilder.Over(db)
         );
 
     private static Channel YouTubeChannel(Guid id, Guid ownerUserId) =>

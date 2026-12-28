@@ -29,6 +29,7 @@ using NomNomzBot.Infrastructure.Moderation;
 using NomNomzBot.Infrastructure.Moderation.ChatSafety;
 using NomNomzBot.Infrastructure.Moderation.EventHandlers;
 using NomNomzBot.Infrastructure.Moderation.Lockdown;
+using NomNomzBot.Infrastructure.Moderation.MassBan;
 using NomNomzBot.Infrastructure.Platform.Auth;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Platform.Security;
@@ -110,9 +111,11 @@ public partial class LockdownServiceTests
                     sp.GetRequiredService<IMemoryCache>()
                 ),
                 sp.GetRequiredService<IActingModeratorResolverService>(),
+                sp.GetRequiredService<OwnBanUndo>(),
                 sp.GetRequiredService<ChatterJoinBurstTracker>()
             );
         });
+        services.AddOwnBanUndo();
         services.AddScoped<SpamCampaignReversalExecutor>();
         services.AddScoped<SpamEnforcementExecutor>();
         services.AddScoped<SpamCorrelationService>();

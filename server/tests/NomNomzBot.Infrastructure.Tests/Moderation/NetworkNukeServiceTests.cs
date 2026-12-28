@@ -16,6 +16,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Contracts.Twitch;
@@ -103,9 +104,7 @@ public sealed class NetworkNukeServiceTests
     }
 
     // The actor moderates no other channel on Twitch, so the nuke has no restrict leg here.
-    private static MassBanChannelPlanner NoModeratedChannelsPlanner(
-        ModerationServiceTestDbContext db
-    )
+    internal static MassBanChannelPlanner NoModeratedChannelsPlanner(IApplicationDbContext db)
     {
         IOperatorModeratedChannelResolver channels =
             Substitute.For<IOperatorModeratedChannelResolver>();

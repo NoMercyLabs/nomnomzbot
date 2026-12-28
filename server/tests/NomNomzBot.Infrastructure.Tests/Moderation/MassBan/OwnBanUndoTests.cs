@@ -54,6 +54,7 @@ public sealed class OwnBanUndoTests : IDisposable
     private readonly HashSet<string> _banned;
     private readonly HashSet<(string ChannelTwitchId, string Account)> _restricted;
     private int _freed;
+    private CampaignRestorationOutcome _campaign = new([], []);
 
     public OwnBanUndoTests()
     {
@@ -413,9 +414,7 @@ public sealed class OwnBanUndoTests : IDisposable
         Result undone = place switch
         {
             Place.NetworkBlock => await NetworkBlocks().LiftAsync(Reviewer, id, "mistake"),
-            Place.Campaign => Complete(
-                await Campaigns().RestoreAsync(_contestedId, [Target], CancellationToken.None)
-            ),
+            Place.Campaign => await RestoreCampaignAsync(),
             Place.SpamCatch => await SpamDefense().OverturnDetectionAsync(_contestedId, id, Banner),
             Place.FollowBots => await SpamDefense()
                 .RestoreFollowBotBatchAsync(_contestedId, id, Banner),
@@ -425,12 +424,17 @@ public sealed class OwnBanUndoTests : IDisposable
         return undone;
     }
 
-    private static Result Complete(CampaignRestorationOutcome outcome) =>
-        outcome.IsComplete switch
+    private async Task<Result> RestoreCampaignAsync()
+    {
+        _campaign = await Campaigns().RestoreAsync(_contestedId, [Target], Now);
+        // SpamCorrelationService, the caller, saves the shared context.
+        await _world.Db.SaveChangesAsync();
+        return _campaign.IsComplete switch
         {
             true => Result.Success(),
-            false => Result.Failure(outcome.RefusalReason ?? "no reason"),
+            false => Result.Failure(_campaign.RefusalReason ?? "no reason"),
         };
+    }
 
     /// <summary>The undo is done, but the record does not say that the account went free.</summary>
     private async Task ShouldBeRecordedAsHeldAsync(Place place, Guid id)
@@ -446,6 +450,9 @@ public sealed class OwnBanUndoTests : IDisposable
                 (await RecordsAsync("\"HeldByOther\":\"")).Should().ContainSingle();
                 return;
             case Place.Campaign:
+                _campaign.Held.Should().Equal(Target);
+                _campaign.Restored.Should().BeEmpty();
+                _campaign.Failed.Should().BeEmpty();
                 return;
             case Place.FollowBots:
                 (await _world.Db.FollowBotBlocks.SingleAsync()).RestoredAt.Should().Be(Now);
@@ -478,15 +485,22 @@ public sealed class OwnBanUndoTests : IDisposable
             AllowingGate(),
             _world.Moderation,
             Substitute.For<ISessionService>(),
+            _world.OwnBans(),
             _world.Clock,
             NullLogger<NetworkBlockService>.Instance
         );
 
     private SpamCampaignReversalExecutor Campaigns() =>
-        new(Moderation(), _signer, NullLogger<SpamCampaignReversalExecutor>.Instance);
+        new(
+            _world.Db,
+            Moderation(),
+            _signer,
+            _world.OwnBans(),
+            NullLogger<SpamCampaignReversalExecutor>.Instance
+        );
 
     private TrustSafetyReviewService TrustDesk() =>
-        new(_world.Db, AllowingGate(), Moderation(), _signer, _world.Clock);
+        new(_world.Db, AllowingGate(), Moderation(), _signer, _world.OwnBans(), _world.Clock);
 
     private SpamDefenseService SpamDefense() =>
         new(
@@ -502,7 +516,8 @@ public sealed class OwnBanUndoTests : IDisposable
                 SpamDefenseServiceTests.NoModeratedChannels(),
                 new MemoryCache(new MemoryCacheOptions())
             ),
-            _signer
+            _signer,
+            _world.OwnBans()
         );
 
     private ModerationService Moderation() =>

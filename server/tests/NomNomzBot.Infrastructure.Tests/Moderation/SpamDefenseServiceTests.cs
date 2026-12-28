@@ -112,6 +112,7 @@ public partial class SpamDefenseServiceTests : IDisposable
                 _moderatedCache
             ),
             new ActingModeratorResolverService(db, Substitute.For<IModeratorChatReaders>()),
+            OwnBanUndoBuilder.Over(db),
             joinBursts
         );
 

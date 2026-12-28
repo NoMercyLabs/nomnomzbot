@@ -163,6 +163,7 @@ public sealed class SuspiciousUserSpamDefenseTests : IDisposable
         services.AddDbContext<AppDbContext>(o => o.UseSqlite(_connection));
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<IActingModeratorResolverService, ActingModeratorResolverService>();
+        services.AddOwnBanUndo();
         services.AddScoped<SpamCampaignReversalExecutor>();
         services.AddScoped<SpamEnforcementExecutor>();
         services.AddScoped<SpamCorrelationService>();

@@ -556,6 +556,7 @@ public class FollowBotSweepServiceTests : IDisposable
         services.AddScoped(_ => NewDbContext());
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<ISpamDefenseService, SpamDefenseService>();
+        services.AddOwnBanUndo();
         services.AddSingleton(Substitute.For<IModeratorChatReaders>());
         services.AddScoped<IActingModeratorResolverService, ActingModeratorResolverService>();
         services.AddScoped<StaffMessageEchoes>();

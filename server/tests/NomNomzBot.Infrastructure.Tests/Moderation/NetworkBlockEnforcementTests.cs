@@ -227,6 +227,7 @@ public sealed class NetworkBlockEnforcementTests : IDisposable
             ),
             _twitch,
             NoSessions(),
+            OwnBanUndoBuilder.Over(db),
             new FakeTimeProvider(Now),
             NullLogger<NetworkBlockService>.Instance
         );

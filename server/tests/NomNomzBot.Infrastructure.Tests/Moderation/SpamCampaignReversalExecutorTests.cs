@@ -30,6 +30,7 @@ public class SpamCampaignReversalExecutorTests
     private static readonly Guid ChannelId = Guid.Parse("0199c000-0000-7000-8000-0000000001a1");
     private static readonly Guid StubOwner = Guid.Parse("0199c000-0000-7000-8000-0000000001a2");
     private static readonly Guid Moderator = Guid.Parse("0199c000-0000-7000-8000-0000000001a3");
+    private static readonly DateTime FirstSeenAt = new(2026, 9, 3, 23, 0, 0, DateTimeKind.Utc);
     private const string BroadcasterTwitchId = "777001";
 
     private readonly List<Guid> _signedAs = [];
@@ -65,9 +66,12 @@ public class SpamCampaignReversalExecutorTests
         IActingModeratorResolverService resolver =
             Substitute.For<IActingModeratorResolverService>();
         resolver.ResolveAsync(ChannelId, Arg.Any<CancellationToken>()).Returns(acting);
+        ModerationServiceTestDbContext db = ModerationServiceTestDbContext.New();
         return new SpamCampaignReversalExecutor(
+            db,
             NewModeration(),
             resolver,
+            OwnBanUndoBuilder.Over(db),
             NullLogger<SpamCampaignReversalExecutor>.Instance
         );
     }
@@ -81,7 +85,8 @@ public class SpamCampaignReversalExecutorTests
 
         CampaignRestorationOutcome outcome = await executor.RestoreAsync(
             ChannelId,
-            ["viewer-1", "viewer-2"]
+            ["viewer-1", "viewer-2"],
+            FirstSeenAt
         );
 
         _signedAs.Should().Equal(Moderator, Moderator);
@@ -99,7 +104,8 @@ public class SpamCampaignReversalExecutorTests
 
         CampaignRestorationOutcome outcome = await executor.RestoreAsync(
             ChannelId,
-            ["viewer-1", "viewer-2"]
+            ["viewer-1", "viewer-2"],
+            FirstSeenAt
         );
 
         _signedAs.Should().BeEmpty("an unban in nobody's name is never attempted");

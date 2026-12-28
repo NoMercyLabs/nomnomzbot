@@ -181,6 +181,7 @@ public class SpamDefenseModeratorYesTests : IDisposable
         services.AddScoped<IActingModeratorResolverService, ActingModeratorResolverService>();
         services.AddScoped<SpamDefenseService>();
         services.AddScoped<ISpamDefenseService>(sp => sp.GetRequiredService<SpamDefenseService>());
+        services.AddOwnBanUndo();
         services.AddScoped<SpamCampaignReversalExecutor>();
         services.AddScoped<SpamEnforcementExecutor>();
         services.AddScoped<AccountAgeGateExecutor>();
