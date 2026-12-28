@@ -25,6 +25,7 @@ using NomNomzBot.Domain.Music.ValueObjects;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Music;
 using NomNomzBot.Infrastructure.Music.Playback;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.BackgroundServices;
 
@@ -233,6 +234,8 @@ public sealed partial class MusicStatePollingService : BackgroundService
             queues,
             cancellationToken
         );
+        // The player of a streamer is polled once, on their main channel.
+        channelIds = await ConfigOwner.OnlyMainChannelsAsync(db, channelIds, cancellationToken);
         if (channelIds.Count == 0)
             return;
 
@@ -378,10 +381,19 @@ public sealed partial class MusicStatePollingService : BackgroundService
         ChannelContext? ctx = _channelRegistry.Get(channelId);
         if (ctx is null)
             return QuietPollInterval;
-        if (ctx is { IsLive: false, HasMusicDemand: false })
+        if (ctx is { IsLive: false, HasMusicDemand: false } && !IsUsedOnLinkedChannel(channelId))
             return IdlePollInterval;
         return IsActivelyPlaying(channelId) ? PlayingSafetyPollInterval : QuietPollInterval;
     }
+
+    /// <summary>Whether a linked channel (Kick, YouTube) of this streamer is live or watched.</summary>
+    private bool IsUsedOnLinkedChannel(Guid channelId) =>
+        _channelRegistry
+            .GetAll()
+            .Any(channel =>
+                channel.ConfigBroadcasterId == channelId
+                && channel is { IsLive: true } or { HasMusicDemand: true }
+            );
 
     /// <summary>Whether the last observation for this channel had the player actually playing.</summary>
     private bool IsActivelyPlaying(Guid channelId) =>
