@@ -691,8 +691,10 @@ describe('Media share page', () => {
 
     expect(field.min).toBe('1');
     expect(field.getAttribute('aria-invalid')).toBe('true');
+
     expect(field.closest('[data-slot="field"]')?.querySelector('[data-slot="field-error"]')?.textContent)
       .toContain('1 or more');
+
     expect(calls).toEqual([]);
   });
 

@@ -97,7 +97,8 @@ function readCatalogAgain(): void {
 
 // NaN when the key is no built-in command: there is no default, so the field stays empty.
 const defaultCooldown = computed(() => Number(builtin.value?.defaultCooldownSeconds ?? Number.NaN));
-const defaultUserCooldown = computed(() => Number(builtin.value?.defaultUserCooldownSeconds ?? Number.NaN));
+const defaultUserCooldown = computed(() =>
+  Number(builtin.value?.defaultUserCooldownSeconds ?? Number.NaN));
 const cooldownLength = lengthModel(cooldown, defaultCooldown);
 const userCooldownLength = lengthModel(userCooldown, defaultUserCooldown);
 const clock = (seconds: number): string | undefined =>
@@ -193,106 +194,106 @@ const payloadDraft = usePayloadDraft({
     @edit-json="(payloadJson, savedJson) => emit('editJson', payloadJson, savedJson)"
     @close="emit('close')"
   >
-      <PanelCard
-        v-if="catalogState !== 'ready'"
-        bare
-        headless
-        :title="title"
-        :state="catalogState"
-        :error-text="$t('dashboard.admin.content.commandEditor.defaultsFailed')"
-        :error="catalogError"
-        @retry="readCatalogAgain"
-      />
-      <div v-else class="flex flex-col gap-5">
-        <Field v-for="slot in slots" :key="slot.slot">
-          <TemplateField
-            context="command"
-            :maxlength="500"
-            :label="slotLabel(slot)"
-            :local-names="slot.variables.map((variable) => variable.name)"
-            :model-value="replyText(slot)"
-            @update:model-value="setReply(slot, $event)"
-          />
-          <p
-            v-if="slot.variables.length > 0"
-            class="flex flex-wrap gap-x-2 text-xs text-muted-foreground"
-          >
-            <span>{{ $t("dashboard.commands.builtin.variables") }}</span>
-            <span
-              v-for="variable in slot.variables"
-              :key="variable.name"
-              class="font-mono"
-              :title="variable.description.text ?? ''"
-            >{{ braced(variable.name) }}</span>
-          </p>
-          <AdminCommandFieldHint
-            :hint="hintOf(slot.slot in responses, slot.defaultTemplate)"
-            :field="slotLabel(slot)"
-            :overridden="slot.slot in responses"
-            @back="backToDefaultReply(slot)"
-          />
-        </Field>
+    <PanelCard
+      v-if="catalogState !== 'ready'"
+      bare
+      headless
+      :title="title"
+      :state="catalogState"
+      :error-text="$t('dashboard.admin.content.commandEditor.defaultsFailed')"
+      :error="catalogError"
+      @retry="readCatalogAgain"
+    />
+    <div v-else class="flex flex-col gap-5">
+      <Field v-for="slot in slots" :key="slot.slot">
+        <TemplateField
+          context="command"
+          :maxlength="500"
+          :label="slotLabel(slot)"
+          :local-names="slot.variables.map((variable) => variable.name)"
+          :model-value="replyText(slot)"
+          @update:model-value="setReply(slot, $event)"
+        />
+        <p
+          v-if="slot.variables.length > 0"
+          class="flex flex-wrap gap-x-2 text-xs text-muted-foreground"
+        >
+          <span>{{ $t("dashboard.commands.builtin.variables") }}</span>
+          <span
+            v-for="variable in slot.variables"
+            :key="variable.name"
+            class="font-mono"
+            :title="variable.description.text ?? ''"
+          >{{ braced(variable.name) }}</span>
+        </p>
+        <AdminCommandFieldHint
+          :hint="hintOf(slot.slot in responses, slot.defaultTemplate)"
+          :field="slotLabel(slot)"
+          :overridden="slot.slot in responses"
+          @back="backToDefaultReply(slot)"
+        />
+      </Field>
 
-        <Field>
-          <FieldLabel>{{ $t("dashboard.commands.builtin.role") }}</FieldLabel>
-          <RoleSelect
-            :model-value="level ?? ''"
-            :lowest="defaultLevel"
-            :aria-label="$t('dashboard.commands.builtin.role')"
-            @update:model-value="level = $event"
-          />
-          <AdminCommandFieldHint
-            :hint="hintOf(level !== null, defaultRole)"
-            :field="$t('dashboard.commands.builtin.role')"
-            :overridden="level !== null"
-            @back="level = null"
-          />
-        </Field>
+      <Field>
+        <FieldLabel>{{ $t("dashboard.commands.builtin.role") }}</FieldLabel>
+        <RoleSelect
+          :model-value="level ?? ''"
+          :lowest="defaultLevel"
+          :aria-label="$t('dashboard.commands.builtin.role')"
+          @update:model-value="level = $event"
+        />
+        <AdminCommandFieldHint
+          :hint="hintOf(level !== null, defaultRole)"
+          :field="$t('dashboard.commands.builtin.role')"
+          :overridden="level !== null"
+          @back="level = null"
+        />
+      </Field>
 
-        <Field>
-          <FieldLabel>{{ $t("dashboard.commands.builtin.globalCooldown") }}</FieldLabel>
-          <DurationInput
-            v-model="cooldownLength"
-            data-command-cooldown
-            optional
-            :aria-label="$t('dashboard.commands.builtin.globalCooldown')"
-          />
-          <AdminCommandFieldHint
-            :hint="hintOf(cooldown !== null, clock(defaultCooldown))"
-            :field="$t('dashboard.commands.builtin.globalCooldown')"
-            :overridden="cooldown !== null"
-            @back="cooldown = null"
-          />
-        </Field>
+      <Field>
+        <FieldLabel>{{ $t("dashboard.commands.builtin.globalCooldown") }}</FieldLabel>
+        <DurationInput
+          v-model="cooldownLength"
+          data-command-cooldown
+          optional
+          :aria-label="$t('dashboard.commands.builtin.globalCooldown')"
+        />
+        <AdminCommandFieldHint
+          :hint="hintOf(cooldown !== null, clock(defaultCooldown))"
+          :field="$t('dashboard.commands.builtin.globalCooldown')"
+          :overridden="cooldown !== null"
+          @back="cooldown = null"
+        />
+      </Field>
 
-        <Field>
-          <FieldLabel>{{ $t("dashboard.commands.builtin.userCooldown") }}</FieldLabel>
-          <DurationInput
-            v-model="userCooldownLength"
-            data-command-user-cooldown
-            optional
-            :aria-label="$t('dashboard.commands.builtin.userCooldown')"
-          />
-          <AdminCommandFieldHint
-            :hint="hintOf(userCooldown !== null, clock(defaultUserCooldown))"
-            :field="$t('dashboard.commands.builtin.userCooldown')"
-            :overridden="userCooldown !== null"
-            @back="userCooldown = null"
-          />
-        </Field>
+      <Field>
+        <FieldLabel>{{ $t("dashboard.commands.builtin.userCooldown") }}</FieldLabel>
+        <DurationInput
+          v-model="userCooldownLength"
+          data-command-user-cooldown
+          optional
+          :aria-label="$t('dashboard.commands.builtin.userCooldown')"
+        />
+        <AdminCommandFieldHint
+          :hint="hintOf(userCooldown !== null, clock(defaultUserCooldown))"
+          :field="$t('dashboard.commands.builtin.userCooldown')"
+          :overridden="userCooldown !== null"
+          @back="userCooldown = null"
+        />
+      </Field>
 
-        <Field>
-          <div class="flex min-h-9 items-center justify-between gap-3">
-            <FieldLabel>{{ $t("dashboard.commands.builtin.speak") }}</FieldLabel>
-            <Switch v-model="speak" :aria-label="$t('dashboard.commands.builtin.speak')" />
-          </div>
-          <AdminCommandFieldHint
-            :hint="hintOf(speak, t('dashboard.commands.builtin.off'))"
-            :field="$t('dashboard.commands.builtin.speak')"
-            :overridden="speak"
-            @back="speak = false"
-          />
-        </Field>
-      </div>
+      <Field>
+        <div class="flex min-h-9 items-center justify-between gap-3">
+          <FieldLabel>{{ $t("dashboard.commands.builtin.speak") }}</FieldLabel>
+          <Switch v-model="speak" :aria-label="$t('dashboard.commands.builtin.speak')" />
+        </div>
+        <AdminCommandFieldHint
+          :hint="hintOf(speak, t('dashboard.commands.builtin.off'))"
+          :field="$t('dashboard.commands.builtin.speak')"
+          :overridden="speak"
+          @back="speak = false"
+        />
+      </Field>
+    </div>
   </AdminPayloadDialog>
 </template>

@@ -466,7 +466,7 @@ describe('HomeView', () => {
 
     expect(rowOf('sample_viewer').textContent).toContain('AutoMod: swearing');
     expect(rowOf('sample_viewer').textContent).toContain('5 minutes ago');
-    expect(rowOf('DukaSoft').textContent).toContain('Twitch marked this chatter as suspicious');
+    expect(rowOf('DukaSoft').textContent).toContain('Twitch marked this viewer as suspicious');
     expect(rowOf('DukaSoft').textContent).not.toContain('AutoMod');
   });
 

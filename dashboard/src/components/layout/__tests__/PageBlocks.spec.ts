@@ -316,6 +316,6 @@ describe('the key value list', () => {
       },
     });
 
-    expect(wrapper.find('dd').text()).toBe('- Not recorded');
+    expect(wrapper.find('dd').text()).toBe('– Not recorded');
   });
 });

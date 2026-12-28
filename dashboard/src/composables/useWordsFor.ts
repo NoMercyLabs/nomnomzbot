@@ -17,9 +17,10 @@ import { humanize } from '@/lib/text';
 export function useLabelOr(): (key: string, code: string) => string {
   const { t, te } = useI18n();
 
-  return (key: string, code: string): string => (te(key)
-    ? t(key)
-    : humanize(code));
+  return (key: string, code: string): string =>
+    te(key)
+      ? t(key)
+      : humanize(code);
 }
 
 // The words for a value the server sends as a plain string (a status, a category). The words live in

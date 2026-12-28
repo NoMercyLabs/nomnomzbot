@@ -295,7 +295,10 @@ describe('Pronunciation rules', () => {
     await click('[data-editor-save]');
 
     expect(sent).toEqual([]);
-    expect(find('[data-lexicon-editor]')!.textContent).toContain(en.dashboard.tts.lexicon.incomplete);
+
+    const field = find('#lexicon-edit-replacement')!.closest('[data-slot="field"]');
+
+    expect(field?.querySelector('[data-slot="field-error"]')?.textContent?.trim()).toBe('Fill this in.');
   });
 
   it('deletes a rule only after the confirm', async () => {

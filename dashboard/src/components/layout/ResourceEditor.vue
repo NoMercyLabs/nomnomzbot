@@ -58,7 +58,8 @@ function save(): void {
 useUnsavedGuard({
   dirty: () => props.writable && props.dirtyCount > 0,
   save: async () => {
-    if (!check()) return false;
+    if (!check())
+      return false;
 
     emit('save');
     await nextTick();

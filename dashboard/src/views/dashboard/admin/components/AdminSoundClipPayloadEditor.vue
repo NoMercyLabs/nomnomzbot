@@ -120,94 +120,94 @@ const payloadDraft = usePayloadDraft({
     @edit-json="(payloadJson, savedJson) => emit('editJson', payloadJson, savedJson)"
     @close="emit('close')"
   >
-      <div class="flex flex-col gap-5">
-        <div class="grid grid-cols-2 gap-3">
-          <Field :error="problemAt('nameRequired', 'nameTooLong', 'nameCharacters')">
-            <div class="flex items-center gap-1.5">
-              <FieldLabel for="soundclip-name">{{ $t("dashboard.sounds.dialog.name") }}</FieldLabel>
-              <FieldInfo>{{ $t("dashboard.sounds.dialog.nameHelp") }}</FieldInfo>
-            </div>
-            <Input
-              id="soundclip-name"
-              v-model="draft.name"
-              autocomplete="off"
-            />
-          </Field>
-          <Field :error="problemAt('displayNameRequired', 'displayNameTooLong')">
-            <FieldLabel for="soundclip-display-name">{{ $t("dashboard.sounds.dialog.displayName") }}</FieldLabel>
-            <Input
-              id="soundclip-display-name"
-              v-model="draft.displayName"
-              autocomplete="off"
-            />
-          </Field>
-        </div>
-
-        <Field :error="problemAt('assetRequired')">
+    <div class="flex flex-col gap-5">
+      <div class="grid grid-cols-2 gap-3">
+        <Field :error="problemAt('nameRequired', 'nameTooLong', 'nameCharacters')">
           <div class="flex items-center gap-1.5">
-            <FieldLabel>{{ $t("dashboard.admin.content.soundClipEditor.audio") }}</FieldLabel>
-            <FieldInfo>{{ $t("dashboard.admin.content.soundClipEditor.audioHelp") }}</FieldInfo>
+            <FieldLabel for="soundclip-name">{{ $t("dashboard.sounds.dialog.name") }}</FieldLabel>
+            <FieldInfo>{{ $t("dashboard.sounds.dialog.nameHelp") }}</FieldInfo>
           </div>
-          <Select v-model="draft.assetId">
-            <SelectTrigger :aria-label="$t('dashboard.admin.content.soundClipEditor.audio')" class="w-full">
-              <SelectValue :placeholder="$t('dashboard.admin.content.soundClipEditor.audioPlaceholder')" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem
-                v-for="asset in assets.data.value ?? []"
-                :key="asset.id"
-                :value="asset.id"
-              >
-                {{ asset.displayName }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
+          <Input
+            id="soundclip-name"
+            v-model="draft.name"
+            autocomplete="off"
+          />
         </Field>
-
-        <div class="grid grid-cols-2 gap-3">
-          <Field>
-            <FieldLabel for="soundclip-volume">{{ $t("dashboard.sounds.dialog.volume", { max: maxVolume }) }}</FieldLabel>
-            <NumberInput
-              id="soundclip-volume"
-              v-model="draft.defaultVolume"
-              :min="0"
-              :max="maxVolume"
-            />
-          </Field>
-          <Field :error="problemAt('cooldownTooLong', 'cooldownNegative')">
-            <div class="flex items-center gap-1.5">
-              <FieldLabel for="soundclip-cooldown">{{ $t("dashboard.sounds.dialog.cooldown") }}</FieldLabel>
-              <FieldInfo>{{ $t("dashboard.sounds.dialog.cooldownHelp") }}</FieldInfo>
-            </div>
-            <DurationInput
-              id="soundclip-cooldown"
-              v-model="draft.cooldownSeconds"
-              bare="seconds"
-            />
-          </Field>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <Field>
-            <FieldLabel>{{ $t("dashboard.sounds.dialog.permission") }}</FieldLabel>
-            <RoleSelect
-              v-model="draft.minPermissionLevel"
-              :aria-label="$t('dashboard.sounds.dialog.permission')"
-            />
-          </Field>
-          <Field :error="problemAt('triggerTooLong', 'triggerHasSpace')">
-            <div class="flex items-center gap-1.5">
-              <FieldLabel for="soundclip-trigger">{{ $t("dashboard.sounds.dialog.trigger") }}</FieldLabel>
-              <FieldInfo>{{ $t("dashboard.sounds.dialog.triggerHelp") }}</FieldInfo>
-            </div>
-            <Input
-              id="soundclip-trigger"
-              v-model="draft.triggerWord"
-              autocomplete="off"
-              :maxlength="maxTriggerLength"
-            />
-          </Field>
-        </div>
+        <Field :error="problemAt('displayNameRequired', 'displayNameTooLong')">
+          <FieldLabel for="soundclip-display-name">{{ $t("dashboard.sounds.dialog.displayName") }}</FieldLabel>
+          <Input
+            id="soundclip-display-name"
+            v-model="draft.displayName"
+            autocomplete="off"
+          />
+        </Field>
       </div>
+
+      <Field :error="problemAt('assetRequired')">
+        <div class="flex items-center gap-1.5">
+          <FieldLabel>{{ $t("dashboard.admin.content.soundClipEditor.audio") }}</FieldLabel>
+          <FieldInfo>{{ $t("dashboard.admin.content.soundClipEditor.audioHelp") }}</FieldInfo>
+        </div>
+        <Select v-model="draft.assetId">
+          <SelectTrigger :aria-label="$t('dashboard.admin.content.soundClipEditor.audio')" class="w-full">
+            <SelectValue :placeholder="$t('dashboard.admin.content.soundClipEditor.audioPlaceholder')" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem
+              v-for="asset in assets.data.value ?? []"
+              :key="asset.id"
+              :value="asset.id"
+            >
+              {{ asset.displayName }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </Field>
+
+      <div class="grid grid-cols-2 gap-3">
+        <Field>
+          <FieldLabel for="soundclip-volume">{{ $t("dashboard.sounds.dialog.volume", { max: maxVolume }) }}</FieldLabel>
+          <NumberInput
+            id="soundclip-volume"
+            v-model="draft.defaultVolume"
+            :min="0"
+            :max="maxVolume"
+          />
+        </Field>
+        <Field :error="problemAt('cooldownTooLong', 'cooldownNegative')">
+          <div class="flex items-center gap-1.5">
+            <FieldLabel for="soundclip-cooldown">{{ $t("dashboard.sounds.dialog.cooldown") }}</FieldLabel>
+            <FieldInfo>{{ $t("dashboard.sounds.dialog.cooldownHelp") }}</FieldInfo>
+          </div>
+          <DurationInput
+            id="soundclip-cooldown"
+            v-model="draft.cooldownSeconds"
+            bare="seconds"
+          />
+        </Field>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <Field>
+          <FieldLabel>{{ $t("dashboard.sounds.dialog.permission") }}</FieldLabel>
+          <RoleSelect
+            v-model="draft.minPermissionLevel"
+            :aria-label="$t('dashboard.sounds.dialog.permission')"
+          />
+        </Field>
+        <Field :error="problemAt('triggerTooLong', 'triggerHasSpace')">
+          <div class="flex items-center gap-1.5">
+            <FieldLabel for="soundclip-trigger">{{ $t("dashboard.sounds.dialog.trigger") }}</FieldLabel>
+            <FieldInfo>{{ $t("dashboard.sounds.dialog.triggerHelp") }}</FieldInfo>
+          </div>
+          <Input
+            id="soundclip-trigger"
+            v-model="draft.triggerWord"
+            autocomplete="off"
+            :maxlength="maxTriggerLength"
+          />
+        </Field>
+      </div>
+    </div>
   </AdminPayloadDialog>
 </template>

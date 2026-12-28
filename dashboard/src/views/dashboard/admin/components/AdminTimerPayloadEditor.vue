@@ -82,79 +82,79 @@ const payloadDraft = usePayloadDraft({
     @edit-json="(payloadJson, savedJson) => emit('editJson', payloadJson, savedJson)"
     @close="emit('close')"
   >
-      <div class="flex flex-col gap-5">
+    <div class="flex flex-col gap-5">
+      <Field>
+        <FieldLabel for="timer-name">{{ $t("dashboard.timers.editor.name") }}</FieldLabel>
+        <Input
+          id="timer-name"
+          v-model="draft.name"
+          required
+          autocomplete="off"
+          :aria-label="$t('dashboard.timers.editor.name')"
+        />
+      </Field>
+
+      <TemplateField
+        id="timer-messages"
+        v-model="draft.messages"
+        context="timer"
+        :rows="4"
+        :panel="false"
+        :label="$t('dashboard.timers.editor.messages')"
+        :help="$t('dashboard.timers.editor.messagesHelp')"
+        :placeholder="$t('dashboard.timers.editor.messagesPlaceholder')"
+      />
+
+      <div class="grid gap-4 md:grid-cols-2">
         <Field>
-          <FieldLabel for="timer-name">{{ $t("dashboard.timers.editor.name") }}</FieldLabel>
-          <Input
-            id="timer-name"
-            v-model="draft.name"
-            required
-            autocomplete="off"
-            :aria-label="$t('dashboard.timers.editor.name')"
+          <div class="flex items-center gap-1.5">
+            <FieldLabel for="timer-interval">{{
+              $t("dashboard.timers.editor.interval")
+            }}</FieldLabel>
+            <FieldInfo>{{
+              $t("dashboard.timers.editor.intervalHelp", { minutes: defaultMinutes })
+            }}</FieldInfo>
+          </div>
+          <NumberInput
+            id="timer-interval"
+            v-model="draft.intervalMinutes"
+            :min="timerLimits.minMinutes"
+            :max="timerLimits.maxMinutes"
+            :aria-label="$t('dashboard.timers.editor.interval')"
           />
         </Field>
 
-        <TemplateField
-          id="timer-messages"
-          v-model="draft.messages"
-          context="timer"
-          :rows="4"
-          :panel="false"
-          :label="$t('dashboard.timers.editor.messages')"
-          :help="$t('dashboard.timers.editor.messagesHelp')"
-          :placeholder="$t('dashboard.timers.editor.messagesPlaceholder')"
-        />
-
-        <div class="grid gap-4 md:grid-cols-2">
-          <Field>
-            <div class="flex items-center gap-1.5">
-              <FieldLabel for="timer-interval">{{
-                $t("dashboard.timers.editor.interval")
-              }}</FieldLabel>
-              <FieldInfo>{{
-                $t("dashboard.timers.editor.intervalHelp", { minutes: defaultMinutes })
-              }}</FieldInfo>
-            </div>
-            <NumberInput
-              id="timer-interval"
-              v-model="draft.intervalMinutes"
-              :min="timerLimits.minMinutes"
-              :max="timerLimits.maxMinutes"
-              :aria-label="$t('dashboard.timers.editor.interval')"
-            />
-          </Field>
-
-          <Field>
-            <div class="flex items-center gap-1.5">
-              <FieldLabel for="timer-activity">{{
-                $t("dashboard.timers.editor.activity")
-              }}</FieldLabel>
-              <FieldInfo>{{
-                $t("dashboard.timers.editor.activityHelp", { lines: defaultChatLines })
-              }}</FieldInfo>
-            </div>
-            <NumberInput
-              id="timer-activity"
-              v-model="draft.minChatActivity"
-              :min="0"
-              :max="timerLimits.maxActivity"
-              :aria-label="$t('dashboard.timers.editor.activity')"
-            />
-          </Field>
-        </div>
-
-        <div class="flex flex-wrap gap-x-8 gap-y-3">
-          <LabeledSwitch
-            v-model="draft.fireOnce"
-            :label="$t('dashboard.timers.editor.once')"
-            :help="$t('dashboard.timers.editor.onceHelp')"
+        <Field>
+          <div class="flex items-center gap-1.5">
+            <FieldLabel for="timer-activity">{{
+              $t("dashboard.timers.editor.activity")
+            }}</FieldLabel>
+            <FieldInfo>{{
+              $t("dashboard.timers.editor.activityHelp", { lines: defaultChatLines })
+            }}</FieldInfo>
+          </div>
+          <NumberInput
+            id="timer-activity"
+            v-model="draft.minChatActivity"
+            :min="0"
+            :max="timerLimits.maxActivity"
+            :aria-label="$t('dashboard.timers.editor.activity')"
           />
-          <LabeledSwitch
-            v-model="draft.isEnabled"
-            :label="$t('dashboard.timers.editor.enabled')"
-            :help="$t('dashboard.timers.editor.enabledHelp')"
-          />
-        </div>
+        </Field>
       </div>
+
+      <div class="flex flex-wrap gap-x-8 gap-y-3">
+        <LabeledSwitch
+          v-model="draft.fireOnce"
+          :label="$t('dashboard.timers.editor.once')"
+          :help="$t('dashboard.timers.editor.onceHelp')"
+        />
+        <LabeledSwitch
+          v-model="draft.isEnabled"
+          :label="$t('dashboard.timers.editor.enabled')"
+          :help="$t('dashboard.timers.editor.enabledHelp')"
+        />
+      </div>
+    </div>
   </AdminPayloadDialog>
 </template>

@@ -192,7 +192,7 @@ async function submit(): Promise<void> {
   <PageHeader :title="$t('dashboard.admin.system.title')" :crumb="$t('dashboard.admin.crumb')" />
   <PageBody data-page-body>
     <div class="flex flex-none flex-col gap-4">
-      <BrokenChannelsNotice v-if="brokenChannels > 0" :count="brokenChannels" />
+      <BrokenChannelsNotice v-if="brokenChannels > 0" data-page-inset :count="brokenChannels" />
       <PanelCard
         tier="lead"
         pad

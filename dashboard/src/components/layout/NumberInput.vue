@@ -75,7 +75,8 @@ function rangeProblem(current: number): FieldProblem | undefined {
   const tooLow = min !== undefined && current < min;
   const tooHigh = max !== undefined && current > max;
 
-  if (!tooLow && !tooHigh) return undefined;
+  if (!tooLow && !tooHigh)
+    return undefined;
 
   if (min !== undefined && max !== undefined)
     return {
@@ -97,9 +98,11 @@ function rangeProblem(current: number): FieldProblem | undefined {
 useFieldControl(() => {
   const current = parsed(value.value);
 
-  if (current === '') return undefined;
+  if (current === '')
+    return undefined;
 
-  if (props.step === 1 && !Number.isInteger(current)) return { key: 'common.wrong.whole' };
+  if (props.step === 1 && !Number.isInteger(current))
+    return { key: 'common.wrong.whole' };
 
   return rangeProblem(current);
 });

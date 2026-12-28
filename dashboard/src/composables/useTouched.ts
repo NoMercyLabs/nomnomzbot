@@ -60,6 +60,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('mousedown', () => {
     pressed = true;
   }, true);
+
   window.addEventListener('mouseup', () => {
     pressed = false;
   }, true);
@@ -84,7 +85,8 @@ function joinSet<Part>(parts: Set<Part>, part: Part): () => void {
 }
 
 function inPageOrder(first: FormField, second: FormField): number {
-  if (first.root.value === null || second.root.value === null) return 0;
+  if (first.root.value === null || second.root.value === null)
+    return 0;
 
   const position = first.root.value.compareDocumentPosition(second.root.value);
 
@@ -134,12 +136,14 @@ export function useTouchedField(
   const problem = computed<FieldProblem | undefined>(() => {
     const own = ownProblem();
 
-    if (own !== undefined && own !== '') return own;
+    if (own !== undefined && own !== '')
+      return own;
 
     for (const read of problems) {
       const found = read();
 
-      if (found !== undefined) return found;
+      if (found !== undefined)
+        return found;
     }
 
     return undefined;

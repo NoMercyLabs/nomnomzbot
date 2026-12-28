@@ -92,7 +92,9 @@ const emptyKind = computed<'none' | 'noMatch' | 'filtered'>(() => {
   if (asked.value.trim() !== '')
     return 'noMatch';
 
-  return family.value === ALL ? 'none' : 'filtered';
+  return family.value === ALL
+    ? 'none'
+    : 'filtered';
 });
 
 // Takes away what hides the voices: the search first, else the language chip.
@@ -178,7 +180,8 @@ const panelState = computed<PanelState>(() => {
 });
 
 // The rows under the search box: they stay while the next search loads. The box itself never dims.
-const listState = usePanelState(catalog, () => visible.value.length === 0);
+const listState = usePanelState(catalog, () =>
+  visible.value.length === 0);
 const refreshing = useDelayedBusy(catalog.isPlaceholderData);
 
 const chosen = computed<string | null>(() => config.data.value?.defaultVoiceId ?? null);

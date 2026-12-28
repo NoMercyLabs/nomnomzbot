@@ -111,11 +111,13 @@ const limitsSummary = computed<string>(() => {
 
   if (draft.value.cooldownSeconds > 0) {
     const length = durationText(draft.value.cooldownSeconds * 1000, locale.value);
+
     parts.push(t('dashboard.commands.editor.limitChat', { length }));
   }
 
   if (draft.value.userCooldownSeconds > 0) {
     const length = durationText(draft.value.userCooldownSeconds * 1000, locale.value);
+
     parts.push(t('dashboard.commands.editor.limitPerson', { length }));
   }
 

@@ -19,7 +19,9 @@ import { oneOf } from '../lib/array';
 // time goes through <DurationInput> (minutes and seconds on screen, seconds in the model). These files still
 // hold a raw number field for seconds; the sweep removes them from the list, and a clean file must leave it.
 const src = join(__dirname, '..');
-const rawSecondsField = /<Input\b[^>]*?type="number"[^>]*?seconds[^>]*?\/>|<Input\b[^>]*?seconds[^>]*?type="number"[^>]*?\/>/is;
+// A raw field is an <Input type="number"> or the shared <NumberInput>, which is a number box too.
+const numberBox = '(?:<NumberInput\\b|<Input\\b(?=[^>]*?type="number"))';
+const rawSecondsField = new RegExp(`${numberBox}[^>]*?seconds[^>]*?/>`, 'is');
 // StudioPanel stays: an OBS transition lasts tenths of a second (0.3 s), and DurationInput counts whole seconds.
 const sweepList = [
   'views/dashboard/commands/components/CommandEditor.vue',
@@ -55,6 +57,14 @@ describe('duration fields', () => {
     const raw = '<Input v-model.number="cooldownSeconds" type="number" />';
 
     expect(rawSecondsField.test(raw)).toBe(true);
+  });
+
+  it('spots the shared number box for seconds and leaves a duration field alone', () => {
+    const shared = '<NumberInput v-model="draft.cooldownSeconds" :min="0" />';
+    const duration = '<DurationInput v-model="draft.cooldownSeconds" />';
+
+    expect(rawSecondsField.test(shared)).toBe(true);
+    expect(rawSecondsField.test(duration)).toBe(false);
   });
 
   it('has no raw number field for seconds outside the sweep list', () => {

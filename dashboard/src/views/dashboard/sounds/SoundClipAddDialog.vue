@@ -126,7 +126,12 @@ async function submit(): Promise<void> {
           <FieldLabel for="sound-name">{{ $t("dashboard.sounds.dialog.name") }}</FieldLabel>
           <FieldInfo>{{ $t("dashboard.sounds.dialog.nameHelp") }}</FieldInfo>
         </div>
-        <Input id="sound-name" v-model="form.name" data-sound-name autocomplete="off" required />
+        <Input id="sound-name"
+               v-model="form.name"
+               data-sound-name
+               autocomplete="off"
+               required
+        />
       </Field>
       <Field>
         <FieldLabel for="sound-display-name">{{ $t("dashboard.sounds.dialog.displayName") }}</FieldLabel>

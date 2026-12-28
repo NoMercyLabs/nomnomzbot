@@ -84,6 +84,11 @@ const { shown, errorId, leave } = useTouchedField(root, () => undefined, () => p
         />
       </span>
     </div>
-    <FieldError v-if="shown" :id="errorId" data-row-error class="mt-1" :problem="shown" />
+    <FieldError v-if="shown"
+                :id="errorId"
+                data-row-error
+                class="mt-1"
+                :problem="shown"
+    />
   </div>
 </template>

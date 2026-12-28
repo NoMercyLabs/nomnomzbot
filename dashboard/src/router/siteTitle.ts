@@ -48,6 +48,7 @@ function setTitle({ key, section, whole }: PageTitle): void {
 
   if (whole) {
     document.title = t(key);
+
     return;
   }
 
@@ -79,5 +80,6 @@ export function followTitle(
 
 // The public site: a page without a title of its own carries the homepage's.
 export function followSiteTitle(router: Router): void {
-  followTitle(router, (route) => publicTitles.get(String(route.name)) ?? homeTitle);
+  followTitle(router, (route) =>
+    publicTitles.get(String(route.name)) ?? homeTitle);
 }

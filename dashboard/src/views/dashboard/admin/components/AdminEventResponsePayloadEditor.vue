@@ -104,43 +104,43 @@ function currentJson(): string {
     @edit-json="(payloadJson, savedJson) => emit('editJson', payloadJson, savedJson)"
     @close="emit('close')"
   >
-      <div class="flex flex-col gap-5">
-        <p class="text-sm text-muted-foreground">
-          {{ $t("dashboard.admin.content.eventResponseEditor.event") }}
-          <span class="font-medium text-foreground">{{ eventName(payload.eventType) }}</span>
-        </p>
+    <div class="flex flex-col gap-5">
+      <p class="text-sm text-muted-foreground">
+        {{ $t("dashboard.admin.content.eventResponseEditor.event") }}
+        <span class="font-medium text-foreground">{{ eventName(payload.eventType) }}</span>
+      </p>
 
-        <Field>
-          <FieldLabel>{{ $t("dashboard.admin.content.eventResponseEditor.responseType") }}</FieldLabel>
-          <Select v-model="responseType">
-            <SelectTrigger
-              :aria-label="$t('dashboard.admin.content.eventResponseEditor.responseType')"
-              class="w-full"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="type in responseTypes" :key="type" :value="type">
-                {{ $t(`dashboard.admin.content.eventResponseEditor.types.${type}`) }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </Field>
+      <Field>
+        <FieldLabel>{{ $t("dashboard.admin.content.eventResponseEditor.responseType") }}</FieldLabel>
+        <Select v-model="responseType">
+          <SelectTrigger
+            :aria-label="$t('dashboard.admin.content.eventResponseEditor.responseType')"
+            class="w-full"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem v-for="type in responseTypes" :key="type" :value="type">
+              {{ $t(`dashboard.admin.content.eventResponseEditor.types.${type}`) }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </Field>
 
-        <TemplateField
-          v-model="text"
-          :label="$t('dashboard.eventResponses.editor.message')"
-          :help="variables"
-          :panel="false"
-          context="eventResponse"
-          :maxlength="500"
-          :event-type="payload.eventType"
-        />
+      <TemplateField
+        v-model="text"
+        :label="$t('dashboard.eventResponses.editor.message')"
+        :help="variables"
+        :panel="false"
+        context="eventResponse"
+        :maxlength="500"
+        :event-type="payload.eventType"
+      />
 
-        <LabeledSwitch
-          v-model="enabled"
-          :label="$t('dashboard.admin.content.eventResponseEditor.enabled')"
-        />
-      </div>
+      <LabeledSwitch
+        v-model="enabled"
+        :label="$t('dashboard.admin.content.eventResponseEditor.enabled')"
+      />
+    </div>
   </AdminPayloadDialog>
 </template>

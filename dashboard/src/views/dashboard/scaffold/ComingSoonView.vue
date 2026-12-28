@@ -15,9 +15,9 @@ import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import Hourglass from '~icons/nnz/hourglass';
 
+import BackLink from '@/components/layout/BackLink.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
-import { Button } from '@/components/ui/button';
 import {
   Empty,
   EmptyContent,
@@ -60,9 +60,7 @@ const description = computed(() => {
         <EmptyDescription>{{ description }}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Button variant="outline" as-child>
-          <RouterLink :to="home" class="no-underline!">{{ t('frame.comingSoon.back') }}</RouterLink>
-        </Button>
+        <BackLink :to="home" :label="t('frame.comingSoon.back')" />
       </EmptyContent>
     </Empty>
   </PageBody>

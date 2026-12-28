@@ -240,7 +240,10 @@ function toggleCanceled(segment: ScheduleSegment): void {
                   data-segment-cancel
                   class="max-md:h-9!"
                   :disabled="updateSegment.isPending.value"
-                  :loading="updateSegment.isPending.value && updateSegment.variables.value?.segmentId === segment.id"
+                  :loading="
+                    updateSegment.isPending.value &&
+                      updateSegment.variables.value?.segmentId === segment.id
+                  "
                   @click="toggleCanceled(segment)"
                 >
                   {{ isCanceled(segment) ? t('dashboard.stream.schedule.restore') : t('dashboard.stream.schedule.cancel') }}

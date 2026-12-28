@@ -30,7 +30,12 @@ const waiting = computed<number>(() =>
 </script>
 
 <template>
-  <InlineNotice v-if="can('reward:sync') && waiting > 0" tone="info" data-reward-sync-waiting>
+  <InlineNotice
+    v-if="can('reward:sync') && waiting > 0"
+    class="mx-6 mt-4 max-md:mx-4"
+    tone="info"
+    data-reward-sync-waiting
+  >
     <span class="min-w-0 flex-1 basis-60">
       {{ $t('dashboard.channelPoints.sync.waiting', { count: waiting }) }}
     </span>
@@ -38,7 +43,7 @@ const waiting = computed<number>(() =>
       {{ $t('dashboard.channelPoints.sync.create', { count: waiting }) }}
     </Button>
   </InlineNotice>
-  <div v-else-if="can('reward:sync')" class="flex justify-end">
+  <div v-else-if="can('reward:sync')" class="flex justify-end px-6 pt-4 max-md:px-4">
     <Button
       variant="outline"
       size="sm"

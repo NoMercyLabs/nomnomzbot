@@ -137,7 +137,7 @@ async function saveDraft(): Promise<void> {
         <Field
           v-for="key in numbers"
           :key="key"
-          class="gap-0 [&_[data-slot=field-error]]:px-3 [&_[data-slot=field-error]]:pb-2"
+          class="gap-0 **:data-[slot=field-error]:px-3 **:data-[slot=field-error]:pb-2"
         >
           <label class="contents">
             <SummaryRow :title="$t(`dashboard.mediaShare.config.${key}`)">

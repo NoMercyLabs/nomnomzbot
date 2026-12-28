@@ -86,7 +86,6 @@ export const timerLimits = {
   maxActivity: 10000,
 } as const;
 
-
 // The bot stores a list; the form edits it as lines. Blank lines are not messages.
 export function messagesOf(lines: string): string[] {
   return lines

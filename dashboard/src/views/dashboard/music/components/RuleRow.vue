@@ -23,7 +23,7 @@ defineProps<{
 </script>
 
 <template>
-  <Field class="gap-0 [&_[data-slot=field-error]]:px-3 [&_[data-slot=field-error]]:pb-2">
+  <Field class="gap-0 **:data-[slot=field-error]:px-3 **:data-[slot=field-error]:pb-2">
     <label data-slot="rule-row" class="contents">
       <SummaryRow :title="title" :detail="description">
         <template #end>

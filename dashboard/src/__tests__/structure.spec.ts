@@ -411,7 +411,11 @@ describe('folder layout', () => {
       'views/dashboard/scripts/components/ScriptDetail.vue',
     ];
 
-    expect(frame).toMatch(/\[data-page-body\] \[data-page-inset\]\s*\{\s*margin-inline:\s*1rem;/);
+    // A line of text and a notice right in the page body get it without a mark.
+    const [, selectors] = /([^{}]*)\{\s*margin-inline:\s*1rem;\s*width:\s*auto;/.exec(frame) ?? [];
+
+    expect(selectors).toContain('[data-page-inset]');
+    expect(selectors).toContain('[data-page-body] > :is(p, [data-tone])');
 
     const unmarked = loose.filter((path) =>
       !readFileSync(join(src, path), 'utf8').includes('data-page-inset'));
@@ -855,14 +859,17 @@ describe('time formatting', () => {
 const handMadeNumber = /Intl\.NumberFormat|\.toLocaleString\(|\.toFixed\(|padStart\(2,/;
 const handMadeNumberSweepList: readonly string[] = [];
 // No text for a reader: a color in hexadecimal digits and the points of a drawn line.
-const notForReaders: readonly string[] = [
+const notForReaders = new Set<string>([
   'components/code-editor/useMonacoTheme.ts',
   'views/site/components/pointerPath.ts',
-];
+]);
 
 describe('hand-made number formatting', () => {
-  const formatsByHand = (path: string): boolean =>
-    handMadeNumber.test(readFileSync(join(src, path), 'utf8'));
+  const formatsByHand = (path: string): boolean => {
+    const source = readFileSync(join(src, path), 'utf8');
+
+    return handMadeNumber.test(source);
+  };
 
   it('spots a number formatted by hand', () => {
     expect(handMadeNumber.test('new Intl.NumberFormat(locale.value)')).toBe(true);
@@ -871,9 +878,9 @@ describe('hand-made number formatting', () => {
   });
 
   it('lists every file outside lib that still formats a number by hand', () => {
-    const found = timeSourceFiles()
-      .filter((path) => !path.startsWith('lib/') && !notForReaders.includes(path))
-      .filter(formatsByHand);
+    const forReaders = timeSourceFiles()
+      .filter((path) => !path.startsWith('lib/') && !notForReaders.has(path));
+    const found = forReaders.filter(formatsByHand);
 
     expect(found.sort()).toEqual([...handMadeNumberSweepList].sort());
   });
@@ -1467,7 +1474,6 @@ const rawSearchInput = /<Input\b[^>]*(?:search|query)[^>]*>/i;
 const rawSearchInputAllowlist = [
   // Pickers inside a popover or dialog: a search that narrows a choice, not a list page head.
   'views/dashboard/admin/components/ActAsDialog.vue',
-  'views/dashboard/obs/components/ObsHotkeysPanel.vue',
   'views/dashboard/stream/CategoryPicker.vue',
 ] as const satisfies readonly string[];
 

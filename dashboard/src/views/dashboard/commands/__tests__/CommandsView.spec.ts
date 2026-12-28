@@ -452,7 +452,7 @@ describe('CommandsView list', () => {
     expect(rowNames()).toEqual(['hello']);
     await type(search, 'zzz');
     expect(rowNames()).toEqual([]);
-    expect(document.body.textContent).toContain('No command matches');
+    expect(document.body.textContent).toContain('No results for "zzz"');
 
     expect(document.body.querySelector('[data-create-from-search]')?.textContent?.trim()).toBe(
       'Create a command',
@@ -681,7 +681,7 @@ describe('CommandsView list', () => {
     await settle();
     expect(writes('POST')).toHaveLength(0);
 
-    buttonByText('Add command').click();
+    buttonByText('Create command').click();
     await settle();
     expect(writes('POST')).toHaveLength(0);
 
@@ -690,7 +690,7 @@ describe('CommandsView list', () => {
       'https://discord.gg/abc123',
     );
 
-    buttonByText('Add command').click();
+    buttonByText('Create command').click();
     await settle();
 
     expect(writes('POST')[0]!.body).toEqual({
@@ -1780,7 +1780,9 @@ describe('CommandsView permission gating', () => {
 
     expect(rowNames()).toContain('hello');
     expect(buttonByText('New command').disabled).toBe(true);
-    expect(document.body.querySelector('[data-slot="page-create"]')?.getAttribute('tabindex')).toBe('0');
+    const off = document.body.querySelector('[data-slot="page-create"] [data-slot="off-reason"]');
+
+    expect(off?.getAttribute('tabindex')).toBe('0');
     expect(editor()).toBeNull();
     expect(tab('Channel commands')).toBeDefined();
     expect(tab('System commands')).toBeUndefined();
@@ -1877,7 +1879,7 @@ describe('CommandsView built-in search', () => {
     expect(titles()).toEqual(['!uptime']);
     await type(search, 'zzz');
     expect(titles()).toEqual([]);
-    expect(document.body.textContent).toContain('No command matches');
+    expect(document.body.textContent).toContain('No results for "zzz"');
   });
 });
 

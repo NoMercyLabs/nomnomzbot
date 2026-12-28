@@ -33,6 +33,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { merge } from '@/lib/array';
 import { centsAsMoney } from '@/lib/money';
 import { usePanelState } from '@/composables/usePanelState';
 import { usePlatformCan } from '@/composables/usePlatformCan';
@@ -168,9 +169,9 @@ function confirmSave(): void {
   });
 }
 
-const changes = computed<LimitChange[]>(() =>
+const changes = computed(() =>
   before.value === null || numbers.value === null
-    ? []
+    ? [] as const satisfies readonly LimitChange[]
     : limitChanges(before.value.limits, numbers.value.limits));
 const removesLimit = computed<boolean>(() => changes.value.some((change) => change.kind === 'removed'));
 
@@ -186,11 +187,17 @@ function changeLine(change: LimitChange): string {
   switch (change.kind) {
     case 'added':
       return t('dashboard.admin.billing.tiers.limitAdded', { name, to: limitValue(change.to) });
+
     case 'changed': {
       const from = limitValue(change.from);
 
-      return t('dashboard.admin.billing.tiers.limitChanged', { name, from, to: limitValue(change.to) });
+      return t('dashboard.admin.billing.tiers.limitChanged', {
+        name,
+        from,
+        to: limitValue(change.to),
+      });
     }
+
     case 'removed':
       return t('dashboard.admin.billing.tiers.limitRemoved', { name, from: limitValue(change.from) });
   }
@@ -209,15 +216,13 @@ const priceLines = computed<string[]>(() => {
   return [t('dashboard.admin.billing.priceChange', { from, to })];
 });
 
-const consequences = computed<string[]>(() => {
+const consequences = computed<readonly string[]>(() => {
   const count = Number(counted.value?.affectedTenantCount ?? 0);
+  const changeLines = changes.value.map(changeLine);
+  const affected = t('dashboard.admin.billing.tiers.affected', { count });
+  const channels = counted.value?.sampleChannelNames ?? [];
 
-  return [
-    ...priceLines.value,
-    ...changes.value.map(changeLine),
-    t('dashboard.admin.billing.tiers.affected', { count }),
-    ...(counted.value?.sampleChannelNames ?? []),
-  ];
+  return merge(priceLines.value, changeLines, [affected], channels);
 });
 </script>
 

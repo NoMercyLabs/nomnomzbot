@@ -23,12 +23,8 @@ const scopedFolders = ['views'] as const satisfies readonly string[];
 
 // A clean file must leave this list.
 const allowlist = [
-  // BasicsView: stepError is a message under one input (text-xs, next to that field).
-  'views/dashboard/settings/BasicsView.vue',
   // PlatformDefaultPreview: the failed line shares a flex row with its Retry button.
   'views/dashboard/admin/components/PlatformDefaultPreview.vue',
-  // ModToolsPanel: the duration range message sits under one mode input (text-xs).
-  'views/dashboard/chat/components/ModToolsPanel.vue',
   // ObsSetupAction: the stranded flag is a span with a status badge that sits beside the connect button.
   'views/dashboard/overlays/components/ObsSetupAction.vue',
 ] as const satisfies readonly string[];

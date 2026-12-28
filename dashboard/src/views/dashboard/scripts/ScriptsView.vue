@@ -171,7 +171,12 @@ function opened(id: string | null): void {
     </template>
   </PageHeader>
   <NewScriptDialog v-model:open="newOpen" @created="opened" />
-  <InlineNotice v-if="planGate.blocked.value" tone="gated" data-plan-notice>
+  <InlineNotice
+    v-if="planGate.blocked.value"
+    class="mx-6 mt-4 max-md:mx-4"
+    tone="gated"
+    data-plan-notice
+  >
     {{ planGate.reason.value }}
   </InlineNotice>
   <ListDetail

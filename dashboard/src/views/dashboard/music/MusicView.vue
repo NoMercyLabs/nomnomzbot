@@ -106,9 +106,11 @@ const saveConfig = useSaveMusicConfig(channelId);
 const playbackOn = computed(() => configQuery.data.value?.isEnabled);
 
 const playerBusy = computed<'pause' | 'resume' | 'skip' | undefined>(() => {
-  if (pause.isPending.value) return 'pause';
+  if (pause.isPending.value)
+    return 'pause';
 
-  if (resume.isPending.value) return 'resume';
+  if (resume.isPending.value)
+    return 'resume';
 
   return skip.isPending.value
     ? 'skip'

@@ -41,7 +41,8 @@ const { t } = useI18n();
 const open = ref(false);
 
 // The open page can sit under More, so the tab is marked for it.
-const holdsCurrent = computed<boolean>(() => props.entries.some((entry) => entry.route === props.current));
+const holdsCurrent = computed<boolean>(() =>
+  props.entries.some((entry) => entry.route === props.current));
 </script>
 
 <template>

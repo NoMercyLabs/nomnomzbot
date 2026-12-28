@@ -93,8 +93,7 @@ async function send(form: SettingsForm): Promise<void> {
 }
 
 function submitChecked(): void {
-  if (!check())
-    return;
+  if (!check()) return;
 
   submit();
 }

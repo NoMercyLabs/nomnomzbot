@@ -209,9 +209,15 @@ function open(id: string | null): void {
       <PageTabs v-if="can('widget:read')" :tabs="tabs" />
     </template>
   </PageHeader>
-  <InlineNotice v-if="keyResult" data-overlay-key-result :tone="keyResult.tone" compact>{{
-    keyResult.text
-  }}</InlineNotice>
+  <InlineNotice
+    v-if="keyResult"
+    class="mx-6 mt-4 max-md:mx-4"
+    data-overlay-key-result
+    :tone="keyResult.tone"
+    compact
+  >
+    {{ keyResult.text }}
+  </InlineNotice>
   <PanelBeside>
     <ListDetail :show-detail="asked !== ''">
       <template #list>

@@ -160,8 +160,7 @@ const milestonesHelp = computed(() => {
 });
 
 function submitChecked(): void {
-  if (!check())
-    return;
+  if (!check()) return;
 
   submit();
 }

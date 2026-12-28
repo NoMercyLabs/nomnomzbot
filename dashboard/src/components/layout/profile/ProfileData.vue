@@ -106,6 +106,7 @@ const revoking = ref<Permit['id']>();
 
 function revokeOne(permit: Permit): void {
   revoking.value = permit.id;
+
   revoke.mutate(
     {
       userId: permit.userId,

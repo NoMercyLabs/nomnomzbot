@@ -13,7 +13,7 @@
 // sits at the start of its container (left in LTR, right in RTL), so the arrow flips with the direction.
 // A real link, so it opens in a new tab like any other. `leave` is for a way back that is more than a new address
 // (a pane that asks about typed work and pops its history step): a plain click runs it instead of the link.
-import { RouterLink, type RouteLocationRaw } from 'vue-router';
+import { RouterLink, type NavigationFailure, type RouteLocationRaw } from 'vue-router';
 
 import { Button } from '@/components/ui/button';
 import ArrowLeft from '~icons/nnz/arrow-left';
@@ -26,9 +26,12 @@ const props = defineProps<{
   leave?: () => void;
 }>();
 
-function go(event: MouseEvent, navigate: (event: MouseEvent) => unknown): void {
+function go(
+  event: MouseEvent,
+  navigate: (event: MouseEvent) => Promise<void | NavigationFailure>,
+): void {
   if (props.leave === undefined) {
-    navigate(event);
+    void navigate(event);
 
     return;
   }
