@@ -62,7 +62,7 @@ The check `BackgroundWorkerListTests` (Infrastructure.Tests) fails when a worker
 - Infrastructure/Tts/TtsApprovalExpiryWorker.cs: lease `tts-approval-expiry` (`IRunOnceGuard`); the row is closed before the refund, so a line is refunded once
 - Infrastructure/Widgets/MusicPlayerMigrationHostedService.cs: lease (`IRunOnceGuard`)
 
-## Safe (16)
+## Safe (17)
 
 - Api/Configuration/SystemTrayHostedService.cs: the tray icon of this one process on this one desktop
 - Api/Hubs/Broadcasters/AdminHubStatusPublisher.cs: pushes only to the hub connections of its own node
@@ -72,6 +72,7 @@ The check `BackgroundWorkerListTests` (Infrastructure.Tests) fails when a worker
 - Infrastructure/BackgroundServices/BotShutdownAnnouncementService.cs: posts only when no successor waits
 - Infrastructure/BackgroundServices/LinkedChannelWalletCheckService.cs: only counts and writes one log line per start; a second run changes nothing
 - Infrastructure/Chat/Jobs/ChatDecorationRefreshService.cs: warms the cache of its own process
+- Infrastructure/Platform/Eventing/DetachedWork.cs: starts nothing by itself; it only waits for the work of its own process at a stop
 - Infrastructure/Identity/Jobs/TenantAccessGrantExpiryService.cs: sets a revoke time that is the same on every run
 - Infrastructure/Music/SongRequestQueueRestoreHostedService.cs: refills the queue in the memory of its own process
 - Infrastructure/Platform/ChannelRegistry.cs: the channel cache of its own process, evicted by its own timer
