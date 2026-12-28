@@ -80,9 +80,8 @@ const sendProblem = computed(() => {
         </Button>
         <Button
           v-if="canManage && server.trustState === 'trusted'"
-          variant="outline"
+          variant="destructive"
           size="sm"
-          class="text-destructive"
           data-server-revoke
           @click="$emit('revoke')"
         >

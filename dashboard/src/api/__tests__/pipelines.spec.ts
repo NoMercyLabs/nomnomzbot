@@ -168,6 +168,29 @@ describe('usePipeline', () => {
 
     expect(hook.data.value?.graph).toEqual({ steps: [] });
   });
+
+  it('reads an input without a default as a null default', async () => {
+    const sent = {
+      ...dto([]),
+      inputs: [
+        {
+          name: 'who',
+          type: 'text',
+          required: true,
+          defaultValue: null,
+          description: 'Who to greet',
+        },
+      ],
+    } as const satisfies Record<string, unknown>;
+
+    http.GET.mockResolvedValue({ data: { data: onTheWire(sent) }, response: ok });
+
+    const { hook } = mount(() => usePipeline(channel, 'p1'));
+
+    await settle();
+
+    expect(hook.data.value?.inputs[0]?.defaultValue).toBeNull();
+  });
 });
 
 describe('useSavePipeline', () => {

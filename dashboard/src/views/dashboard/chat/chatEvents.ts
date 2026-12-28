@@ -444,7 +444,7 @@ function amountsOf(kind: EventKind, line: ChatLine) {
 function cheerOf(line: ChatLine): CheerWords {
   return cheerWords({
     platform: line.provider ?? 'twitch',
-    count: line.event?.amount ?? line.bitsAmount ?? null,
+    count: Number(line.event?.amount ?? line.bitsAmount),
     price: line.event?.amountDisplay ?? null,
     sticker: line.event?.sticker ?? false,
   });

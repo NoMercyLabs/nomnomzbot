@@ -21,6 +21,7 @@ import {
   musicConfigKey,
   musicQueueKey,
   useMusicQueue,
+  usePauseMusic,
   useRemoveQueueItem,
   useSaveMusicConfig,
   useSetRequestsOpen,
@@ -28,6 +29,7 @@ import {
   type MusicQueue,
   type QueuedSong,
 } from '../music';
+import { onTheWire } from './wire';
 
 type Answer = {
   data?: unknown;
@@ -217,6 +219,20 @@ describe('useRemoveQueueItem', () => {
     expect(queries.getQueryData<MusicQueue>(musicQueueKey(channel))).toEqual(queue);
     expect(inbox.items).toHaveLength(1);
     expect(inbox.items[0]?.what).toEqual({ key: 'removeQueueItem', params: { title: 'Two' } });
+  });
+});
+
+describe('usePauseMusic', () => {
+  it('invents no playing song when the bot left it out because nothing plays', async () => {
+    http.POST.mockReturnValue(new Promise<Answer>(() => undefined));
+
+    const { queries, hook } = mount(() => usePauseMusic(channel));
+
+    queries.setQueryData(musicQueueKey(channel), onTheWire(queue));
+    hook.mutate();
+    await settle();
+
+    expect(queries.getQueryData<MusicQueue>(musicQueueKey(channel))?.nowPlaying).toBeFalsy();
   });
 });
 

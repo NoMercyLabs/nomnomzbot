@@ -33,7 +33,8 @@ export type CheerWords = {
   amount: { key: 'bits' | 'kicks' | 'price'; value: number | string } | null;
   // The whole deed as one sentence ("Sent 100 Kicks"), or null when the data names too little for one.
   rowKey: string | null;
-  params: Record<string, string | number>;
+  // What the sentences name: the count of Bits or Kicks, or the price of a Super Chat.
+  params: { count?: number; amount?: string };
 };
 
 // A Super Chat or a Super Sticker: money, not a count of anything.

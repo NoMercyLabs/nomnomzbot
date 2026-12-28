@@ -176,6 +176,12 @@ function parseStep(step: WireStep) {
   } as const satisfies PipelineStep;
 }
 
+type WireInput = Omit<PipelineInput, 'defaultValue'> & { defaultValue?: JsonValue };
+
+function parseInput(input: WireInput) {
+  return { ...input, defaultValue: input.defaultValue ?? null } as const satisfies PipelineInput;
+}
+
 export function parseGraph(graph: components['schemas']['Pipeline']['graph']) {
   const steps = (graph as { steps?: WireStep[] } | null)?.steps ?? [];
 
@@ -187,7 +193,7 @@ function parsePipeline(dto: components['schemas']['Pipeline']) {
     ...dto,
     triggerCount: Number(dto.triggerCount),
     graph: parseGraph(dto.graph),
-    inputs: (dto.inputs ?? []) as PipelineInput[],
+    inputs: ((dto.inputs ?? []) as WireInput[]).map(parseInput),
   } as const satisfies Pipeline;
 }
 

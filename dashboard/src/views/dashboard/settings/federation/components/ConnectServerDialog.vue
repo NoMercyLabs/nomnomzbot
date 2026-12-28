@@ -107,8 +107,12 @@ watch(progress.error, (error) => {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent data-connect-dialog class="max-h-[90vh] overflow-y-auto sm:max-w-115">
-      <DialogTitle class="pr-8 text-lg font-semibold">
+    <DialogContent
+      data-connect-dialog
+      :show-close-button="false"
+      class="max-h-[90vh] overflow-y-auto sm:max-w-115"
+    >
+      <DialogTitle class="text-lg font-semibold">
         {{ $t('dashboard.settings.federation.servers.connect.title') }}
       </DialogTitle>
       <DialogDescription class="text-sm text-pretty text-muted-foreground">

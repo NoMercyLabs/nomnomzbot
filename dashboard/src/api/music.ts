@@ -233,11 +233,10 @@ function withPlayer(current: MusicQueue | undefined, change: Partial<NowPlaying>
   if (current === undefined)
     return undefined;
 
+  // The bot leaves nowPlaying out while nothing plays; a change then has no song to show.
   return {
     ...current,
-    nowPlaying: current.nowPlaying === null
-      ? null
-      : { ...current.nowPlaying, ...change },
+    nowPlaying: current.nowPlaying && { ...current.nowPlaying, ...change },
   } as const satisfies MusicQueue;
 }
 
