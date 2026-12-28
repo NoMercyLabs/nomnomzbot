@@ -199,6 +199,7 @@ function apply(): void {
     <LabeledSwitch
       :model-value="draft.isEnabled"
       :label="$t('dashboard.admin.platformDefaults.events.dialog.enabled')"
+      waits
       @update:model-value="(value: boolean) => change({ isEnabled: value })"
     />
     <TemplateField
@@ -215,6 +216,7 @@ function apply(): void {
     </p>
     <LabeledSwitch
       :model-value="draft.speakWithTts"
+      waits
       :label="$t('dashboard.admin.platformDefaults.events.dialog.speak')"
       @update:model-value="(value: boolean) => change({ speakWithTts: value })"
     />

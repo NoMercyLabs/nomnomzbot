@@ -14,10 +14,10 @@
 import { computed, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
-import Check from '~icons/nnz/check';
 
 import type { SpamSettings } from '@/api/adminSpamDefaults';
 import { useSaveSpamDefensePolicy, useSpamDefenseDefaults, useSpamDefensePolicy } from '@/api/spamDefensePolicy';
+import EditorFooter from '@/components/layout/EditorFooter.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import SpamEverywhereSwitch from '@/components/spam/SpamEverywhereSwitch.vue';
 import SpamSettingsForm, { type SpamFormState } from '@/components/spam/SpamSettingsForm.vue';
@@ -65,11 +65,6 @@ function refused(error: Error): void {
 
 <template>
   <SettingsPageFrame :crumb="$t('dashboard.settings.spamDefense.crumb')" data-page-body>
-    <template #status>
-      <span v-if="form?.dirty" class="text-sm text-muted-foreground" role="status">
-        {{ $t("dashboard.settings.spamDefense.unsaved") }}
-      </span>
-    </template>
     <template v-if="canManage" #actions>
       <Button
         variant="ghost"
@@ -79,20 +74,15 @@ function refused(error: Error): void {
       >
         {{ $t("common.resetToDefaults") }}
       </Button>
-      <Button
-        data-save
-        :variant="form?.dirty ? 'default' : 'outline'"
-        :loading="save.isPending.value"
-        :disabled-reason="saveOff({ dirty: form?.dirty === true, invalid: form?.invalid })"
-        @click="formRef?.submit()"
-      >
-        <Check aria-hidden="true" />
-        {{
-          save.isPending.value
-            ? $t("dashboard.settings.spamDefense.saving")
-            : $t("dashboard.settings.spamDefense.save")
-        }}
-      </Button>
+    </template>
+    <template v-if="canManage" #save>
+      <EditorFooter
+        :dirty="form?.dirty === true"
+        :save-reason="saveOff({ dirty: form?.dirty === true, invalid: form?.invalid })"
+        :saving="save.isPending.value"
+        @discard="formRef?.discard()"
+        @save="formRef?.submit()"
+      />
     </template>
 
     <!-- The reader's own choice, not part of this channel's policy: it saves at once and sits apart from Save. -->

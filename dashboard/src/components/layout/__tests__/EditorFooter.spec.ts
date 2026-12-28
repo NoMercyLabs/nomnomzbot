@@ -25,9 +25,7 @@ afterEach(() => {
 
 const full = {
   deleteLabel: 'Delete command',
-  discardLabel: 'Discard',
-  saveLabel: 'Save',
-  unsaved: '2 unsaved changes',
+  dirty: true,
   confirmTitle: 'Delete !so?',
   confirmDescription: 'This cannot be undone.',
   confirmAction: 'Delete !so',
@@ -66,8 +64,8 @@ describe('the editor footer', () => {
     expect(order(wrapper)).toEqual([
       'Delete command',
       'Duplicate',
-      '2 unsaved changes',
-      'DiscardSave',
+      'Unsaved changes',
+      'DiscardSave changes',
     ]);
   });
 
@@ -89,11 +87,14 @@ describe('the editor footer', () => {
   });
 
   it('emits discard and save, and keeps Save off until the form is saveable', async () => {
-    const wrapper = footer({ ...full, canSave: false });
+    const wrapper = footer({ ...full, dirty: false });
+    const save = wrapper.get('[data-editor-save]');
 
-    expect(wrapper.get('[data-editor-save]').attributes('disabled')).toBeDefined();
+    expect(save.attributes('disabled')).toBeDefined();
+    expect(save.attributes('data-variant')).toBe('outline');
+    expect(wrapper.get('[data-unsaved]').text()).toBe('');
 
-    await wrapper.setProps({ canSave: true });
+    await wrapper.setProps({ dirty: true });
     await wrapper.get('[data-editor-discard]').trigger('click');
     await wrapper.get('[data-editor-save]').trigger('click');
 
@@ -138,8 +139,7 @@ describe('the editor footer', () => {
   it('shows Reset in the place of Delete for a fixed-set item, with no Delete and no confirm', async () => {
     const wrapper = footer({
       resetLabel: 'Use the default',
-      saveLabel: 'Save',
-      discardLabel: 'Discard',
+      dirty: false,
     });
 
     expect(wrapper.find('[data-editor-delete]').exists()).toBe(false);

@@ -840,10 +840,15 @@ describe('changing the steps', () => {
     await open();
     expect(saveButton().dataset.variant).toBe('outline');
     expect(saveButton().closest('header')).not.toBeNull();
+    expect(saveButton().textContent?.trim()).toBe('Save changes');
+    expect(document.body.querySelector('header [data-unsaved]')?.textContent).toBe('');
 
     await press('[data-input-add]');
 
     expect(saveButton().dataset.variant).toBe('default');
+    expect(document.body.querySelector('header [data-unsaved]')?.textContent).toBe(
+      'Unsaved changes',
+    );
   });
 
   it('saves a declared input with its type and description', async () => {

@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed, h } from 'vue';
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 
+import { laptopWidth, setWidth } from '@/__tests__/viewport';
 import { i18n } from '@/i18n';
 
 import AdSchedulerView from '../AdSchedulerView.vue';
@@ -98,6 +99,7 @@ async function open(): Promise<VueWrapper> {
 beforeEach(() => {
   i18n.global.mergeLocaleMessage('en', en);
   access.manage = true;
+  setWidth(laptopWidth);
 
   http.GET.mockImplementation(async () => ({
     data: { data: status },
@@ -163,10 +165,10 @@ describe('AdSchedulerView', () => {
   it('keeps Save off until the policy changes, then sends the whole policy', async () => {
     const page = await open();
 
-    expect(page.get('[data-save]').attributes('disabled')).toBeDefined();
+    expect(page.get('[data-editor-save]').attributes('disabled')).toBeDefined();
 
     await page.get('#ad-busyMessagesPerMinute').setValue('45');
-    await page.get('[data-save]').trigger('click');
+    await page.get('[data-editor-save]').trigger('click');
     await flushPromises();
 
     expect(http.PUT).toHaveBeenCalledWith(
@@ -179,7 +181,7 @@ describe('AdSchedulerView', () => {
     const page = await open();
 
     await page.get('#ad-targetAdsPerHour').setValue('3');
-    await page.get('[data-save]').trigger('click');
+    await page.get('[data-editor-save]').trigger('click');
     await flushPromises();
 
     expect(http.PUT).toHaveBeenCalledWith(
@@ -195,7 +197,7 @@ describe('AdSchedulerView', () => {
     await flushPromises();
 
     expect(page.text()).toContain(en.dashboard.settings.adScheduler.mode.optInRequired);
-    expect(page.get('[data-save]').attributes('disabled')).toBeDefined();
+    expect(page.get('[data-editor-save]').attributes('disabled')).toBeDefined();
     expect(http.PUT).not.toHaveBeenCalled();
   });
 
@@ -204,7 +206,7 @@ describe('AdSchedulerView', () => {
 
     const page = await open();
 
-    expect(page.find('[data-save]').exists()).toBe(false);
+    expect(page.find('[data-editor-save]').exists()).toBe(false);
     expect(page.get('#ad-busyMessagesPerMinute').attributes('disabled')).toBeDefined();
   });
 

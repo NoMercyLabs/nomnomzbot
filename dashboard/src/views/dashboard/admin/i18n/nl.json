@@ -254,7 +254,6 @@
         "description": "De pagina waar mensen van een geschorst kanaal naartoe gaan als ze het platform nodig hebben. Laat leeg voor geen.",
         "label": "Adres van de supportpagina",
         "placeholder": "https://example.com/support",
-        "save": "Adres opslaan",
         "saved": "Het supportcontact is opgeslagen.",
         "loadFailed": "Het supportcontact kon niet worden geladen."
       },
@@ -587,8 +586,6 @@
         "title": "Spam-standaarden",
         "crumb": "Beheer",
         "restricted": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Overlay-widgets, assets en ontwerpen die je zelf maakt, mag je wel verkopen. Voor jezelf, je vrienden en je community draaien is altijd gratis.",
-        "save": "Standaarden opslaan",
-        "saving": "Opslaan",
         "saved": "Spam-standaarden opgeslagen.",
         "saveError": "De spam-standaarden konden niet worden opgeslagen.",
         "loadError": "De spam-standaarden konden niet laden.",
@@ -596,7 +593,6 @@
         "invariantsTitle": "Garanties zonder schakelaar",
         "jumpTo": "Ga naar een onderdeel",
         "settingsTitle": "Standaarden voor nieuwe kanalen",
-        "unsaved": "Niet-opgeslagen wijzigingen",
         "trustFields": {
           "establishedDays": "Dagen aanwezig voordat een kijker als gevestigd telt",
           "establishedMessages": "Berichten voordat een kijker als gevestigd telt",

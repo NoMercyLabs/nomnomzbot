@@ -23,7 +23,6 @@
         "up": "Move up",
         "down": "Move down",
         "remove": "Remove",
-        "save": "Save budgets",
         "saved": "Provider budgets saved",
         "saveFailed": "Provider budgets could not be saved"
       },

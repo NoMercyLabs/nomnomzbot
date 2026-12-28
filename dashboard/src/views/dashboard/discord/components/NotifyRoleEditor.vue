@@ -25,6 +25,7 @@ import {
   type DiscordRole,
   type NotifyRole,
 } from '@/api/discord';
+import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
@@ -39,6 +40,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
+import { useSettingsDraft } from '@/composables/useSettingsDraft';
 import { errorText } from '@/lib/errors';
 
 import BlockedChannels from './BlockedChannels.vue';
@@ -67,11 +69,38 @@ const pickableRoles = computed<DiscordRole[]>(() =>
   props.guildRoles.filter((guildRole) => guildRole.id !== liveRole.data.value?.roleId));
 const confirmingRemove = ref<boolean>(false);
 
-const discordRoleId = ref<string>(props.role?.discordRoleId ?? '');
-const roleName = ref<string>(props.role?.roleName ?? '');
-const selfAssignEnabled = ref<boolean>(props.role?.selfAssignEnabled ?? true);
-const dmEnabled = ref<boolean>(props.role?.dmEnabled ?? false);
+type NotifyRoleForm = {
+  discordRoleId: string;
+  roleName: string;
+  selfAssignEnabled: boolean;
+  dmEnabled: boolean;
+};
+
+function savedForm(): NotifyRoleForm {
+  return {
+    discordRoleId: props.role?.discordRoleId ?? '',
+    roleName: props.role?.roleName ?? '',
+    selfAssignEnabled: props.role?.selfAssignEnabled ?? true,
+    dmEnabled: props.role?.dmEnabled ?? false,
+  };
+}
+
+// Belongs to "Post button", not to Save.
 const buttonChannelId = ref<string>(props.role?.buttonChannelId ?? '');
+
+const {
+  draft,
+  dirty,
+  submit,
+  discard,
+} = useSettingsDraft<NotifyRoleForm>({
+  saved: savedForm,
+  // The page opens this editor only for a person who may write roles.
+  writable: () => true,
+  canSend: (form) => form.discordRoleId !== '' && !busy.value,
+  send: sendRole,
+  refused: () => undefined,
+});
 
 const failure = computed<Error | null>(
   () => create.error.value ?? save.error.value ?? postButton.error.value ?? remove.error.value,
@@ -79,7 +108,6 @@ const failure = computed<Error | null>(
 const busy = computed<boolean>(
   () => create.isPending.value || save.isPending.value || remove.isPending.value,
 );
-const canSave = computed<boolean>(() => discordRoleId.value !== '' && !busy.value);
 const canPost = computed<boolean>(
   () => props.role !== null && buttonChannelId.value !== '' && !postButton.isPending.value,
 );
@@ -92,27 +120,31 @@ function blankToNull(value: string): string | null {
 
 // Picking a Discord role fills the display name, which the streamer may then change.
 function pickRole(id: AcceptableValue): void {
-  discordRoleId.value = String(id);
+  draft.value.discordRoleId = String(id);
 
-  if (roleName.value === '') {
-    roleName.value = props.guildRoles.find((role) => role.id === id)?.name ?? '';
+  if (draft.value.roleName === '') {
+    draft.value.roleName = props.guildRoles.find((role) => role.id === id)?.name ?? '';
+  }
+}
+
+async function sendRole(form: NotifyRoleForm): Promise<void> {
+  const change = {
+    roleName: blankToNull(form.roleName),
+    selfAssignEnabled: form.selfAssignEnabled,
+    dmEnabled: form.dmEnabled,
+  };
+
+  if (props.role === null) {
+    await create.mutateAsync({ ...change, discordRoleId: form.discordRoleId });
+  } else {
+    await save.mutateAsync({ roleId: props.role.id, change });
   }
 }
 
 async function saveRole(): Promise<void> {
-  const change = {
-    roleName: blankToNull(roleName.value),
-    selfAssignEnabled: selfAssignEnabled.value,
-    dmEnabled: dmEnabled.value,
-  };
-
-  if (props.role === null) {
-    await create.mutateAsync({ ...change, discordRoleId: discordRoleId.value });
-  } else {
-    await save.mutateAsync({ roleId: props.role.id, change });
+  if (await submit()) {
+    emit('saved');
   }
-
-  emit('saved');
 }
 
 async function removeRole(): Promise<void> {
@@ -130,11 +162,16 @@ async function postRoleButton(): Promise<void> {
 </script>
 
 <template>
-  <form class="flex flex-col gap-5" data-notify-role-editor @submit.prevent="saveRole">
+  <form
+    id="notify-role-form"
+    class="flex flex-col gap-5"
+    data-notify-role-editor
+    @submit.prevent="saveRole"
+  >
     <Field>
       <FieldLabel>{{ t('dashboard.discord.roles.discordRole') }}</FieldLabel>
       <Select
-        :model-value="discordRoleId"
+        :model-value="draft.discordRoleId"
         :disabled="role !== null"
         @update:model-value="pickRole"
       >
@@ -152,18 +189,20 @@ async function postRoleButton(): Promise<void> {
 
     <Field>
       <FieldLabel>{{ t('dashboard.discord.roles.name') }}</FieldLabel>
-      <Input v-model="roleName" data-field="role-name" />
+      <Input v-model="draft.roleName" data-field="role-name" />
     </Field>
 
     <RowGroup>
       <SettingRow
-        v-model="selfAssignEnabled"
+        v-model="draft.selfAssignEnabled"
+        waits
         data-field="self-assign"
         :title="t('dashboard.discord.roles.selfAssign')"
         :description="t('dashboard.discord.roles.selfAssignHelp')"
       />
       <SettingRow
-        v-model="dmEnabled"
+        v-model="draft.dmEnabled"
+        waits
         data-field="dm-enabled"
         :title="t('dashboard.discord.roles.dm')"
         :description="t('dashboard.discord.roles.dmHelp')"
@@ -226,26 +265,27 @@ async function postRoleButton(): Promise<void> {
       </div>
     </div>
 
-    <div v-else class="flex items-center justify-end gap-2">
-      <Button
-        v-if="role !== null"
-        type="button"
-        variant="ghost"
-        :disabled="busy"
-        data-remove-role
-        @click="confirmingRemove = true"
-      >
-        {{ t('dashboard.discord.roles.remove') }}
-      </Button>
-      <Button
-        type="submit"
-        :loading="create.isPending.value || save.isPending.value"
-        :disabled="!canSave"
-        :disabled-reason="discordRoleId === '' ? $t('common.off.pick') : undefined"
-        data-save-role
-      >
-        {{ t('dashboard.discord.editor.save') }}
-      </Button>
-    </div>
+    <EditorFooter
+      v-else
+      form="notify-role-form"
+      :dirty="dirty"
+      :save-reason="draft.discordRoleId === '' ? $t('common.off.pick') : undefined"
+      :saving="create.isPending.value || save.isPending.value"
+      @discard="discard"
+    >
+      <template #extra>
+        <Button
+          v-if="role !== null"
+          type="button"
+          variant="ghost"
+          size="sm"
+          :disabled="busy"
+          data-remove-role
+          @click="confirmingRemove = true"
+        >
+          {{ t('dashboard.discord.roles.remove') }}
+        </Button>
+      </template>
+    </EditorFooter>
   </form>
 </template>

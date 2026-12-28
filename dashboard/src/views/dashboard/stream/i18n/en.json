@@ -53,8 +53,6 @@
           "MatureGame": "Mature-rated game",
           "MatureGameHint": "Twitch sets this from your category."
         },
-        "save": "Save changes",
-        "discard": "Discard",
         "saved": "Saved"
       },
       "platforms": {
@@ -224,7 +222,6 @@
         "addKeyword": "Add keyword",
         "addBand": "Add band",
         "addStep": "Add step",
-        "save": "Save rules",
         "problems": {
           "weight-out-of-range": "Points must stay between -{limit} and {limit}. Now: {value}.",
           "category-no-name": "Pick a category for this rule.",

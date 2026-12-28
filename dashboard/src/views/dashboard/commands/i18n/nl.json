@@ -118,9 +118,6 @@
         "chatCooldownHelp": "Hoe lang niemand het kan gebruiken na een keer.",
         "personCooldown": "Wachttijd per persoon (seconden)",
         "personCooldownHelp": "Hoe lang dezelfde persoon wacht voor hij het weer kan gebruiken.",
-        "unsaved": "{count} niet-opgeslagen wijziging | {count} niet-opgeslagen wijzigingen",
-        "save": "Wijzigingen opslaan",
-        "discard": "Weggooien",
         "delete": "Verwijderen",
         "duplicate": "Dupliceren",
         "confirmTitle": "!{name} verwijderen?",
@@ -227,10 +224,7 @@
         "alwaysOn": "Altijd aan · {settings}",
         "usingDefault": "Gebruikt de standaard",
         "back": "Terug naar standaard",
-        "backTo": "Terug naar standaard: {field}",
-        "unsaved": "{count} niet-opgeslagen wijziging | {count} niet-opgeslagen wijzigingen",
-        "save": "Wijzigingen opslaan",
-        "discard": "Weggooien"
+        "backTo": "Terug naar standaard: {field}"
       }
     }
   }

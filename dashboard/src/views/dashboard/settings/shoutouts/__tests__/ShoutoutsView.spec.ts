@@ -134,28 +134,28 @@ describe('ShoutoutsView', () => {
     const page = await open();
 
     expect(area(page).value).toBe('Go follow {target.displayname}!');
-    expect(page.get('[data-action="save"]').attributes('disabled')).toBeDefined();
+    expect(page.get('[data-editor-save]').attributes('disabled')).toBeDefined();
   });
 
   // Owner 2026-11-19: Save sticks to the bottom of the scroll area and is primary only while a change waits.
   it('keeps Save in a sticky footer and turns it primary only while the message changed', async () => {
     const page = await open();
-    const footer = page.get('[data-action="save"]').element.closest('footer');
+    const footer = page.get('[data-editor-save]').element.closest('footer');
 
     expect(footer?.classList.contains('sticky')).toBe(true);
     expect(footer?.classList.contains('bottom-0')).toBe(true);
-    expect(page.get('[data-action="save"]').attributes('data-variant')).toBe('outline');
+    expect(page.get('[data-editor-save]').attributes('data-variant')).toBe('outline');
 
     await page.get('[data-field="shoutoutTemplate"]').setValue('Hey {target.displayname}');
 
-    expect(page.get('[data-action="save"]').attributes('data-variant')).toBe('default');
+    expect(page.get('[data-editor-save]').attributes('data-variant')).toBe('default');
   });
 
   it('saves the edited message trimmed and shows the stored value after the refetch', async () => {
     const page = await open();
 
     await page.get('[data-field="shoutoutTemplate"]').setValue('  Hey {target.displayname}  ');
-    await page.get('[data-action="save"]').trigger('click');
+    await page.get('[data-editor-save]').trigger('click');
     await flushPromises();
 
     expect(puts).toEqual([{ path: templatePath, body: { template: 'Hey {target.displayname}' } }]);
@@ -182,7 +182,7 @@ describe('ShoutoutsView', () => {
     await pressMode(page, 'Actions');
     await openTargetPicker(page.element);
     await chooseTarget('!hello');
-    await page.get('[data-action="save"]').trigger('click');
+    await page.get('[data-editor-save]').trigger('click');
     await flushPromises();
 
     expect(puts).toEqual([
@@ -210,7 +210,7 @@ describe('ShoutoutsView', () => {
     const page = await open();
 
     await pressMode(page, 'Text');
-    await page.get('[data-action="save"]').trigger('click');
+    await page.get('[data-editor-save]').trigger('click');
     await flushPromises();
 
     expect(puts).toEqual([
@@ -237,7 +237,7 @@ describe('ShoutoutsView', () => {
     access.write = false;
     const page = await open();
 
-    expect(page.find('[data-action="save"]').exists()).toBe(false);
+    expect(page.find('[data-editor-save]').exists()).toBe(false);
     expect(page.find('[data-action="use-default"]').exists()).toBe(false);
   });
 });

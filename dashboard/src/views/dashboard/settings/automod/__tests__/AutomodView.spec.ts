@@ -15,6 +15,7 @@ import { createPinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed } from 'vue';
 
+import { laptopWidth, setWidth } from '@/__tests__/viewport';
 import { i18n } from '@/i18n';
 
 import OptionSelect from '@/components/layout/OptionSelect.vue';
@@ -98,6 +99,7 @@ async function open(): Promise<VueWrapper> {
 beforeEach(() => {
   i18n.global.mergeLocaleMessage('en', en);
   access.write = true;
+  setWidth(laptopWidth);
   access.twitch = true;
 
   http.GET.mockImplementation(async (path) => ({
@@ -140,14 +142,14 @@ describe('AutomodView', () => {
   it('keeps Save off until something changes', async () => {
     const page = await open();
 
-    expect(page.get('[data-action="save"]').attributes('disabled')).toBeDefined();
+    expect(page.get('[data-slot="page-save-bar"] [data-editor-save]').attributes('disabled')).toBeDefined();
   });
 
   it('saves the edited list as one entry per line and sends the heat settings back unchanged', async () => {
     const page = await open();
 
     await page.get('[data-field="phrases"]').setValue('  buy followers \n\nfree robux\nfree robux\nnew phrase');
-    await page.get('[data-action="save"]').trigger('click');
+    await page.get('[data-slot="page-save-bar"] [data-editor-save]').trigger('click');
     await flushPromises();
 
     expect(http.POST).toHaveBeenCalledWith(
@@ -166,7 +168,7 @@ describe('AutomodView', () => {
 
     await page.get('[data-field="capsThreshold"] input').setValue('150');
 
-    expect(page.get('[data-action="save"]').attributes('disabled')).toBeDefined();
+    expect(page.get('[data-slot="page-save-bar"] [data-editor-save]').attributes('disabled')).toBeDefined();
     expect(http.POST).not.toHaveBeenCalled();
   });
 
@@ -186,49 +188,49 @@ describe('AutomodView', () => {
     expect(shown.find(([category]) => category === 'swearing')?.[1]).toContain('Off');
   });
 
-  // Owner 2026-11-19: Save stays in view (fixed page header) and is primary only while a change waits.
-  it('turns Save primary once a filter changed, and keeps it in the fixed header', async () => {
+  // Owner 2026-11-19: Save stays in view (outside the scrolling body) and is primary only while a change waits.
+  it('turns Save primary once a filter changed, and keeps it in view', async () => {
     const page = await open();
 
-    expect(page.get('[data-action="save"]').attributes('data-variant')).toBe('outline');
-    expect(page.get('[data-action="save"]').element.closest('[data-slot="page-body"]')).toBeNull();
+    expect(page.get('[data-slot="page-save-bar"] [data-editor-save]').attributes('data-variant')).toBe('outline');
+    expect(page.get('[data-slot="page-save-bar"] [data-editor-save]').element.closest('[data-slot="page-body"]')).toBeNull();
 
     await page.get('[data-field="phrases"]').setValue('a new phrase');
 
-    expect(page.get('[data-action="save"]').attributes('data-variant')).toBe('default');
+    expect(page.get('[data-slot="page-save-bar"] [data-editor-save]').attributes('data-variant')).toBe('default');
   });
 
   it('keeps Save Twitch levels in a sticky footer and primary only while a level waits', async () => {
     const page = await open();
-    const footer = page.get('[data-action="save-twitch"]').element.closest('footer');
+    const footer = page.get('[data-group="twitch"] [data-editor-save]').element.closest('footer');
 
     expect(footer?.classList.contains('sticky')).toBe(true);
     expect(footer?.classList.contains('bottom-0')).toBe(true);
-    expect(page.get('[data-action="save-twitch"]').attributes('data-variant')).toBe('outline');
+    expect(page.get('[data-group="twitch"] [data-editor-save]').attributes('data-variant')).toBe('outline');
 
     page.get('[data-category="swearing"]').findComponent(OptionSelect).vm.$emit('update:modelValue', '3');
     await flushPromises();
 
-    expect(page.get('[data-action="save-twitch"]').attributes('data-variant')).toBe('default');
+    expect(page.get('[data-group="twitch"] [data-editor-save]').attributes('data-variant')).toBe('default');
   });
 
   it('keeps Save Twitch levels off until a level changes and sends all eight categories', async () => {
     const page = await open();
 
-    expect(page.get('[data-action="save-twitch"]').attributes('disabled')).toBeDefined();
+    expect(page.get('[data-group="twitch"] [data-editor-save]').attributes('disabled')).toBeDefined();
 
     const row = page.get('[data-category="swearing"]');
 
     row.findComponent(OptionSelect).vm.$emit('update:modelValue', '3');
     await flushPromises();
-    await page.get('[data-action="save-twitch"]').trigger('click');
+    await page.get('[data-group="twitch"] [data-editor-save]').trigger('click');
     await flushPromises();
 
     expect(http.PUT).toHaveBeenCalledWith(twitchPath, expect.objectContaining({
       body: { ...twitchLevels, swearing: 3 },
     }));
 
-    expect(page.get('[data-action="save-twitch"]').attributes('disabled')).toBeDefined();
+    expect(page.get('[data-group="twitch"] [data-editor-save]').attributes('disabled')).toBeDefined();
   });
 
   // Levels a moderator can never change are not shown to them (Stoney 2026-11-18).
@@ -251,6 +253,6 @@ describe('AutomodView', () => {
     access.write = false;
     const page = await open();
 
-    expect(page.find('[data-action="save"]').exists()).toBe(false);
+    expect(page.find('[data-slot="page-save-bar"] [data-editor-save]').exists()).toBe(false);
   });
 });

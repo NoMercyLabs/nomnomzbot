@@ -227,7 +227,6 @@
         },
         "settings": {
           "title": "Settings",
-          "unsaved": "Unsaved changes. Open sources get the new settings when you save.",
           "allSaved": "All saved.",
           "saved": "Saved.",
           "failed": "Not saved. Your changes are still here; try again.",
@@ -236,7 +235,6 @@
           "error": "The settings could not load.",
           "notRead": "This form does not follow your code yet. {reason}",
           "reset": "Reset {name} to default",
-          "save": "Save settings",
           "inCode": "Set in the overlay's code.",
           "open": "Show {name}",
           "seconds": "s",

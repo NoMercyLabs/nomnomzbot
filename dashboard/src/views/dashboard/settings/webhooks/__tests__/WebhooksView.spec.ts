@@ -642,7 +642,7 @@ describe('Webhooks page', () => {
     await typeInto('[data-field="host"]', 'a.example.com');
     await typeInto('[data-field="body-template"]', 'a=1');
     await typeInto('[data-field="headers"]', 'X-Token: abc\nX-Env: live');
-    await click(q('[data-field="body-is-json"] button[role="switch"]'));
+    await click(q('[data-field="body-is-json"] button[role="checkbox"]'));
     await click(q('[data-form-action]'));
 
     expect(callTo('POST', '/webhooks/outbound')?.body).toMatchObject({

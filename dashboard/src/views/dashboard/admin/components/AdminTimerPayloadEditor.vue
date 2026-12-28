@@ -146,11 +146,13 @@ const payloadDraft = usePayloadDraft({
         <div class="flex flex-wrap gap-x-8 gap-y-3">
           <LabeledSwitch
             v-model="draft.fireOnce"
+            waits
             :label="$t('dashboard.timers.editor.once')"
             :help="$t('dashboard.timers.editor.onceHelp')"
           />
           <LabeledSwitch
             v-model="draft.isEnabled"
+            waits
             :label="$t('dashboard.timers.editor.enabled')"
             :help="$t('dashboard.timers.editor.enabledHelp')"
           />

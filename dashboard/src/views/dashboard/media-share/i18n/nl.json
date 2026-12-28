@@ -54,8 +54,6 @@
       "config": {
         "title": "Instellingen",
         "error": "De instellingen voor media delen konden niet laden.",
-        "save": "Instellingen opslaan",
-        "discard": "Verwerpen",
         "isEnabled": "Media van kijkers accepteren",
         "requireApproval": "Elk item goedkeuren voor het speelt",
         "allowTwitchClips": "Twitch-clips toestaan",

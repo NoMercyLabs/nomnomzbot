@@ -66,11 +66,9 @@
         },
         "settings": {
           "title": "Settings",
-          "unsaved": "Unsaved changes.",
           "allSaved": "All saved.",
           "saved": "Saved.",
-          "failed": "Not saved. Your changes are still here; try again.",
-          "save": "Save settings"
+          "failed": "Not saved. Your changes are still here; try again."
         },
         "powers": {
           "title": "What it can do",

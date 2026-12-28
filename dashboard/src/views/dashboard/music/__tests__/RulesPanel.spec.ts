@@ -270,7 +270,7 @@ describe('RulesPanel', () => {
 
     expect(perPerson().value).toBe('7');
 
-    await click(buttonIn(en.dashboard.music.rules.save));
+    await click(buttonIn('Save changes'));
 
     expect(puts().map((call) => call.body)).toEqual([{ maxRequestsPerUser: 7 }]);
   });
@@ -329,7 +329,7 @@ describe('RulesPanel', () => {
     expect(text).not.toContain('Not available yet');
     expect(numberInput('song-seconds').value).toBe('6:00');
     expect(numberInput('per-stream-limit').value).toBe('0');
-    expect(buttonIn('Save').disabled).toBe(true);
+    expect(buttonIn('Save changes').disabled).toBe(true);
   });
 
   // Stoney 2026-10-20: "the who is already covered in the sources pannel split by origin, so this one is useless".
@@ -348,15 +348,15 @@ describe('RulesPanel', () => {
   it('keeps Save in a sticky footer and turns it primary only while a change waits', async () => {
     await open();
 
-    const footer = buttonIn('Save').closest('footer');
+    const footer = buttonIn('Save changes').closest('footer');
 
     expect(footer?.classList.contains('sticky')).toBe(true);
     expect(footer?.classList.contains('bottom-0')).toBe(true);
-    expect(buttonIn('Save').dataset.variant).toBe('outline');
+    expect(buttonIn('Save changes').dataset.variant).toBe('outline');
 
     await typeInto('songs-per-person', '3');
 
-    expect(buttonIn('Save').dataset.variant).toBe('default');
+    expect(buttonIn('Save changes').dataset.variant).toBe('default');
   });
 
   it('saves only the fields that changed and never sends the old floor', async () => {
@@ -365,13 +365,13 @@ describe('RulesPanel', () => {
     perPerson().value = '3';
     perPerson().dispatchEvent(new Event('input'));
     await settle();
-    expect(buttonIn('Save').disabled).toBe(false);
-    buttonIn('Save').click();
+    expect(buttonIn('Save changes').disabled).toBe(false);
+    buttonIn('Save changes').click();
     await settle();
 
     expect(puts()).toHaveLength(1);
     expect(puts()[0]!.body).toEqual({ maxRequestsPerUser: 3 });
-    expect(buttonIn('Save').disabled).toBe(true);
+    expect(buttonIn('Save changes').disabled).toBe(true);
   });
 
   it('resets the request rules to the platform defaults after a confirm that names what changes', async () => {
@@ -477,7 +477,7 @@ describe('RulesPanel', () => {
     perPerson().value = '4';
     perPerson().dispatchEvent(new Event('input'));
     await settle();
-    buttonIn('Save').click();
+    buttonIn('Save changes').click();
     await settle();
 
     expect(puts()[0]!.body).not.toHaveProperty('isEnabled');
@@ -489,7 +489,7 @@ describe('RulesPanel', () => {
     perPerson().value = '4';
     perPerson().dispatchEvent(new Event('input'));
     await settle();
-    buttonIn('Save').click();
+    buttonIn('Save changes').click();
     await settle();
 
     expect(puts()[0]!.body).toEqual({ maxRequestsPerUser: 4 });
@@ -501,7 +501,7 @@ describe('RulesPanel', () => {
     await typeInto('queue-size', '60');
     await typeInto('songs-role-moderator', '5');
     await typeInto('songs-role-vip', '3');
-    buttonIn('Save').click();
+    buttonIn('Save changes').click();
     await settle();
 
     expect(puts()).toHaveLength(1);
@@ -558,7 +558,7 @@ describe('RulesPanel', () => {
 
     musicOnly?.click();
     await settle();
-    buttonIn('Save').click();
+    buttonIn('Save changes').click();
     await settle();
 
     expect(puts()[0]!.body).toEqual({ youTubeMusicCategoryOnly: false });
@@ -578,7 +578,7 @@ describe('RulesPanel', () => {
     document.body.querySelector<HTMLButtonElement>('button[data-setting="allow-youtube"]')?.click();
     radio('youtube').click();
     await settle();
-    buttonIn('Save').click();
+    buttonIn('Save changes').click();
     await settle();
 
     expect(puts()[0]!.body).toEqual({ allowYouTube: true, preferredProvider: 'youtube' });
@@ -593,7 +593,7 @@ describe('RulesPanel', () => {
 
     await typeInto('song-seconds', '4:30');
     await typeInto('per-stream-limit', '3');
-    buttonIn('Save').click();
+    buttonIn('Save changes').click();
     await settle();
 
     expect(puts()).toHaveLength(1);
@@ -611,7 +611,7 @@ describe('RulesPanel', () => {
 
     expect(numberInput('per-stream-limit').value).toBe('5');
     await typeInto('per-stream-limit', '0');
-    buttonIn('Save').click();
+    buttonIn('Save changes').click();
     await settle();
 
     expect(puts()[0]!.body).toEqual({ perStreamLimit: 0 });
@@ -622,10 +622,10 @@ describe('RulesPanel', () => {
 
     expect(numberInput('away-minutes').value).toBe('15');
     await typeInto('away-minutes', '241');
-    expect(buttonIn('Save').disabled).toBe(true);
+    expect(buttonIn('Save changes').disabled).toBe(true);
 
     await typeInto('away-minutes', '0');
-    buttonIn('Save').click();
+    buttonIn('Save changes').click();
     await settle();
 
     expect(puts()[0]!.body).toEqual({ removeAfterAwayMinutes: 0 });
@@ -635,11 +635,11 @@ describe('RulesPanel', () => {
     await open();
 
     await typeInto('song-seconds', '0:05');
-    expect(buttonIn('Save').disabled).toBe(true);
+    expect(buttonIn('Save changes').disabled).toBe(true);
     await typeInto('song-seconds', '6:00');
     await typeInto('per-stream-limit', '101');
 
-    expect(buttonIn('Save').disabled).toBe(true);
+    expect(buttonIn('Save changes').disabled).toBe(true);
   });
 
   it('saves the banger auto-create switch', async () => {
@@ -650,7 +650,7 @@ describe('RulesPanel', () => {
       ?.click();
 
     await settle();
-    buttonIn('Save').click();
+    buttonIn('Save changes').click();
     await settle();
 
     expect(puts()[0]!.body).toEqual({ bangerAutoCreate: true });
@@ -660,7 +660,7 @@ describe('RulesPanel', () => {
     await open();
 
     await pickPlaylist('A playlist per person, per year', 'banger-target');
-    buttonIn('Save').click();
+    buttonIn('Save changes').click();
     await settle();
 
     expect(puts()[0]!.body).toEqual({ bangerTarget: 'perYear' });
@@ -670,7 +670,7 @@ describe('RulesPanel', () => {
     await open();
 
     await pickPlaylist('Bangers');
-    buttonIn('Save').click();
+    buttonIn('Save changes').click();
     await settle();
 
     expect(puts()[0]!.body).toEqual({
@@ -679,7 +679,7 @@ describe('RulesPanel', () => {
     });
 
     await pickPlaylist('Choose automatically');
-    buttonIn('Save').click();
+    buttonIn('Save changes').click();
     await settle();
 
     expect(puts()[1]!.body).toEqual({ bangerPlaylistId: '', bangerPlaylistProvider: '' });
@@ -690,7 +690,7 @@ describe('RulesPanel', () => {
 
     await typeInto('songs-role-vip', '51');
 
-    expect(buttonIn('Save').disabled).toBe(true);
+    expect(buttonIn('Save changes').disabled).toBe(true);
   });
 
   it('does not save a songs per person below one', async () => {
@@ -700,7 +700,7 @@ describe('RulesPanel', () => {
     perPerson().dispatchEvent(new Event('input'));
     await settle();
 
-    expect(buttonIn('Save').disabled).toBe(true);
+    expect(buttonIn('Save changes').disabled).toBe(true);
   });
 
   it('discards the edits without a request and shows the saved rule again', async () => {
@@ -715,7 +715,7 @@ describe('RulesPanel', () => {
 
     expect(calls).toHaveLength(0);
     expect(perPerson().value).toBe('1');
-    expect(buttonIn('Save').disabled).toBe(true);
+    expect(buttonIn('Save changes').disabled).toBe(true);
   });
 
   it('allows a blocked song with a DELETE and puts it back on Undo with a POST', async () => {

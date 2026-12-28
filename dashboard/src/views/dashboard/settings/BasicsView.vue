@@ -17,12 +17,12 @@ import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
 import { useBasics, useUpdateBasics, type ChannelBasics } from '@/api/settings';
+import EditorFooter from '@/components/layout/EditorFooter.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import type { PanelState } from '@/composables/usePanelState';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
 import TimezoneSelect from '@/components/layout/TimezoneSelect.vue';
-import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
@@ -36,7 +36,6 @@ import {
 import { errorToast } from '@/composables/useActionToast';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { useOffReason } from '@/composables/useOffReason';
 import { useSettingsDraft } from '@/composables/useSettingsDraft';
 import { useTouched } from '@/composables/useTouched';
 import { locales } from '@/i18n';
@@ -100,7 +99,6 @@ const stepRows = [
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
-const { saveOff } = useOffReason();
 const { check } = useTouched();
 const basics = useBasics(channelId);
 const save = useUpdateBasics(channelId);
@@ -298,12 +296,14 @@ async function send(form: Draft): Promise<void> {
       </ActionRow>
       <SettingRow
         v-model="draft.autoJoin"
+        waits
         :disabled="!can('setup:write')"
         :title="$t('dashboard.settings.basics.autoJoin.title')"
         :description="$t('dashboard.settings.basics.autoJoin.description')"
       />
       <SettingRow
         v-model="draft.keepActiveWhileOffline"
+        waits
         :disabled="!can('setup:write')"
         :title="$t('dashboard.settings.basics.keepActiveWhileOffline.title')"
         :description="$t('dashboard.settings.basics.keepActiveWhileOffline.description')"
@@ -339,26 +339,12 @@ async function send(form: Draft): Promise<void> {
       </RowGroup>
     </section>
     <template v-if="can('setup:write')" #footer>
-      <div class="flex w-full items-center justify-end gap-2">
-        <Button
-          variant="ghost"
-          size="sm"
-          :disabled="save.isPending.value"
-          :disabled-reason="dirty ? undefined : $t('common.off.nothingToUndo')"
-          @click="discard"
-        >
-          {{ $t('dashboard.settings.basics.discard') }}
-        </Button>
-        <Button
-          size="sm"
-          :variant="dirty ? 'default' : 'outline'"
-          :loading="save.isPending.value"
-          :disabled-reason="saveOff({ dirty })"
-          @click="submitChecked"
-        >
-          {{ $t('dashboard.settings.basics.save') }}
-        </Button>
-      </div>
+      <EditorFooter
+        :dirty="dirty"
+        :saving="save.isPending.value"
+        @discard="discard"
+        @save="submitChecked"
+      />
     </template>
   </PanelCard>
 </template>

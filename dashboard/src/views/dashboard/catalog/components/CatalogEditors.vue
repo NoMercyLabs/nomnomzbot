@@ -48,9 +48,7 @@ const retries = ref(0);
       <div class="grid gap-4">
         <EditorFooter
           :delete-label="t('dashboard.catalog.editors.delete')"
-          :discard-label="t('dashboard.catalog.editors.discard')"
-          :save-label="t('dashboard.catalog.editors.save')"
-          :unsaved="t('dashboard.catalog.editors.unsaved', { count: deleted })"
+          :dirty="deleted === 0"
           :confirm-title="t('dashboard.catalog.confirm.title')"
           :confirm-description="t('dashboard.catalog.confirm.description')"
           :confirm-action="t('dashboard.catalog.confirm.action')"
@@ -62,16 +60,11 @@ const retries = ref(0);
         />
         <EditorFooter
           :reset-label="t('dashboard.catalog.editors.reset')"
-          :discard-label="t('dashboard.catalog.editors.discard')"
-          :save-label="t('dashboard.catalog.editors.save')"
-          :unsaved="t('dashboard.catalog.editors.fixedItem')"
-          :can-discard="false"
-          :can-save="false"
+          :dirty="false"
+          :note="t('dashboard.catalog.editors.fixedItem')"
         />
         <EditorFooter
-          :discard-label="t('dashboard.catalog.editors.discard')"
-          :save-label="t('dashboard.catalog.editors.save')"
-          :unsaved="t('dashboard.catalog.editors.saving')"
+          dirty
           saving
         />
       </div>

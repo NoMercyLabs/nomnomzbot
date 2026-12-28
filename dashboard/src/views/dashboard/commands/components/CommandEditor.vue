@@ -123,11 +123,6 @@ const limitsSummary = computed<string>(() => {
     ? t('dashboard.commands.editor.limitsNone')
     : parts.join(' · ');
 });
-const unsaved = computed<string>(() =>
-  dirtyCount.value === 0
-    ? ''
-    : t('dashboard.commands.editor.unsaved', { count: dirtyCount.value }),
-);
 const valid = computed(() => triggerValid(draft.value));
 const random = computed<boolean>(() => draft.value.kind === 'random');
 const scripted = computed<boolean>(() => draft.value.kind === 'code');
@@ -380,6 +375,7 @@ function remove(): void {
         <LabeledSwitch
           v-if="!scripted"
           v-model="draft.speakWithTts"
+          waits
           :label="$t('dashboard.commands.editor.speak')"
           :help="$t('dashboard.commands.editor.speakHelp')"
         />
@@ -480,11 +476,8 @@ function remove(): void {
       <EditorFooter
         v-model:confirm-open="confirmOpen"
         :delete-label="$t('dashboard.commands.editor.delete')"
-        :discard-label="$t('dashboard.commands.editor.discard')"
-        :save-label="$t('dashboard.commands.editor.save')"
-        :unsaved="unsaved"
-        :can-save="dirtyCount > 0 && valid"
-        :save-reason="dirtyCount > 0 ? $t('common.off.fixFields') : undefined"
+        :dirty="dirtyCount > 0"
+        :save-reason="valid ? undefined : $t('common.off.fixFields')"
         :saving="update.isPending.value"
         :confirm-title="$t('dashboard.commands.editor.confirmTitle', { name: row.name })"
         :confirm-description="$t('dashboard.commands.editor.confirmBody')"

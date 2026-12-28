@@ -254,7 +254,6 @@
         "description": "The page people of a suspended channel are sent to when they need the platform. Leave it empty for none.",
         "label": "Support page address",
         "placeholder": "https://example.com/support",
-        "save": "Save address",
         "saved": "The support contact is saved.",
         "loadFailed": "The support contact could not be loaded."
       },
@@ -587,8 +586,6 @@
         "title": "Spam defaults",
         "crumb": "Admin",
         "restricted": "You may not earn money with NomNomzBot: no selling it, and no paid hosting or paid service built on it. That right is reserved to NoMercy Labs. Overlay widgets, assets and designs you make are yours to sell. Running it for yourself, your friends and your community is always free.",
-        "save": "Save defaults",
-        "saving": "Saving",
         "saved": "Spam defaults saved.",
         "saveError": "The spam defaults could not be saved.",
         "loadError": "The spam defaults could not load.",
@@ -596,7 +593,6 @@
         "invariantsTitle": "Guarantees with no switch",
         "jumpTo": "Jump to a section",
         "settingsTitle": "Defaults for new channels",
-        "unsaved": "Unsaved changes",
         "trustFields": {
           "establishedDays": "Days around before a viewer counts as established",
           "establishedMessages": "Messages before a viewer counts as established",

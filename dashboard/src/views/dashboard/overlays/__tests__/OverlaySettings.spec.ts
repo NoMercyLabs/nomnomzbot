@@ -342,7 +342,7 @@ const row = (key: string): HTMLElement =>
 const input = (key: string): HTMLInputElement =>
   row(key).querySelector('input') as HTMLInputElement;
 const saveButton = (): HTMLButtonElement =>
-  settings().querySelector('[data-save]') as HTMLButtonElement;
+  settings().querySelector('[data-editor-save]') as HTMLButtonElement;
 const changed = (key: string): boolean => row(key).dataset.changed === 'true';
 const puts = (): Call[] => calls.filter((call) => call.method === 'PUT');
 

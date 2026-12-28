@@ -134,7 +134,7 @@ describe('MediaShareView shows only what the person may use', () => {
 
     expect(fields.length).toBeGreaterThan(0);
     expect(fields.every((field) => field.disabled)).toBe(true);
-    expect(document.body.querySelector('[data-action="discard"]')).toBeNull();
+    expect(document.body.querySelector('[data-editor-discard]')).toBeNull();
   });
 
   it('shows the queue actions with media:moderate and the save row with media:write', async () => {
@@ -146,7 +146,7 @@ describe('MediaShareView shows only what the person may use', () => {
 
     const fields = [...document.body.querySelectorAll<HTMLInputElement>('input[data-field]')];
 
-    expect(document.body.querySelector('[data-action="discard"]')).not.toBeNull();
+    expect(document.body.querySelector('[data-editor-discard]')).not.toBeNull();
     expect(fields.every((field) => !field.disabled)).toBe(true);
   });
 });

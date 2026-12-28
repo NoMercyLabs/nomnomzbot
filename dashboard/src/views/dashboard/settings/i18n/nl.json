@@ -34,7 +34,6 @@
         "title": "Begroetingen en reeksen",
         "description": "Kies welke momenten de bot begroet, hoe lang hij wacht tussen begroetingen en welke kijkreeksen hij viert.",
         "error": "De begroetingsinstellingen konden niet worden geladen.",
-        "save": "Wijzigingen opslaan",
         "moments": {
           "title": "Momenten"
         },
@@ -77,8 +76,6 @@
         "loadFailed": "De basisinstellingen konden niet worden geladen.",
         "saved": "Basisinstellingen opgeslagen.",
         "saveFailed": "De basisinstellingen konden niet worden opgeslagen.",
-        "save": "Opslaan",
-        "discard": "Wijzigingen weggooien",
         "prefix": {
           "title": "Commandovoorvoegsel",
           "description": "De eerste tekens van een commando, zoals !. Een tot vijf tekens, geen spaties.",
@@ -86,7 +83,7 @@
         },
         "botLinePrefix": {
           "title": "Markering voor botregels",
-          "description": "Staat voor regels die de bot via je eigen account plaatst. Laat leeg voor geen.",
+          "description": "Staat voor regels die de bot via je eigen account plaatst. Hoogstens 4 tekens. Laat leeg voor geen.",
           "invalid": "Gebruik hoogstens 4 tekens."
         },
         "locale": {
@@ -108,7 +105,7 @@
         },
         "activity": {
           "title": "Activiteitsniveaus van kijkers",
-          "description": "Het aantal chatberichten dat een kijker nodig heeft voordat de bot hem casual, regular of veteran noemt. Onder de eerste stap is een kijker nieuw.",
+          "description": "Het aantal chatberichten dat een kijker nodig heeft voordat de bot hem casual, regular of veteran noemt. Onder de eerste stap is een kijker nieuw. Gebruik hele getallen van 1 tot 1.000.000, elk hoger dan het vorige.",
           "casual": {
             "title": "Casual vanaf",
             "description": "Berichten voordat een kijker niet meer als nieuw geldt."

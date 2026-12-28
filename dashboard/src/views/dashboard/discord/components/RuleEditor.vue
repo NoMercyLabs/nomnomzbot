@@ -166,6 +166,13 @@ const failure = computed<Error | null>(
 );
 const busy = computed<boolean>(() => save.isPending.value || create.isPending.value);
 const canSave = computed<boolean>(() => draft.value.targetChannelId !== '' && !busy.value);
+// A new rule is not saved yet, so it counts as a change from the start.
+const dirty = computed<boolean>(() =>
+  props.rule === null || JSON.stringify(draft.value) !== JSON.stringify(draftOf(props.rule)));
+
+function discard(): void {
+  draft.value = draftOf(props.rule);
+}
 
 function blankToNull(value: string): string | null {
   return value.trim() === ''
@@ -274,6 +281,7 @@ function removeField(index: number): void {
         <RowGroup>
           <SettingRow
             v-model="draft.enabled"
+            waits
             :title="t('dashboard.discord.editor.enabled')"
             :description="t('dashboard.discord.editor.enabledHelp')"
           />
@@ -513,6 +521,7 @@ function removeField(index: number): void {
             />
             <SettingRow
               v-model="draft.showTimestamp"
+              waits
               :title="t('dashboard.discord.editor.embedTimestamp')"
               :description="t('dashboard.discord.editor.embedTimestampHelp')"
             />
@@ -598,10 +607,10 @@ function removeField(index: number): void {
     </InlineNotice>
 
     <EditorFooter
-      :save-label="t('dashboard.discord.editor.save')"
-      :can-save="canSave"
-      :save-reason="$t('common.off.pick')"
+      :dirty="dirty"
+      :save-reason="canSave ? undefined : $t('common.off.pick')"
       :saving="busy"
+      @discard="discard"
       @save="saveRule"
     >
       <template #extra>

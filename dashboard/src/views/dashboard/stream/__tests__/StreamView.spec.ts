@@ -515,7 +515,7 @@ describe('the stream info form', () => {
       row.textContent?.includes(title),
     );
   const labelSwitch = (title: string): HTMLButtonElement | null | undefined =>
-    labelRow(title)?.querySelector<HTMLButtonElement>('[role="switch"]');
+    labelRow(title)?.querySelector<HTMLButtonElement>('[role="checkbox"]');
 
   it('shows the content labels as working switches that follow what Twitch has', async () => {
     await open();
@@ -532,7 +532,7 @@ describe('the stream info form', () => {
     const row = labelRow('Mature-rated game');
 
     expect(row?.textContent).toContain('Twitch sets this from your category.');
-    expect(row?.querySelector('[role="switch"]')).toBeNull();
+    expect(row?.querySelector('[role="checkbox"]')).toBeNull();
   });
 
   it('marks the form changed when a label is switched and sends it with Save', async () => {
@@ -654,7 +654,7 @@ describe('the stream info form', () => {
     access.held = ['stream:read'];
     await open();
 
-    expect(labelRow('Gambling')?.querySelector('[role="switch"]')).toBeNull();
+    expect(labelRow('Gambling')?.querySelector('[role="checkbox"]')).toBeNull();
     expect(labelRow('Gambling')?.textContent).toContain('On');
   });
 });

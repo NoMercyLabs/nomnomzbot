@@ -32,7 +32,6 @@
         "max": "Highest balance",
         "maxHelp": "Leave empty for no limit.",
         "decimals": "Decimal places",
-        "save": "Save currency",
         "icon": "Currency icon"
       },
       "rules": {

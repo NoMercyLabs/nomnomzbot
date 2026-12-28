@@ -15,9 +15,6 @@
       "pickTitle": "Geen quote open",
       "pick": "Kies een quote om hem te lezen of te bewerken.",
       "editor": {
-        "unsaved": "{count} niet-opgeslagen wijziging | {count} niet-opgeslagen wijzigingen",
-        "save": "Wijzigingen opslaan",
-        "discard": "Weggooien",
         "delete": "Verwijderen"
       },
       "delete": {

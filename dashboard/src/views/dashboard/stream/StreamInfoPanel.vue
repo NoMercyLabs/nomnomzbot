@@ -26,6 +26,7 @@ import {
   type StreamInfo,
   type StreamInfoDraft,
 } from '@/api/stream';
+import EditorFooter from '@/components/layout/EditorFooter.vue';
 import PageActionFooter from '@/components/layout/PageActionFooter.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
@@ -359,6 +360,7 @@ useUnsavedGuard({
               :key="label"
               :title="t(`dashboard.stream.info.label.${label}`)"
               :readonly="!canEdit"
+              waits
               :model-value="form.contentLabels.includes(label)"
               @update:model-value="setLabel(label, $event)"
             />
@@ -366,6 +368,7 @@ useUnsavedGuard({
               :title="t('dashboard.stream.info.label.branded')"
               :description="t('dashboard.stream.info.label.brandedHint')"
               :readonly="!canEdit"
+              waits
               :model-value="form.isBrandedContent"
               @update:model-value="setBranded"
             />
@@ -381,20 +384,12 @@ useUnsavedGuard({
       </Collapsible>
 
       <PageActionFooter v-if="canEdit">
-        <div class="flex flex-1 items-center justify-end gap-2">
-          <Button
-            variant="ghost"
-            :disabled-reason="dirty ? undefined : $t('common.off.nothingToUndo')"
-            @click="discard"
-          >{{ t("dashboard.stream.info.discard") }}</Button>
-          <Button
-            :loading="save.isPending.value"
-            :disabled-reason="dirty ? undefined : $t('common.off.noChanges')"
-            @click="submit"
-          >{{
-            t("dashboard.stream.info.save")
-          }}</Button>
-        </div>
+        <EditorFooter
+          :dirty="dirty"
+          :saving="save.isPending.value"
+          @discard="discard"
+          @save="submit"
+        />
       </PageActionFooter>
     </div>
   </PanelCard>

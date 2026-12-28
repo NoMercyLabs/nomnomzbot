@@ -480,8 +480,10 @@ describe('the rule editor', () => {
     await type('embed-footer-icon', '{channel.avatar}');
     await type('embed-button-label', 'Watch Stream');
     await type('embed-button-url', '{channel.url}');
-    // The first switch is the rule's on/off; the second is the embed's time.
-    document.body.querySelectorAll<HTMLButtonElement>('[role="switch"]')[1]?.click();
+    // The first checkbox is the rule's on/off; the second is the embed's time.
+    document.body
+      .querySelectorAll<HTMLButtonElement>('[data-rule-editor] [role="checkbox"]')[1]
+      ?.click();
     await settle();
     document.body.querySelector<HTMLButtonElement>('[data-editor-save]')!.click();
     await settle();

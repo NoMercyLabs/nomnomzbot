@@ -11,10 +11,11 @@
 <script setup lang="ts">
 // The foot of every editor, in one order: Delete (or Reset, for an item the bot ships) at the far left and quiet,
 // then the extra actions (Duplicate), then the unsaved-changes text, then Discard and Save at the right.
-// Save is the one primary action. Delete only asks: the page may load its consequences first, then opens the
-// confirm through v-model:confirm-open; the red button of the ConfirmDialog is the only loud one.
-// Without a deleteLabel there is no Delete; without a saveLabel there is no Discard or Save (an editor that
-// saves each change at once).
+// It is the one save bar of the dashboard, so it owns the words. Save is the one primary action, and only after a
+// change. Delete only asks: the page may load its consequences first, then opens the confirm through
+// v-model:confirm-open; the red button of the ConfirmDialog is the only loud one.
+// Without a deleteLabel there is no Delete; without `dirty` there is no Discard or Save (an editor that saves each
+// change at once, or a person who may only read).
 import RotateLeft from '~icons/nnz/rotate-left';
 import Trash2 from '~icons/nnz/trash';
 
@@ -26,13 +27,17 @@ withDefaults(
     deleteLabel?: string;
     // A fixed-set item (an event response) cannot be deleted; it resets to its default here instead.
     resetLabel?: string;
-    discardLabel?: string;
-    saveLabel?: string;
-    unsaved?: string;
+    // True while the form holds something the saved copy does not have.
+    dirty?: boolean;
+    // A quiet line about the item, in the place of the unsaved text while nothing is unsaved.
+    note?: string;
+    // Discard also undoes a choice that is not a change yet.
     canDiscard?: boolean;
-    canSave?: boolean;
-    // Why Save is off, when it is not that nothing changed yet.
+    // Why a changed form cannot be saved now.
     saveReason?: string;
+    // The id of the form that Save submits, so Enter in a field saves too. The form's submit event then does the
+    // work and `save` is not sent.
+    form?: string;
     saving?: boolean;
     resetting?: boolean;
     confirmTitle?: string;
@@ -44,12 +49,11 @@ withDefaults(
   {
     deleteLabel: undefined,
     resetLabel: undefined,
-    discardLabel: undefined,
-    saveLabel: undefined,
-    unsaved: '',
-    canDiscard: true,
-    canSave: true,
+    dirty: undefined,
+    note: undefined,
+    canDiscard: false,
     saveReason: undefined,
+    form: undefined,
     saving: false,
     resetting: false,
     confirmTitle: '',
@@ -74,7 +78,7 @@ defineEmits<{
 <template>
   <div
     data-slot="editor-footer"
-    class="sticky bottom-0 z-10 flex w-full flex-wrap items-center gap-2 bg-background py-3 max-md:in-data-[slot=frame]:static in-data-[slot=sheet-content]:bg-popoverin-data-[slot=panel-card-footer]:static in-data-[slot=panel-card-footer]:bg-transparent in-data-[slot=panel-card-footer]:py-0"
+    class="sticky bottom-0 z-10 flex w-full flex-wrap items-center gap-2 bg-background py-3 max-md:in-data-[slot=frame]:static in-data-[slot=sheet-content]:bg-popover in-data-[slot=panel-card-footer]:static in-data-[slot=panel-card-footer]:bg-transparent in-data-[slot=panel-card-footer]:py-0 in-data-[slot=page-action-footer]:static in-data-[slot=page-action-footer]:py-0"
   >
     <!-- Inside a card footer, the card already sticks and paints: no second band. On a phone the page scrolls, and a
          stuck band would lie behind the bottom bar (see PanelCard). -->
@@ -108,32 +112,37 @@ defineEmits<{
     <!-- On a phone the unsaved text takes its own line, above the buttons. -->
     <span
       data-unsaved
+      role="status"
       class="text-sm text-muted-foreground max-sm:order-first max-sm:w-full max-sm:empty:hidden"
-    >{{ unsaved }}</span>
+    >{{ dirty ? $t('saveBar.unsaved') : note }}</span>
     <!-- One group at the right end: where the row is too narrow, both buttons move together. -->
-    <div v-if="saveLabel" data-editor-actions class="ml-auto flex flex-wrap justify-end gap-2">
+    <div
+      v-if="dirty !== undefined"
+      data-editor-actions
+      class="ml-auto flex flex-wrap justify-end gap-2"
+    >
       <Button
-        v-if="discardLabel"
         data-editor-discard
         type="button"
-        variant="outline"
+        :variant="dirty ? 'outline' : 'ghost'"
         size="sm"
-        :disabled="!canDiscard || saving"
+        :disabled="!(dirty || canDiscard) || saving"
         @click="$emit('discard')"
       >
-        {{ discardLabel }}
+        {{ $t('saveBar.discard') }}
       </Button>
       <!-- Save says why it is off; Discard beside it is off for the same reason, so it is said once. -->
       <Button
         data-editor-save
-        type="button"
-        variant="default"
+        :type="form ? 'submit' : 'button'"
+        :form="form"
+        :variant="dirty ? 'default' : 'outline'"
         size="sm"
         :loading="saving"
-        :disabled-reason="canSave ? undefined : (saveReason ?? $t('common.off.noChanges'))"
-        @click="$emit('save')"
+        :disabled-reason="dirty ? saveReason : $t('common.off.noChanges')"
+        @click="form ? undefined : $emit('save')"
       >
-        {{ saveLabel }}
+        {{ $t('saveBar.save') }}
       </Button>
     </div>
   </div>

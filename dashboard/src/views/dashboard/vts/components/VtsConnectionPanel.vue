@@ -17,6 +17,7 @@ import { useI18n } from 'vue-i18n';
 import { ApiError } from '@/api/errors';
 import { useVtsAuthorize, useVtsSaveConnection, type VtsConnection } from '@/api/vts';
 import DateTime from '@/components/layout/DateTime.vue';
+import EditorFooter from '@/components/layout/EditorFooter.vue';
 import EventKindMask from '@/components/layout/EventKindMask.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import type { PanelState } from '@/composables/usePanelState';
@@ -24,12 +25,13 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import SegmentedControl from '@/components/layout/SegmentedControl.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Switch } from '@/components/ui/switch';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useObsLegacyAddressDeadline } from '@/composables/useObsLegacyAddress';
+import { useSettingsDraft } from '@/composables/useSettingsDraft';
 import { ensureWords } from '@/i18n';
 import DirectAddressNotice from '@/views/dashboard/obs/components/DirectAddressNotice.vue';
 import ObsLegacyAddressNotice from '@/views/dashboard/obs/components/ObsLegacyAddressNotice.vue';
@@ -55,25 +57,41 @@ const { can } = useCan();
 const save = useVtsSaveConnection(channelId);
 const authorize = useVtsAuthorize(channelId);
 
+type VtsForm = {
+  mode: string;
+  endpoint: string;
+  eventSubscriptionsMask: number;
+  isEnabled: boolean;
+};
+
 // The form shows only once the API has sent the connection (a channel with none stored reads back the
-// server defaults), so these start empty and are filled from it, never from a default written here.
-const mode = ref<string>('');
-const endpoint = ref<string>('');
-const mask = ref<number>(0);
-const enabled = ref<boolean>(false);
+// server defaults), so it is filled from that, never from a default written here.
+function formOf(connection: VtsConnection | null | undefined): VtsForm | null {
+  if (!connection)
+    return null;
 
-watch(
-  () => props.connection,
-  (connection) => {
-    if (!connection) return;
+  return {
+    mode: connection.mode,
+    endpoint: connection.endpoint,
+    eventSubscriptionsMask: Number(connection.eventSubscriptionsMask),
+    isEnabled: connection.isEnabled,
+  };
+}
 
-    mode.value = connection.mode;
-    endpoint.value = connection.endpoint;
-    mask.value = Number(connection.eventSubscriptionsMask);
-    enabled.value = connection.isEnabled;
+const {
+  draft,
+  dirty,
+  submit,
+  discard,
+} = useSettingsDraft<VtsForm | null>({
+  saved: () => formOf(props.connection),
+  writable: () => can('vts:config:write'),
+  send: async (form) => {
+    await save.mutateAsync(form);
+    refusedNow.value = '';
   },
-  { immediate: true },
-);
+  refused: (error) => showRefusal(error, draft.value?.endpoint ?? ''),
+});
 
 const legacyDeadline = useObsLegacyAddressDeadline();
 const health = computed<VtsHealth>(() => vtsHealth(props.connection));
@@ -102,7 +120,7 @@ const tokenText = computed<string>(() => t(APPROVAL_TEXT[approval.value]));
 // The address the bot refused just now, on a save (the typed one) or on Authorize (the stored one).
 const refusedNow = ref<string>('');
 
-watch([endpoint, mode], () => {
+watch([() => draft.value?.endpoint, () => draft.value?.mode], () => {
   refusedNow.value = '';
 });
 
@@ -123,30 +141,13 @@ function showRefusal(error: Error, address: string): void {
   }
 }
 
-function submit(): void {
-  save.mutate(
-    {
-      mode: mode.value,
-      endpoint: endpoint.value,
-      eventSubscriptionsMask: mask.value,
-      isEnabled: enabled.value,
-    },
-    {
-      onSuccess: () => {
-        refusedNow.value = '';
-      },
-      onError: (error) => showRefusal(error, endpoint.value),
-    },
-  );
-}
-
 // Only the way the bot connects changes: the address and the event kinds stay stored.
 function moveToBridge(): void {
   save.mutate(
     {
       mode: 'bridge',
       endpoint: refusedAddress.value,
-      eventSubscriptionsMask: mask.value,
+      eventSubscriptionsMask: draft.value?.eventSubscriptionsMask ?? 0,
       isEnabled: true,
     },
     {
@@ -223,18 +224,23 @@ function authorizeNow(): void {
         </SummaryRow>
       </RowGroup>
     </div>
-    <form v-if="connection && can('vts:config:write')" class="grid gap-3 pt-3" @submit.prevent="submit">
+    <form
+      v-if="connection && draft && can('vts:config:write')"
+      id="vts-connection-form"
+      class="grid gap-3 pt-3"
+      @submit.prevent="submit"
+    >
       <fieldset class="grid gap-3">
         <label class="flex items-center justify-between gap-3 text-sm font-medium">
           {{ $t("dashboard.vts.connection.enabled") }}
-          <Switch
-            v-model="enabled"
+          <Checkbox
+            v-model="draft.isEnabled"
             data-vts-enabled
             :aria-label="$t('dashboard.vts.connection.enabled')"
           />
         </label>
         <SegmentedControl
-          v-model="mode"
+          v-model="draft.mode"
           data-vts-mode
           :label="$t('dashboard.vts.connection.mode')"
           :options="modes"
@@ -243,12 +249,12 @@ function authorizeNow(): void {
           <FieldLabel for="vts-endpoint" class="font-normal text-muted-foreground">
             {{ $t("dashboard.vts.connection.endpoint") }}
           </FieldLabel>
-          <Input id="vts-endpoint" v-model="endpoint" data-vts-endpoint />
+          <Input id="vts-endpoint" v-model="draft.endpoint" data-vts-endpoint />
         </Field>
         <div class="grid gap-2 text-sm text-muted-foreground">
           {{ $t("dashboard.vts.connection.mask") }}
           <EventKindMask
-            v-model="mask"
+            v-model="draft.eventSubscriptionsMask"
             data-vts-mask
             :kinds="connection.eventKinds"
             prefix="dashboard.vts.connection.kinds"
@@ -256,27 +262,34 @@ function authorizeNow(): void {
           <span>{{ $t("dashboard.vts.connection.maskHelp") }}</span>
         </div>
       </fieldset>
-      <div class="flex flex-wrap justify-end gap-2">
-        <Button
-          data-vts-authorize
-          type="button"
-          variant="outline"
-          :loading="authorize.isPending.value"
-          @click="authorizeNow"
-        >
-          {{
-            authorize.isPending.value
-              ? $t("dashboard.vts.connection.waiting")
-              : $t("dashboard.vts.connection.authorize")
-          }}
-        </Button>
-        <Button data-vts-save type="submit" :loading="save.isPending.value">
-          {{ $t("dashboard.vts.connection.save") }}
-        </Button>
-      </div>
       <p v-if="authorize.isPending.value" class="text-sm text-muted-foreground">
         {{ $t("dashboard.vts.connection.waitingHelp") }}
       </p>
     </form>
+    <template v-if="connection && can('vts:config:write')" #footer>
+      <EditorFooter
+        form="vts-connection-form"
+        :dirty="dirty"
+        :saving="save.isPending.value"
+        @discard="discard"
+      >
+        <template #extra>
+          <Button
+            data-vts-authorize
+            type="button"
+            variant="outline"
+            size="sm"
+            :loading="authorize.isPending.value"
+            @click="authorizeNow"
+          >
+            {{
+              authorize.isPending.value
+                ? $t("dashboard.vts.connection.waiting")
+                : $t("dashboard.vts.connection.authorize")
+            }}
+          </Button>
+        </template>
+      </EditorFooter>
+    </template>
   </PanelCard>
 </template>

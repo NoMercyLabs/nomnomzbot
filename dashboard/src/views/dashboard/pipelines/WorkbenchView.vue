@@ -851,6 +851,9 @@ const leaveOpen = computed<boolean>({
           <Play aria-hidden="true" />
           {{ testLabel }}
         </Button>
+        <span data-unsaved role="status" class="text-sm text-muted-foreground empty:hidden">{{
+          dirty ? $t('saveBar.unsaved') : ''
+        }}</span>
         <Button
           data-workbench-save
           type="button"
@@ -860,7 +863,7 @@ const leaveOpen = computed<boolean>({
           :disabled-reason="saveOff({ writable: canWrite, dirty })"
           @click="save"
         >
-          {{ $t("dashboard.pipelines.workbench.save") }}
+          {{ $t("saveBar.save") }}
         </Button>
       </span>
     </template>

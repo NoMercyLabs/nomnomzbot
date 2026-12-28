@@ -12,10 +12,13 @@
     "discard": "Discard",
     "stay": "Keep editing"
   },
-  "resourceEditor": {
-    "unsaved": "{count} unsaved change | {count} unsaved changes",
+  "saveBar": {
+    "unsaved": "Unsaved changes",
     "save": "Save changes",
     "discard": "Discard",
+    "saved": "Saved"
+  },
+  "resourceEditor": {
     "delete": "Delete",
     "enabled": "Enabled",
     "enabledHelp": "When this is off, it stays in the list and does nothing."

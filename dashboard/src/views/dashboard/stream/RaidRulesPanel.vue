@@ -17,6 +17,7 @@ import { useI18n } from 'vue-i18n';
 
 import type { ApiFieldProblem } from '@/api/errors';
 import { useRaidRules, useSaveRaidRules, type RaidRules } from '@/api/schedule';
+import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import NumberInput from '@/components/layout/NumberInput.vue';
@@ -240,11 +241,13 @@ function addStep(): void {
               <span class="text-sm">{{ t("dashboard.stream.raids.whenTheStream") }}</span>
               <LabeledSwitch
                 v-model="rule.matchTitle"
+                waits
                 :label="t('dashboard.stream.raids.matchTitle')"
                 action="live-ops:raids:write"
               />
               <LabeledSwitch
                 v-model="rule.matchTags"
+                waits
                 :label="t('dashboard.stream.raids.matchTags')"
                 action="live-ops:raids:write"
               />
@@ -488,26 +491,25 @@ function addStep(): void {
       </RuleSection>
     </div>
     <template v-if="draft && canEdit" #footer>
-      <!-- Beside Save, because the field it is about can be far up the page. -->
-      <InlineNotice
-        v-if="failure"
-        tone="error"
-        compact
-        data-raid-rules-failure
-        class="min-w-0 flex-[1_1_14rem]"
+      <EditorFooter
+        :dirty="dirty"
+        :saving="save.isPending.value"
+        @discard="discard"
+        @save="saveRules"
       >
-        {{ failure }}
-      </InlineNotice>
-      <Button
-        data-raid-rules-save
-        class="ml-auto"
-        :variant="dirty ? 'default' : 'outline'"
-        :loading="save.isPending.value"
-        :disabled-reason="dirty ? undefined : $t('common.off.noChanges')"
-        @click="saveRules"
-      >
-        {{ t("dashboard.stream.raids.save") }}
-      </Button>
+        <template #extra>
+          <!-- Beside Save, because the field it is about can be far up the page. -->
+          <InlineNotice
+            v-if="failure"
+            tone="error"
+            compact
+            data-raid-rules-failure
+            class="min-w-0 flex-[1_1_14rem]"
+          >
+            {{ failure }}
+          </InlineNotice>
+        </template>
+      </EditorFooter>
     </template>
   </PanelCard>
 </template>

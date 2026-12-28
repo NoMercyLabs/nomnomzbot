@@ -15,9 +15,6 @@
       "pickTitle": "No quote open",
       "pick": "Pick a quote to read or edit it.",
       "editor": {
-        "unsaved": "{count} unsaved change | {count} unsaved changes",
-        "save": "Save changes",
-        "discard": "Discard",
         "delete": "Delete"
       },
       "delete": {

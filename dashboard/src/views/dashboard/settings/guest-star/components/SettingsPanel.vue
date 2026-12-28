@@ -18,6 +18,7 @@ import { toast } from 'vue-sonner';
 import { useGuestStarSettings, useSaveGuestStarSettings, type GuestStarSettings } from '@/api/guestStar';
 import ActionRow from '@/components/layout/ActionRow.vue';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import EditorFooter from '@/components/layout/EditorFooter.vue';
 import GatedSwitch from '@/components/layout/GatedSwitch.vue';
 import NumberInput from '@/components/layout/NumberInput.vue';
 import OptionSelect, { type Choice } from '@/components/layout/OptionSelect.vue';
@@ -72,7 +73,12 @@ function toForm(held: GuestStarSettings | undefined) {
   } as const satisfies SettingsForm;
 }
 
-const { draft, dirty, submit } = useSettingsDraft<SettingsForm>({
+const {
+  draft,
+  dirty,
+  submit,
+  discard,
+} = useSettingsDraft<SettingsForm>({
   saved: () => toForm(settings.data.value),
   writable: () => canWrite.value,
   send,
@@ -130,6 +136,7 @@ function makeNewLinks(): void {
       >
         <GatedSwitch
           v-model="draft.isModeratorSendLiveEnabled"
+          waits
           action="guest-star:write"
           data-setting="moderatorSendLive"
           :aria-label="$t('dashboard.settings.guestStar.settings.moderatorSendLive')"
@@ -141,6 +148,7 @@ function makeNewLinks(): void {
       >
         <GatedSwitch
           v-model="draft.isBrowserSourceAudioEnabled"
+          waits
           action="guest-star:write"
           data-setting="browserAudio"
           :aria-label="$t('dashboard.settings.guestStar.settings.browserAudio')"
@@ -187,15 +195,12 @@ function makeNewLinks(): void {
       </ActionRow>
     </RowGroup>
     <template v-if="canWrite" #footer>
-      <Button
-        data-save-settings
-        :variant="dirty ? 'default' : 'outline'"
-        :loading="save.isPending.value"
-        :disabled-reason="dirty ? undefined : $t('common.off.noChanges')"
-        @click="submitChecked"
-      >
-        {{ $t("dashboard.settings.guestStar.settings.save") }}
-      </Button>
+      <EditorFooter
+        :dirty="dirty"
+        :saving="save.isPending.value"
+        @discard="discard"
+        @save="submitChecked"
+      />
     </template>
   </PanelCard>
   <ConfirmDialog

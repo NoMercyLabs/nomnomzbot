@@ -104,7 +104,12 @@ function toBody(form: Draft): SpamSettings {
   return settings as SpamSettings;
 }
 
-const { draft, dirty, submit } = useSettingsDraft<Draft>({
+const {
+  draft,
+  dirty,
+  submit,
+  discard,
+} = useSettingsDraft<Draft>({
   saved: () => toDraft(props.policy),
   writable: () => writable.value,
   canSend: () => !isInvalid(),
@@ -166,7 +171,11 @@ function resetTo(data: SpamPolicy): void {
   draft.value = toDraft(data);
 }
 
-defineExpose({ resetTo, submit });
+defineExpose({
+  resetTo,
+  submit,
+  discard,
+});
 
 // cspell:ignore catalogue (the bot's wire name for the list)
 const catalog = computed<SpamSetting[]>(() => props.policy.catalogue ?? []);
@@ -385,6 +394,7 @@ watch(
             v-if="isToggleValue(setting)"
             :action="action"
             :platform="platform"
+            waits
             :model-value="draft[camel(setting.key)] === true"
             :aria-label="labelOf(setting)"
             @update:model-value="(on: boolean) => (draft[camel(setting.key)] = on)"

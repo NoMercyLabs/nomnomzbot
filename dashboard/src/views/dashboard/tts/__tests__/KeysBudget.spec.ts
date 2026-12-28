@@ -129,7 +129,7 @@ describe('TTS keys and budgets', () => {
     await open();
 
     expect(element('[data-key-form="azure"]')).toBeNull();
-    expect(element('[data-budget-save]')).toBeNull();
+    expect(element('[form="tts-budget-form"]')).toBeNull();
   });
 
   it('keeps a typed budget through a later read and saves it', async () => {
@@ -145,7 +145,7 @@ describe('TTS keys and budgets', () => {
 
     expect(box.value).toBe('5000');
 
-    element<HTMLButtonElement>('[data-budget-save]')?.click();
+    element<HTMLButtonElement>('[form="tts-budget-form"]')?.click();
     await settle();
 
     expect(sent[0]?.body).toEqual({

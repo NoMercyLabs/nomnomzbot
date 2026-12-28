@@ -207,7 +207,7 @@ describe('VtsView', () => {
 
     await view.get('[data-vts-endpoint]').setValue('ws://other:8001');
     await view.get('[data-kind="Hotkeys"]').trigger('click');
-    await view.get('[data-vts-save]').trigger('click');
+    await view.get('[data-editor-save]').trigger('click');
     await flushPromises();
 
     const put = calls.find((call) => call.method === 'PUT');
@@ -255,7 +255,7 @@ describe('VtsView', () => {
     expect(view.find('[data-address-refused]').exists()).toBe(false);
 
     await view.get('[data-vts-endpoint]').setValue('ws://10.0.0.5:8001');
-    await view.get('[data-vts-save]').trigger('click');
+    await view.get('[data-editor-save]').trigger('click');
     await flushPromises();
 
     expect(view.get('[data-address-refused]').text()).toContain('ws://10.0.0.5:8001');

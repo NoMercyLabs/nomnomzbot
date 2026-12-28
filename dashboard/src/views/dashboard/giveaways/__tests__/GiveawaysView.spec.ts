@@ -374,7 +374,7 @@ describe('GiveawaysView', () => {
     expect(document.querySelector('[data-giveaway-prize-amount]')).not.toBeNull();
 
     document
-      .querySelector<HTMLElement>('[data-giveaway-prize-from-pot] [role="switch"]')
+      .querySelector<HTMLElement>('[data-giveaway-prize-from-pot] [role="checkbox"]')
       ?.click();
 
     await settle();
@@ -605,14 +605,14 @@ describe('GiveawaysView', () => {
     await fill('[data-giveaway-field="subT1"]', '2');
     await fill('[data-giveaway-field="vip"]', '5');
     await fill('[data-giveaway-claim-window]', '15');
-    document.querySelector<HTMLElement>('[data-giveaway-require-sub] [role="switch"]')?.click();
+    document.querySelector<HTMLElement>('[data-giveaway-require-sub] [role="checkbox"]')?.click();
 
     document
-      .querySelector<HTMLElement>('[data-giveaway-exclude-moderators] [role="switch"]')
+      .querySelector<HTMLElement>('[data-giveaway-exclude-moderators] [role="checkbox"]')
       ?.click();
 
     document
-      .querySelector<HTMLElement>('[data-giveaway-requires-18-plus] [role="switch"]')
+      .querySelector<HTMLElement>('[data-giveaway-requires-18-plus] [role="checkbox"]')
       ?.click();
 
     await settle();

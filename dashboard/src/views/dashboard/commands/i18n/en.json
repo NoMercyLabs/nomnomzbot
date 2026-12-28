@@ -118,9 +118,6 @@
         "chatCooldownHelp": "How long nobody can use it after one use.",
         "personCooldown": "Per-person cooldown (seconds)",
         "personCooldownHelp": "How long the same person waits to use it again.",
-        "unsaved": "{count} unsaved change | {count} unsaved changes",
-        "save": "Save changes",
-        "discard": "Discard",
         "delete": "Delete",
         "duplicate": "Duplicate",
         "confirmTitle": "Delete !{name}?",
@@ -227,10 +224,7 @@
         "alwaysOn": "Always on · {settings}",
         "usingDefault": "Using the default",
         "back": "Back to default",
-        "backTo": "Back to default: {field}",
-        "unsaved": "{count} unsaved change | {count} unsaved changes",
-        "save": "Save changes",
-        "discard": "Discard"
+        "backTo": "Back to default: {field}"
       }
     }
   }

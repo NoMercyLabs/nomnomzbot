@@ -15,6 +15,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useSaveTrustPolicy, useTrustPolicy, useTrustPolicyDefaults } from '@/api/trustPolicy';
+import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import ReadOnlyScope from '@/components/layout/ReadOnlyScope.vue';
@@ -50,6 +51,7 @@ const {
   draft,
   dirty,
   submit,
+  discard,
   unsaved,
 } = useSettingsDraft<TrustDraft | null>({
   saved: () =>
@@ -122,16 +124,14 @@ async function send(form: TrustDraft): Promise<void> {
       >
         {{ $t('common.resetToDefaults') }}
       </Button>
-      <Button
-        size="sm"
-        data-action="save"
-        :variant="dirty ? 'default' : 'outline'"
-        :loading="save.isPending.value"
-        :disabled-reason="dirty ? undefined : $t('common.off.noChanges')"
-        @click="submit"
-      >
-        {{ $t('dashboard.settings.trustPolicy.save') }}
-      </Button>
+    </template>
+    <template v-if="canManage" #save>
+      <EditorFooter
+        :dirty="dirty"
+        :saving="save.isPending.value"
+        @discard="discard"
+        @save="submit"
+      />
     </template>
 
     <div data-view="trust-policy" class="grid gap-4">

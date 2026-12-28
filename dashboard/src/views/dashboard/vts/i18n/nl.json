@@ -48,7 +48,6 @@
           "ModelOutlineEvent": "Modelcontour (veel gebeurtenissen)",
           "ModelAnimationEvent": "Modelanimatie (veel gebeurtenissen)"
         },
-        "save": "Opslaan",
         "authorize": "Goedkeuren",
         "waiting": "Wacht op goedkeuring",
         "waitingHelp": "Klik op Allow in VTube Studio. Dit wacht tot een minuut."

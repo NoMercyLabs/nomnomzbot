@@ -276,7 +276,7 @@ describe('AdminFeatureFlagsView', () => {
 
     await type('[data-field="rolloutPercentage"]', '50');
     await chooseOption('[data-field="requiresConsent"]', 'age_18_gambling');
-    await click('[data-field="isEnabledGlobally"] [role="switch"]');
+    await click('[data-field="isEnabledGlobally"] [role="checkbox"]');
     await click('[data-editor-save]');
 
     expect(puts).toHaveLength(0);

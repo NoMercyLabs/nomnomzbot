@@ -22,6 +22,7 @@ import {
   useSaveShoutoutTemplate,
   useShoutoutTemplate,
 } from '@/api/shoutoutSettings';
+import EditorFooter from '@/components/layout/EditorFooter.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import ReplyModeField from '@/components/layout/ReplyModeField.vue';
 import type { ReplyMode } from '@/components/layout/replyMode';
@@ -205,26 +206,25 @@ const unsaved = {
         />
       </ReplyModeField>
       <template v-if="canEdit && templateState === 'ready'" #footer>
-        <Button
-          size="sm"
-          data-action="save"
-          :variant="dirty ? 'default' : 'outline'"
-          :loading="saveTemplate.isPending.value"
-          :disabled-reason="dirty ? undefined : $t('common.off.noChanges')"
-          @click="submit"
+        <EditorFooter
+          :dirty="dirty"
+          :saving="saveTemplate.isPending.value"
+          @discard="unsaved.discard"
+          @save="submit"
         >
-          {{ $t("dashboard.settings.shoutouts.message.save") }}
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          data-action="use-default"
-          :disabled="saveTemplate.isPending.value"
-          :disabled-reason="stored === '' ? $t('common.off.atDefaults') : undefined"
-          @click="useDefault"
-        >
-          {{ $t("dashboard.settings.shoutouts.message.useDefault") }}
-        </Button>
+          <template #extra>
+            <Button
+              variant="outline"
+              size="sm"
+              data-action="use-default"
+              :disabled="saveTemplate.isPending.value"
+              :disabled-reason="stored === '' ? $t('common.off.atDefaults') : undefined"
+              @click="useDefault"
+            >
+              {{ $t("dashboard.settings.shoutouts.message.useDefault") }}
+            </Button>
+          </template>
+        </EditorFooter>
       </template>
     </PanelCard>
   </SettingsPageFrame>

@@ -230,7 +230,7 @@ describe('the notify role editor', () => {
     await type('[data-field="role-name"]', 'Stream alerts');
     document.body.querySelector<HTMLElement>('[data-field="dm-enabled"]')!.click();
     await settle();
-    document.body.querySelector<HTMLButtonElement>('[data-save-role]')!.click();
+    document.body.querySelector<HTMLButtonElement>('[data-editor-save]')!.click();
     await settle();
 
     expect(calls).toHaveLength(1);
@@ -322,7 +322,7 @@ describe('the notify role editor', () => {
     await editor(null);
 
     await pickFirst('discord-role');
-    document.body.querySelector<HTMLButtonElement>('[data-save-role]')!.click();
+    document.body.querySelector<HTMLButtonElement>('[data-editor-save]')!.click();
     await settle();
 
     expect(calls).toHaveLength(1);

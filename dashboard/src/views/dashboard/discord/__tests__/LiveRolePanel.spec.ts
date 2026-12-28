@@ -185,7 +185,7 @@ describe('the live role panel', () => {
     );
 
     await pickFirst('live-role');
-    await click('[data-save-live-role]');
+    await click('[data-editor-save]');
 
     expect(calls).toHaveLength(1);
     expect(calls[0]?.method).toBe('POST');
@@ -202,7 +202,7 @@ describe('the live role panel', () => {
     await panel();
 
     await click('[data-field="live-enabled"]');
-    await click('[data-save-live-role]');
+    await click('[data-editor-save]');
 
     expect(calls).toHaveLength(1);
     expect(calls[0]?.method).toBe('PUT');
@@ -229,7 +229,8 @@ describe('the live role panel', () => {
     refusal = 'The live role is applied right now.';
     await panel();
 
-    await click('[data-save-live-role]');
+    await click('[data-field="live-enabled"]');
+    await click('[data-editor-save]');
 
     expect(document.body.querySelector('[data-live-error]')?.textContent).toContain(
       'The live role is applied right now.',
@@ -241,7 +242,7 @@ describe('the live role panel', () => {
     await panel();
 
     await pickFirst('live-role');
-    await click('[data-save-live-role]');
+    await click('[data-editor-save]');
 
     expect(document.body.querySelector('[data-live-error]')?.textContent).toContain(
       'User Settings > Connections',

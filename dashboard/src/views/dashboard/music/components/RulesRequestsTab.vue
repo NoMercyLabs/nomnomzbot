@@ -71,6 +71,7 @@ const { can } = useCan();
           <RuleRow :title="$t('dashboard.music.rules.allowExplicit')">
             <GatedSwitch
               v-model="draft.allowExplicit"
+              waits
               action="music:config:write"
               data-setting="allow-explicit"
             />

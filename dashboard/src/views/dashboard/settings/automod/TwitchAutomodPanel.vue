@@ -10,7 +10,7 @@
 -->
 <script setup lang="ts">
 // Twitch's own AutoMod levels, one row per category. Twitch keeps the levels, so the panel reads them live and
-// Save sends all eight. Save is outline: the page's Save belongs to the bot's own filters above.
+// Save sends all eight.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
@@ -22,11 +22,11 @@ import {
   useTwitchAutomod,
   type TwitchAutomodLevels,
 } from '@/api/twitchAutomod';
+import EditorFooter from '@/components/layout/EditorFooter.vue';
 import OptionSelect, { type Choice } from '@/components/layout/OptionSelect.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
-import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
@@ -53,7 +53,12 @@ function readLevels(): TwitchAutomodLevels | null {
   ) as TwitchAutomodLevels;
 }
 
-const { draft: levels, dirty, submit } = useSettingsDraft<TwitchAutomodLevels | null>({
+const {
+  draft: levels,
+  dirty,
+  submit,
+  discard,
+} = useSettingsDraft<TwitchAutomodLevels | null>({
   saved: readLevels,
   writable: () => canManage.value,
   send,
@@ -116,16 +121,12 @@ async function send(form: TwitchAutomodLevels): Promise<void> {
       </div>
     </RowGroup>
     <template v-if="canManage && state === 'ready'" #footer>
-      <Button
-        size="sm"
-        data-action="save-twitch"
-        :variant="dirty ? 'default' : 'outline'"
-        :loading="save.isPending.value"
-        :disabled-reason="dirty ? undefined : $t('common.off.noChanges')"
-        @click="submit"
-      >
-        {{ $t("dashboard.settings.automod.twitch.save") }}
-      </Button>
+      <EditorFooter
+        :dirty="dirty"
+        :saving="save.isPending.value"
+        @discard="discard"
+        @save="submit"
+      />
     </template>
   </PanelCard>
 </template>

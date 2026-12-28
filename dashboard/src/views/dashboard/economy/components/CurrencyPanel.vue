@@ -17,13 +17,13 @@ import { useI18n } from 'vue-i18n';
 
 import { useCurrencyConfig, useSaveCurrencyConfig, type CurrencyConfig } from '@/api/economy';
 import AssetPicker from '@/components/layout/AssetPicker.vue';
+import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import type { PanelState } from '@/composables/usePanelState';
 import SettingRow from '@/components/layout/SettingRow.vue';
-import { Button } from '@/components/ui/button';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
@@ -85,7 +85,12 @@ function blankToNull(value: string): string | null {
     : value.trim();
 }
 
-const { draft, submit: saveDraft } = useSettingsDraft<CurrencyForm>({
+const {
+  draft,
+  dirty,
+  discard,
+  submit: saveDraft,
+} = useSettingsDraft<CurrencyForm>({
   saved: () => formOf(currency.data.value),
   writable: () => can('economy:config:write'),
   send: (form) => save.mutateAsync({
@@ -134,11 +139,17 @@ async function submit(): Promise<void> {
     :error="currency.error.value"
     @retry="currency.refetch()"
   >
-    <form class="flex flex-col gap-4" data-currency-form @submit.prevent="submit">
+    <form
+      id="currency-form"
+      class="flex flex-col gap-4"
+      data-currency-form
+      @submit.prevent="submit"
+    >
       <RowGroup>
         <SettingRow
           :readonly="!can('economy:config:write')"
           v-model="draft.enabled"
+          waits
           :title="$t('dashboard.economy.currency.enabled')"
           :description="$t('dashboard.economy.currency.enabledHelp')"
         />
@@ -208,15 +219,14 @@ async function submit(): Promise<void> {
         </Field>
       </div>
       <InlineNotice v-if="error" tone="error" compact>{{ error }}</InlineNotice>
-      <Button
-        v-if="can('economy:config:write')"
-        type="submit"
-        size="sm"
-        class="self-start"
-        :loading="save.isPending.value"
-      >
-        {{ $t("dashboard.economy.currency.save") }}
-      </Button>
     </form>
+    <template v-if="state === 'ready' && can('economy:config:write')" #footer>
+      <EditorFooter
+        form="currency-form"
+        :dirty="dirty"
+        :saving="save.isPending.value"
+        @discard="discard"
+      />
+    </template>
   </PanelCard>
 </template>
