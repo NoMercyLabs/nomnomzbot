@@ -15,6 +15,15 @@
 import { onMounted, onUnmounted, ref } from 'vue';
 
 const settings = NomNomz.defineSettings({
+  anchor: field.select('top', {
+    top: 'Top',
+    center: 'Center',
+    bottom: 'Bottom',
+  }, {
+    label: 'Position on screen',
+    help: 'Which edge or corner of the browser source this overlay sticks to.',
+    section: 'Layout',
+  }),
   density: field.number(30, {
     label: 'Density',
     section: 'Behavior',
@@ -171,7 +180,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="nnz-widget nnz-emotewall" :class="`anim-${settings.animation}`" :style="settings.maxHeight > 0 ? { maxHeight: `${settings.maxHeight}px` } : undefined">
+  <div class="nnz-widget nnz-band nnz-emotewall" :data-anchor="settings.anchor":class="`anim-${settings.animation}`" :style="settings.maxHeight > 0 ? { maxHeight: `${settings.maxHeight}px` } : undefined">
     <img
       v-for="emote in emotes"
       :key="emote.id"

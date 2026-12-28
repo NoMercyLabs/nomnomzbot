@@ -24,6 +24,15 @@ const settings = NomNomz.defineSettings({
     help: 'The look of this widget. Pick the same theme on every widget for one matching set.',
     section: 'Appearance',
   }),
+  anchor: field.select('center', {
+    top: 'Top',
+    center: 'Center',
+    bottom: 'Bottom',
+  }, {
+    label: 'Position on screen',
+    help: 'Which edge or corner of the browser source this overlay sticks to.',
+    section: 'Layout',
+  }),
   intensity: field.number(5, {
     label: 'Default intensity',
     section: 'Behavior',
@@ -187,6 +196,7 @@ onUnmounted(() => {
     v-if="effects.length > 0"
     class="nnz-widget nnz-stage"
     :class="{ shaking: shake }"
+    :data-anchor="settings.anchor"
     :style="{ '--amp': (shake?.intensity ?? 0) * 2 }"
   >
     <template v-for="fx in effects" :key="fx.id">
@@ -256,6 +266,14 @@ onUnmounted(() => {
   animation-name: nnz-run-across;
   animation-timing-function: linear;
   animation-fill-mode: forwards;
+}
+/* Only the runner has a place of its own; the other effects fill the screen. */
+.nnz-stage[data-anchor='top'] .runner {
+  top: 4rem;
+}
+.nnz-stage[data-anchor='bottom'] .runner {
+  top: auto;
+  bottom: 4rem;
 }
 /* Each theme draws the runner the way it draws its panels: sticker and print get a hard outline with an offset
    shadow (print's in its lime surface), ink gets its white ring, classic keeps the soft shadow above. */
