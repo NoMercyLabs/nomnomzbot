@@ -27,6 +27,7 @@ using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Stream.Entities;
+using NomNomzBot.Infrastructure.Platform;
 using Channel = NomNomzBot.Domain.Identity.Entities.Channel;
 
 namespace NomNomzBot.Infrastructure.Stream;
@@ -76,9 +77,15 @@ public sealed class ShoutoutSender : IShoutoutSender
         CancellationToken cancellationToken
     )
     {
+        Guid mainId = await ConfigOwner.ResolveAsync(
+            _registry,
+            _db,
+            broadcasterId,
+            cancellationToken
+        );
         Channel? channel = await _db
             .Channels.AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Id == broadcasterId, cancellationToken);
+            .FirstOrDefaultAsync(c => c.Id == mainId, cancellationToken);
 
         // Old-bot parity: the announcement template is the TARGET's own — each NomNomzBot streamer sets how
         // they want to be announced when shouted out BY ANYONE, not a template the shouting streamer picks
@@ -95,9 +102,13 @@ public sealed class ShoutoutSender : IShoutoutSender
         // self-managed template: it is this broadcaster's own choice about how they introduce this
         // specific person, not something another streamer's account setting should override.
         ShoutoutOverride? perTargetOverride = await _db
-            .ShoutoutOverrides.AsNoTracking()
+            .ShoutoutOverrides.IgnoreQueryFilters()
+            .AsNoTracking()
             .FirstOrDefaultAsync(
-                o => o.BroadcasterId == broadcasterId && o.TargetTwitchUserId == target.Id,
+                o =>
+                    o.BroadcasterId == mainId
+                    && o.TargetTwitchUserId == target.Id
+                    && o.DeletedAt == null,
                 cancellationToken
             );
 

@@ -2651,7 +2651,7 @@ describe('the shoutout line', () => {
 
     expect(puts.map((c) => c.body)).toEqual([
       {
-        targetTwitchUserId: 'u1',
+        targetTwitchUserId: '90210',
         targetDisplayName: 'Ada',
         messageTemplate: 'Go follow {name}!',
       },
@@ -2677,7 +2677,7 @@ describe('the shoutout line', () => {
     button('[data-confirm-action]').click();
     await settle();
 
-    expect(shoutoutWrites('DELETE').map((c) => targetOf(c))).toEqual(['u1']);
+    expect(shoutoutWrites('DELETE').map((c) => targetOf(c))).toEqual(['90210']);
 
     expect(dialogs()[0]!.querySelector(OWN_LINE)).toBeNull();
   });

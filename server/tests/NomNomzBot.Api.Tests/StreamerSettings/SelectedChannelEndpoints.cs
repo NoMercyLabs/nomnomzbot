@@ -127,9 +127,6 @@ internal static class SelectedChannelEndpoints
                 "a saved file address names the channel that holds the file",
 
             [$"{Channel}/chat-polls/*"] = OneForAllPlatformsLater,
-            [$"{Channel}/client-flags"] = OneForAllPlatformsLater,
-            [$"{Channel}/moderation/shoutout-overrides/*"] = OneForAllPlatformsLater,
-            ["viewers/{viewerId}/data/*"] = OneForAllPlatformsLater,
         };
 
     /// <summary>Marked endpoints without a RequireAction, each with the reason it has none.</summary>

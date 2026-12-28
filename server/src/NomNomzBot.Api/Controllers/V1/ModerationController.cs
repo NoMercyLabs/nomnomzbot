@@ -2370,6 +2370,7 @@ public class ModerationController : BaseController
     /// table): a personal line THIS broadcaster wrote for a specific person, regardless of whether that
     /// person has ever connected to NomNomzBot. Wins over the target's own <see cref="ShoutoutTemplateDto"/>.
     /// </summary>
+    [StreamerSettings]
     [RequireAction("moderation:read")]
     [HttpGet("shoutout-overrides")]
     [ProducesResponseType<StatusResponseDto<List<ShoutoutOverrideDto>>>(StatusCodes.Status200OK)]
@@ -2392,6 +2393,7 @@ public class ModerationController : BaseController
     }
 
     /// <summary>Creates or updates this broadcaster's own shoutout line for one specific target.</summary>
+    [StreamerSettings]
     [RequireAction("moderation:shoutout")]
     [HttpPut("shoutout-overrides")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -2449,6 +2451,7 @@ public class ModerationController : BaseController
 
     /// <summary>Removes this broadcaster's own shoutout line for one target — future shoutouts fall back to
     /// the target's own template, then this channel's default.</summary>
+    [StreamerSettings]
     [RequireAction("moderation:shoutout")]
     [NotDestructive(
         "Deletes one shoutout-override row; no other entity carries an FK to it, and the target's own "

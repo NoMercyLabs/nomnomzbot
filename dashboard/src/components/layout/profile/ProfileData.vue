@@ -188,7 +188,8 @@ const moreQuotes = computed<number>(
       <h3 class="text-sm font-semibold">{{ $t("profile.data.lines") }}</h3>
       <h4 class="text-sm text-muted-foreground">{{ $t("profile.data.shoutout") }}</h4>
       <ProfileShoutoutLine
-        :twitch-user-id="who.id"
+        v-if="profile.identity.twitchUserId"
+        :twitch-user-id="profile.identity.twitchUserId"
         :name="name"
         :line="profile.overrides.shoutoutMessageTemplate ?? null"
       />

@@ -119,6 +119,7 @@ internal sealed class ViewerDataTestDbContext : DbContext, IApplicationDbContext
         Set<NomNomzBot.Domain.MediaShare.Entities.MediaShareConfig>();
     public DbSet<NomNomzBot.Domain.MediaShare.Entities.MediaShareRequest> MediaShareRequests =>
         Set<NomNomzBot.Domain.MediaShare.Entities.MediaShareRequest>();
+    public DbSet<Channel> Channels => Set<Channel>();
     public DbSet<NamedCounter> NamedCounters => Set<NamedCounter>();
     public DbSet<User> Users => Set<User>();
     public DbSet<UserIdentity> UserIdentities => Set<UserIdentity>();
@@ -133,6 +134,18 @@ internal sealed class ViewerDataTestDbContext : DbContext, IApplicationDbContext
             e.Ignore(x => x.Viewer);
             e.HasQueryFilter(x => x.DeletedAt == null);
             e.Property(x => x.Value).IsConcurrencyToken();
+        });
+
+        // Whose channel a chat is decides where its viewer data is saved.
+        b.Entity<Channel>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Ignore(x => x.User);
+            e.Ignore(x => x.Moderators);
+            e.Ignore(x => x.Streams);
+            e.Ignore(x => x.Events);
+            e.Ignore(x => x.Tags);
+            e.Ignore(x => x.ContentLabels);
         });
 
         b.Entity<NamedCounter>(e =>
@@ -201,6 +214,7 @@ internal sealed class ViewerDataTestDbContext : DbContext, IApplicationDbContext
         typeof(Pronoun),
         typeof(LeaderboardOptOut),
         typeof(EventJournal),
+        typeof(Channel),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
@@ -218,7 +232,6 @@ internal sealed class ViewerDataTestDbContext : DbContext, IApplicationDbContext
     // ── Unused IApplicationDbContext surface — never reached by these tests ──
     public DbSet<ConsentRecord> ConsentRecords => throw new NotSupportedException();
     public DbSet<ErasureRequest> ErasureRequests => throw new NotSupportedException();
-    public DbSet<Channel> Channels => throw new NotSupportedException();
     public DbSet<TenantLimitOverride> TenantLimitOverrides => throw new NotSupportedException();
     public DbSet<EntitlementGrant> EntitlementGrants => throw new NotSupportedException();
     public DbSet<PlatformConnection> PlatformConnections => throw new NotSupportedException();
