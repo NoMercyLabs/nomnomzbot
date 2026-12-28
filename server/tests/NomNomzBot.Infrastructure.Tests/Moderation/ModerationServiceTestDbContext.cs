@@ -270,6 +270,11 @@ internal sealed class ModerationServiceTestDbContext : DbContext, IApplicationDb
         typeof(BotAccount),
         // Per-channel trust tuning (S-OWN23) — nav-free, convention-mapped.
         typeof(NomNomzBot.Domain.Trust.Entities.TrustPolicy),
+        // The bot's own bans and blocks, and what undid them — nav-free, convention-mapped.
+        typeof(NomNomzBot.Domain.Moderation.Entities.SpamDetection),
+        typeof(NomNomzBot.Domain.Moderation.Entities.SpamCampaignRecord),
+        typeof(NomNomzBot.Domain.Moderation.Entities.FollowBotBlock),
+        typeof(NomNomzBot.Domain.Moderation.Entities.NetworkBlock),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =

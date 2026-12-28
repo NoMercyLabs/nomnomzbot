@@ -157,6 +157,7 @@ public sealed class LinkedChatDatabaseReadTests : IDisposable
             new(db, TimeProvider.System),
             new(db, SpamDefenseServiceTests.NoModeratedChannels(), _moderatedCache),
             Substitute.For<IActingModeratorResolverService>(),
+            OwnBanUndoBuilder.Over(db),
             channels: _registry
         );
         _counter.Reads = 0;

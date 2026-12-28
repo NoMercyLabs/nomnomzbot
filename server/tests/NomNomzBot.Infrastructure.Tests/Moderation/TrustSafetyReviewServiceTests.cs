@@ -150,6 +150,7 @@ public sealed class TrustSafetyReviewServiceTests : IDisposable
             new PlatformIamService(db, new RecordingEventBus(), TimeProvider.System, new(mode)),
             moderation ?? Substitute.For<IModerationService>(),
             NewResolver(db),
+            OwnBanUndoBuilder.Over(db),
             _time
         );
 
@@ -401,7 +402,8 @@ public sealed class TrustSafetyReviewServiceTests : IDisposable
                 SpamDefenseServiceTests.NoModeratedChannels(),
                 new MemoryCache(new MemoryCacheOptions())
             ),
-            NewResolver(read)
+            NewResolver(read),
+            OwnBanUndoBuilder.Over(read)
         ).EvaluateAsync(
             new SpamEvaluationRequest(
                 TenantA,

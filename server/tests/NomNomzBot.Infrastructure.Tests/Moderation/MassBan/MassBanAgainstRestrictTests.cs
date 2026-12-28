@@ -13,7 +13,6 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
-using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Moderation.Events;
@@ -219,43 +218,16 @@ public sealed class MassBanAgainstRestrictTests : IDisposable
         return (ban, restrict);
     }
 
-    private async Task<Guid> PlaceAsync(Guid moderator, bool isNuke)
-    {
-        Guid own = moderator == Banner ? _contestedId : _theirsId;
-        if (isNuke)
-        {
-            Result<NetworkNukeBatchDto> nuked = await _world.RunNukeAsAsync(
-                moderator,
-                own,
-                _world.Nuke(),
-                Target
-            );
-            _world.Db.ChangeTracker.Clear();
-            return nuked.Value.Id;
-        }
-        await _world.RunListAsAsync(moderator, Target);
-        return await _world
-            .Db.MassBanBatches.Where(batch =>
-                batch.OperatorUserId == moderator && batch.ChannelId == own
-            )
-            .OrderByDescending(batch => batch.RequestedAt)
-            .Select(batch => batch.Id)
-            .FirstAsync();
-    }
+    private Task<Guid> PlaceAsync(Guid moderator, bool isNuke) =>
+        _world.PlaceRequestAsync(
+            moderator,
+            moderator == Banner ? _contestedId : _theirsId,
+            isNuke,
+            Target
+        );
 
-    private async Task TakeBackAsync(Guid moderator, Guid requestId, bool isNuke)
-    {
-        if (!isNuke)
-        {
-            await _world.TakeListBackAsync(requestId, moderator);
-            return;
-        }
-        Result<NetworkNukeBatchDto> reverted = await _world
-            .Nuke()
-            .RevertAsync(moderator, requestId);
-        reverted.IsSuccess.Should().BeTrue(reverted.ErrorMessage);
-        _world.Db.ChangeTracker.Clear();
-    }
+    private Task TakeBackAsync(Guid moderator, Guid requestId, bool isNuke) =>
+        _world.TakeRequestBackAsync(moderator, requestId, isNuke);
 
     // Twitch reports the unban; its report of the restriction can come later or never.
     private async Task ReportUnbanAsync()

@@ -577,7 +577,8 @@ public sealed class SharedPlatformIdMatchTests
                 SpamDefenseServiceTests.NoModeratedChannels(),
                 new MemoryCache(new MemoryCacheOptions())
             ),
-            new ActingModeratorResolverService(people.Db, Substitute.For<IModeratorChatReaders>())
+            new ActingModeratorResolverService(people.Db, Substitute.For<IModeratorChatReaders>()),
+            OwnBanUndoBuilder.Over(people.Db)
         ).ResolveTrustTierAsync(
             SharedPlatformIdFixture.Channel,
             provider,

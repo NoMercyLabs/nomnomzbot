@@ -9,10 +9,15 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Moderation.Entities;
+using NomNomzBot.Domain.Moderation.SpamDefense;
+using NomNomzBot.Infrastructure.Moderation.MassBan;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
@@ -30,7 +35,10 @@ public sealed record CampaignRestorationOutcome(
     string? RefusalReason = null
 )
 {
-    /// <summary>True only when every account was actually restored. A partial result is not a success.</summary>
+    /// <summary>Accounts that stay banned because a mass ban or network nuke still holds them.</summary>
+    public IReadOnlyCollection<string> Held { get; init; } = [];
+
+    /// <summary>True only when the platform refused no account. A partial result is not a success.</summary>
     public bool IsComplete => Failed.Count == 0;
 }
 
@@ -63,29 +71,40 @@ public sealed class SpamCampaignReversalExecutor
     /// </summary>
     public const string SystemActorId = "system:spam-defense-auto-reverse";
 
+    private readonly IApplicationDbContext _db;
     private readonly IModerationService _moderation;
     private readonly IActingModeratorResolverService _actingModerator;
+    private readonly OwnBanUndo _ownBans;
     private readonly ILogger<SpamCampaignReversalExecutor> _logger;
 
     public SpamCampaignReversalExecutor(
+        IApplicationDbContext db,
         IModerationService moderation,
         IActingModeratorResolverService actingModerator,
+        OwnBanUndo ownBans,
         ILogger<SpamCampaignReversalExecutor> logger
     )
     {
+        _db = db;
         _moderation = moderation;
         _actingModerator = actingModerator;
+        _ownBans = ownBans;
         _logger = logger;
     }
 
     /// <summary>
     /// Restore every account in <paramref name="accountIds"/>. Never throws on a platform failure — each
     /// account's outcome is reported back instead, so the caller can decide honestly whether the
-    /// campaign is actually clear.
+    /// campaign is actually clear. The caller saves the shared database context, and with it the hand-over
+    /// of an account that stays banned.
     /// </summary>
+    /// <param name="firstSeenAt">
+    /// When the campaign began: the time of the ban for an account without a stored catch.
+    /// </param>
     public async Task<CampaignRestorationOutcome> RestoreAsync(
         Guid broadcasterId,
         IReadOnlyCollection<string> accountIds,
+        DateTime firstSeenAt,
         CancellationToken ct = default
     )
     {
@@ -108,20 +127,28 @@ public sealed class SpamCampaignReversalExecutor
 
         List<string> restored = [];
         List<string> failed = [];
+        List<string> held = [];
         string? refusal = null;
         foreach (string accountId in accountIds)
         {
-            Result<ModerationActionResult> result = await _moderation.UnbanAsync(
-                broadcasterId.ToString(),
-                acting.Value.OperatorUserId,
-                accountId,
-                SystemActorId,
+            OwnBan ban = await FindOwnBanAsync(broadcasterId, accountId, firstSeenAt, ct);
+            Result<string?> result = await _ownBans.UndoAsync(
+                ban,
+                async () =>
+                    await _moderation.UnbanAsync(
+                        broadcasterId.ToString(),
+                        acting.Value.OperatorUserId,
+                        accountId,
+                        SystemActorId,
+                        ct
+                    ),
                 ct
             );
 
             if (result.IsSuccess)
             {
-                restored.Add(accountId);
+                List<string> done = result.Value is null ? restored : held;
+                done.Add(accountId);
             }
             else
             {
@@ -136,6 +163,33 @@ public sealed class SpamCampaignReversalExecutor
             }
         }
 
-        return new CampaignRestorationOutcome(restored, failed, refusal);
+        return new CampaignRestorationOutcome(restored, failed, refusal) { Held = held };
+    }
+
+    // The campaign does not store when it banned an account; the newest catch of that account does.
+    private async Task<OwnBan> FindOwnBanAsync(
+        Guid broadcasterId,
+        string accountId,
+        DateTime firstSeenAt,
+        CancellationToken ct
+    )
+    {
+        SpamDetection? detection = await _db
+            .SpamDetections.IgnoreQueryFilters()
+            .Where(row =>
+                row.BroadcasterId == broadcasterId
+                && row.SubjectPlatformUserId == accountId
+                && row.DeletedAt == null
+                && !row.WasDryRun
+                && row.Outcome == SpamOutcome.DeleteAndEscalate
+                && row.OverturnedAt == null
+            )
+            .OrderByDescending(row => row.DetectedAt)
+            .FirstOrDefaultAsync(ct);
+        return detection switch
+        {
+            null => new OwnBan(broadcasterId, AuthEnums.Platform.Twitch, accountId, firstSeenAt),
+            _ => OwnBan.Of(detection),
+        };
     }
 }

@@ -129,6 +129,58 @@ internal static class MassBanTestActions
     }
 
     /// <summary>
+    /// Runs a list or a nuke of this moderator, which bans in their own channel and restricts elsewhere. Returns
+    /// what to take back.
+    /// </summary>
+    public static async Task<Guid> PlaceRequestAsync(
+        this MassBanTestWorld world,
+        Guid moderator,
+        Guid ownChannelId,
+        bool isNuke,
+        string account,
+        params string[] alsoOnTheList
+    )
+    {
+        if (isNuke)
+        {
+            Result<NetworkNukeBatchDto> nuked = await world.RunNukeAsAsync(
+                moderator,
+                ownChannelId,
+                world.Nuke(),
+                account
+            );
+            world.Db.ChangeTracker.Clear();
+            return nuked.Value.Id;
+        }
+        await world.RunListAsAsync(moderator, [account, .. alsoOnTheList]);
+        return await world
+            .Db.MassBanBatches.Where(batch =>
+                batch.OperatorUserId == moderator && batch.ChannelId == ownChannelId
+            )
+            .OrderByDescending(batch => batch.RequestedAt)
+            .Select(batch => batch.Id)
+            .FirstAsync();
+    }
+
+    /// <summary>Takes back what <see cref="PlaceRequestAsync"/> placed.</summary>
+    public static async Task TakeRequestBackAsync(
+        this MassBanTestWorld world,
+        Guid moderator,
+        Guid requestId,
+        bool isNuke
+    )
+    {
+        if (!isNuke)
+        {
+            await world.TakeListBackAsync(requestId, moderator);
+            return;
+        }
+        Result<NetworkNukeBatchDto> reverted = await world.Nuke().RevertAsync(moderator, requestId);
+        reverted.IsSuccess.Should().BeTrue(reverted.ErrorMessage);
+        world.Db.ChangeTracker.Clear();
+    }
+
+    /// <summary>
     /// Lets Twitch remember the bans in the moderator's own channel: a second ban of an account is refused and an
     /// unban frees it. Returns the accounts that are banned now.
     /// </summary>

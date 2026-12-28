@@ -263,7 +263,8 @@ public class SpamCorpusSeederTests : IDisposable
                 SpamDefenseServiceTests.NoModeratedChannels(),
                 new MemoryCache(new MemoryCacheOptions())
             ),
-            Substitute.For<IActingModeratorResolverService>()
+            Substitute.For<IActingModeratorResolverService>(),
+            OwnBanUndoBuilder.Over(db)
         );
 
         SpamEvaluationResult? result = await service.EvaluateAsync(

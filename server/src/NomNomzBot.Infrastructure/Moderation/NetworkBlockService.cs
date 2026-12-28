@@ -23,6 +23,8 @@ using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
+using NomNomzBot.Infrastructure.Moderation.MassBan;
+using RecordEntity = NomNomzBot.Domain.Platform.Entities.Record;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
@@ -40,6 +42,7 @@ public sealed class NetworkBlockService(
     IPlatformIamService iam,
     ITwitchModerationApi twitchModeration,
     ISessionService sessions,
+    OwnBanUndo ownBans,
     TimeProvider clock,
     ILogger<NetworkBlockService> logger
 ) : INetworkBlockService
@@ -240,12 +243,13 @@ public sealed class NetworkBlockService(
         // The legs ARE the records carrying the id of a copy — cross-tenant by nature, so the tenant filter
         // is lifted and the soft-delete guard re-applied explicitly.
         List<NetworkBlock> copies = await NetworkBlockRuling.Of(block).CopiesAsync(db, ct);
-        List<Guid> legs = [];
+        List<RecordEntity> legRecords = [];
         foreach (NetworkBlock copy in copies)
-            legs.AddRange(
-                await NetworkBlockLeg.Of(db, copy).Select(leg => leg.BroadcasterId).ToListAsync(ct)
-            );
-        legs = [.. legs.Distinct()];
+            legRecords.AddRange(await NetworkBlockLeg.Of(db, copy).ToListAsync(ct));
+        List<IGrouping<Guid, RecordEntity>> legs =
+        [
+            .. legRecords.GroupBy(leg => leg.BroadcasterId),
+        ];
 
         // The reversal law (as established for the spam-campaign restore): the REAL undo is attempted
         // BEFORE anything is stamped, and the row is only marked fully lifted when every leg actually
@@ -255,18 +259,20 @@ public sealed class NetworkBlockService(
         // (a token revoked since would flip a restored leg back to failed and the lift would never finish).
         HashSet<Guid> pending = PendingLegs(block);
         if (pending.Count > 0)
-            legs = [.. legs.Where(pending.Contains)];
+            legs = [.. legs.Where(leg => pending.Contains(leg.Key))];
 
         int restored = 0;
         List<Guid> failed = [];
-        foreach (Guid channelId in legs)
+        foreach (IGrouping<Guid, RecordEntity> leg in legs)
         {
-            Result unbanned = await twitchModeration.UnbanUserAsync(
-                channelId,
-                block.TargetTwitchUserId,
-                ct
-            );
-            if (unbanned.IsSuccess)
+            Guid channelId = leg.Key;
+            Result<string?> unbanned = await UndoLegAsync(block, leg, ct);
+            if (unbanned is { IsSuccess: true, Value: { } holder })
+            {
+                foreach (RecordEntity record in leg)
+                    NetworkBlockLeg.MarkHeld(record, holder);
+            }
+            else if (unbanned.IsSuccess)
             {
                 restored++;
             }
@@ -308,6 +314,22 @@ public sealed class NetworkBlockService(
 
         await db.SaveChangesAsync(ct);
         return Result.Success(ToDto(block));
+    }
+
+    // A leg that was enforced later is younger than the block.
+    private Task<Result<string?>> UndoLegAsync(
+        NetworkBlock block,
+        IGrouping<Guid, RecordEntity> leg,
+        CancellationToken ct
+    )
+    {
+        DateTime recordedAt = leg.Max(record => record.CreatedAt);
+        DateTime placedAt = recordedAt > block.AppliedAt ? recordedAt : block.AppliedAt;
+        return ownBans.UndoAsync(
+            new(leg.Key, AuthEnums.Platform.Twitch, block.TargetTwitchUserId, placedAt),
+            () => twitchModeration.UnbanUserAsync(leg.Key, block.TargetTwitchUserId, ct),
+            ct
+        );
     }
 
     /// <summary>The legs an earlier lift attempt left un-restored; empty when no attempt has been made.</summary>

@@ -111,15 +111,17 @@ public class SpamCorrelationServiceTests : IDisposable
     }
 
     /// <summary>The reversal signs as the channel's owner, the acting moderator of an onboarded channel.</summary>
-    private SpamCampaignReversalExecutor NewReversalExecutor()
+    private SpamCampaignReversalExecutor NewReversalExecutor(AppDbContext db)
     {
         IActingModeratorResolverService acting = Substitute.For<IActingModeratorResolverService>();
         acting
             .ResolveAsync(Channel, Arg.Any<CancellationToken>())
             .Returns(Result.Success(new ActingModerator(Owner, "chan-ext")));
         return new SpamCampaignReversalExecutor(
+            db,
             NewModerationMock(),
             acting,
+            OwnBanUndoBuilder.Over(db),
             NullLogger<SpamCampaignReversalExecutor>.Instance
         );
     }
@@ -132,7 +134,7 @@ public class SpamCorrelationServiceTests : IDisposable
     )
     {
         using AppDbContext db = NewDbContext();
-        SpamCorrelationService service = new(db, NewReversalExecutor(), _time);
+        SpamCorrelationService service = new(db, NewReversalExecutor(db), _time);
         return await service.ObserveAsync(
             Channel,
             Skeleton,
@@ -156,7 +158,7 @@ public class SpamCorrelationServiceTests : IDisposable
         CohortObservation observation = await ObserveAsync(accountId, tier, settings);
 
         using AppDbContext db = NewDbContext();
-        SpamCorrelationService service = new(db, NewReversalExecutor(), _time);
+        SpamCorrelationService service = new(db, NewReversalExecutor(db), _time);
         await service.RecordActionedAsync(
             Channel,
             Skeleton,
@@ -208,7 +210,7 @@ public class SpamCorrelationServiceTests : IDisposable
 
         _time.Advance(TimeSpan.FromSeconds(20));
         using AppDbContext db = NewDbContext();
-        SpamCorrelationService fresh = new(db, NewReversalExecutor(), _time);
+        SpamCorrelationService fresh = new(db, NewReversalExecutor(db), _time);
 
         CohortObservation lurker = await fresh.ObserveAsync(
             Channel,
@@ -310,6 +312,52 @@ public class SpamCorrelationServiceTests : IDisposable
                 SpamCampaignReversalExecutor.SystemActorId,
                 "an audit trail has to name WHO/WHAT reversed it"
             );
+    }
+
+    [Fact]
+    public async Task AnAccountAMassBanStillHolds_StaysBanned_AndTheCampaignSaysSo()
+    {
+        await AddStrangersAsync(20);
+        _time.Advance(TimeSpan.FromSeconds(10));
+        await ObserveAndActionAsync("stranger0", SpamTrustTier.Untrusted);
+        await ObserveAndActionAsync("stranger1", SpamTrustTier.Untrusted);
+        using (AppDbContext db = NewDbContext())
+        {
+            Channel channel = await db.Channels.SingleAsync();
+            channel.TwitchChannelId = "9001";
+            db.MassBanBatches.Add(
+                new MassBanBatch
+                {
+                    OperatorUserId = Owner,
+                    OperatorDisplayName = "Owner",
+                    ChannelTwitchId = "9001",
+                    ChannelLogin = "chan",
+                    ChannelId = Channel,
+                    Action = MassBanAction.Ban,
+                    RequestedAt = _time.GetUtcNow().UtcDateTime,
+                    CompletedAt = _time.GetUtcNow().UtcDateTime,
+                    Targets =
+                    [
+                        new MassBanBatchTarget
+                        {
+                            TwitchUserId = "stranger0",
+                            Banned = true,
+                            ProcessedAt = _time.GetUtcNow().UtcDateTime,
+                        },
+                    ],
+                }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        await AddRegularsAsync(15);
+
+        _unbannedAccounts.Should().Equal("stranger1");
+        SpamCampaignRecord record = Stored();
+        record.ReversedAt.Should().NotBeNull("nothing failed");
+        record.RestoredAccountCount.Should().Be(1);
+        record.RestorationFailedAccountIds.Should().BeEmpty();
+        record.ReversalReason.Should().Contain("regulars").And.Contain("1 account stays banned");
     }
 
     [Fact]
@@ -501,7 +549,7 @@ public class SpamCorrelationServiceTests : IDisposable
 
         using (AppDbContext db = NewDbContext())
         {
-            SpamCorrelationService service = new(db, NewReversalExecutor(), _time);
+            SpamCorrelationService service = new(db, NewReversalExecutor(db), _time);
             await service.RecordActionedAsync(
                 Channel,
                 Skeleton,
@@ -577,7 +625,7 @@ public class SpamCorrelationServiceTests : IDisposable
     {
         // Correlating on "gg" would gather half the channel into one cohort seconds after a good play.
         using AppDbContext db = NewDbContext();
-        SpamCorrelationService service = new(db, NewReversalExecutor(), _time);
+        SpamCorrelationService service = new(db, NewReversalExecutor(db), _time);
 
         for (int i = 0; i < 20; i++)
             await service.ObserveAsync(
