@@ -156,12 +156,14 @@ public sealed class EventStoreExportStreamTests
     [Fact]
     public async Task A_client_that_leaves_stops_the_query()
     {
+        TaskCompletionSource started = new();
         TaskCompletionSource stopped = new();
         AfterPosition(0, _ => Task.FromResult(Rows(1, FullBatch)));
         AfterPosition(
             FullBatch,
             async queryToken =>
             {
+                started.TrySetResult();
                 using CancellationTokenRegistration registration = queryToken.Register(() =>
                     stopped.TrySetResult()
                 );
@@ -172,9 +174,13 @@ public sealed class EventStoreExportStreamTests
         using IHost host = await StartAsync();
 
         HttpResponseMessage response = await ExportAsync(host);
-        Stream body = await response.Content.ReadAsStreamAsync();
-        await body.ReadExactlyAsync(new byte[1]).AsTask().WaitAsync(Patience);
-        await body.DisposeAsync();
+        StreamReader body = new(await response.Content.ReadAsStreamAsync());
+        // The server asks for the next rows only after the client took the first ones.
+        for (int i = 0; i < FullBatch; i++)
+            await body.ReadLineAsync().WaitAsync(Patience);
+        await started.Task.WaitAsync(Patience);
+        stopped.Task.IsCompleted.Should().BeFalse("the client is still there");
+        body.Dispose();
         response.Dispose();
 
         await stopped.Task.WaitAsync(Patience);
