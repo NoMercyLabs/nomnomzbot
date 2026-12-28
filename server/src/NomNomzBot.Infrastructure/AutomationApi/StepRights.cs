@@ -50,6 +50,11 @@ internal static class StepRights
         ("voicetriggers:write", ["switch_voice_trigger"]),
         ("timers:write", ["switch_timer"]),
         ("feature:write", ["switch_feature"]),
+        ("engagement:write", ["switch_greetings"]),
+        ("dashboard:replay", ["replay_activity"]),
+        ("picklists:write", ["change_pick_list"]),
+        // A VIP may write quotes on the dashboard. A key asks for a moderator, as for every other step.
+        ("quotes:delete", ["add_quote", "delete_quote", "edit_quote"]),
         (
             "chat:send",
             [
@@ -86,7 +91,13 @@ internal static class StepRights
         ("roles:manage", ["unwhitelist", "whitelist"]),
         (
             "viewerdata:write",
-            ["adjust_viewer_data", "clear_viewer_data", "set_pronoun", "set_viewer_data"]
+            [
+                "adjust_viewer_data",
+                "clear_viewer_data",
+                "delete_viewer_data",
+                "set_pronoun",
+                "set_viewer_data",
+            ]
         ),
         (
             "economy:account:adjust",
@@ -106,7 +117,16 @@ internal static class StepRights
         ("economy:games:write", ["play_game", "switch_game"]),
         ("games:session:start", ["start_live_game"]),
         ("games:session:cancel", ["cancel_live_game"]),
-        ("giveaways:write", ["draw_giveaway", "enter_giveaway", "open_giveaway"]),
+        (
+            "giveaways:write",
+            [
+                "close_giveaway",
+                "draw_giveaway",
+                "enter_giveaway",
+                "open_giveaway",
+                "redraw_giveaway",
+            ]
+        ),
         ("reward:manage", ["redemption_timer", "reward_update"]),
         ("reward:redemption:fulfill", ["redemption_fulfill"]),
         ("reward:redemption:refund", ["redemption_refund"]),
@@ -135,6 +155,7 @@ internal static class StepRights
         (
             "widget:write",
             [
+                "set_overlay_color",
                 "set_widget_setting",
                 "show_raid_recap",
                 "stage_effect",
@@ -142,8 +163,19 @@ internal static class StepRights
                 "widget_event",
             ]
         ),
-        ("media:moderate", ["media_playback", "show_media", "submit_media"]),
-        ("sounds:write", ["play_sound", "stop_sound"]),
+        (
+            "media:moderate",
+            [
+                "media_move",
+                "media_playback",
+                "media_remove",
+                "media_review",
+                "show_media",
+                "submit_media",
+            ]
+        ),
+        ("media:write", ["switch_media_share"]),
+        ("sounds:write", ["play_sound", "set_audio_mix", "stop_sound", "switch_sound"]),
         ("tts:voice:test", ["play_tts", "tts_synthesize"]),
         ("tts:playback:control", ["scene_release", "scene_reserve", "tts_playback"]),
         ("tts:queue:review", ["tts_review"]),

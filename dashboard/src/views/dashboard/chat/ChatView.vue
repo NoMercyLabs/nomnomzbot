@@ -315,7 +315,7 @@ const canSeeAttention = computed<boolean>(() =>
 const canResolve = computed<boolean>(() =>
   access.can('moderation:queue:resolve'));
 const attention = useChatAttention(channelId, canSeeAttention);
-// The bot reads and releases a raid wave behind this one permission.
+// The banner is there to release accounts, so it shows only for a person who may do that.
 const canReviewRaids = computed(() =>
   !viewerMode.value && access.can('moderation:suspicioususer:write'));
 const decision = useQueueDecision(channelId);

@@ -39,7 +39,7 @@ public class RaidWavesController(
     /// The raid waves a person still has to look at, newest first: the accounts the bot holds back, or the ones it
     /// saw in the last day when it only watched.
     /// </summary>
-    [RequireAction("moderation:suspicioususer:write")]
+    [RequireAction("moderation:suspicioususer:read")]
     [HttpGet]
     [ProducesResponseType<StatusResponseDto<List<RaidWaveReviewDto>>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ListWaves(string channelId, CancellationToken ct)
