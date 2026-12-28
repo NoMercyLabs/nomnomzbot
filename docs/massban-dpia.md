@@ -107,7 +107,7 @@ These have no end date:
 - **Erase the data.** The reason is cleared. Rows of an action that failed are deleted.
   Rows of an action that worked, or still waits, keep the Twitch ID until the batch is deleted. Otherwise an erasure
   would wipe out a ban. The note that an account was freed by hand is deleted, so a later list can restrict it again.
-  An erasure does not clear the event log yet (WP-IAM-10).
+  The event log loses the person's ID, name and own words. A moderator's reason about them stays there.
 - **Write to us.** The privacy policy names an address for people who cannot or do not want to sign in.
   It also has a section about bans across channels.
 
@@ -136,7 +136,7 @@ Against:
 - One wrong name on a list can hide a person in many channels at once.
 - The person is not told. The privacy policy says whom to ask, but only to someone who looks there.
 - After 90 days a wrong list cannot be taken back with one button, while its restrictions stay.
-- The event log has no end date, and an erasure does not reach it yet.
+- The event log has no end date. An erasure clears the person from it, but not a moderator's reason.
 
 ## 8. Risks
 
@@ -144,7 +144,7 @@ Against:
 | --- | --- | --- |
 | A wrong or spiteful list | Restrict only, the yes of the streamer, the wait while live, one button that takes the whole list back for 90 days | High: nobody checks the reason, only the moderator who started the list can take it back, and no page shows a channel which accounts are restricted |
 | The person does not know | Nothing | High: no notice and no appeal for a restriction |
-| Data stays too long | Lists deleted after 90 days, or with a deleted channel; reason cleared on erasure | Medium: the event log has no end date, and an erasure does not reach it yet |
+| Data stays too long | Lists deleted after 90 days, or with a deleted channel; reason cleared on erasure; an erasure clears the person from the event log | Low: the event log has no end date, and a moderator's reason stays in it |
 | Restricted again after a moderator lifted it | A lifted restriction is remembered, also after the list is deleted | Low: the bot can only remember what it saw. After 90 days it does not see a lift in a channel that never signed up |
 | A streamer never agreed | Streamers who use the bot decide themselves | Medium: a note by a moderator is enough for a channel that never signed up |
 | A harmful reason spreads | Not sent to, shown in or stored for other channels | Low: it stays in the log of the channel that banned |
@@ -157,7 +157,6 @@ These points are still open. The first two need work before the bot recommends t
 
 - A way for a person to learn about a restriction and object to it.
 - A page that shows a channel which accounts are restricted.
-- An erasure that also reaches the event log.
 
 Questions for a lawyer: who is responsible for what between NoMercy Labs and the streamers, whether and when
 the people on a list must be told, and whether the data protection authority must be consulted first.
