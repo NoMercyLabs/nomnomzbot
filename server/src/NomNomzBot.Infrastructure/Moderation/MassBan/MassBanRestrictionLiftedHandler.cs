@@ -38,25 +38,7 @@ public sealed class MassBanRestrictionLiftedHandler(IApplicationDbContext db)
         if (string.IsNullOrEmpty(channelTwitchId))
             return;
 
-        List<MassBanBatchTarget> restricted = await db
-            .MassBanBatches.Where(batch =>
-                batch.ChannelTwitchId == channelTwitchId && batch.Action == MassBanAction.Restrict
-            )
-            .SelectMany(batch => batch.Targets)
-            .Where(target =>
-                target.TwitchUserId == @event.UserId
-                && target.Banned
-                && target.NextAttemptAt == null
-            )
-            .ToListAsync(ct);
-        if (restricted.Count == 0)
-            return;
-
-        foreach (MassBanBatchTarget target in restricted)
-        {
-            target.Banned = false;
-            target.Error = MassBanTargetMark.LiftedByHand;
-        }
+        await MassBanLiftMarks.MarkAsync(db, channelTwitchId, @event.UserId, ct);
         await db.SaveChangesAsync(ct);
     }
 }

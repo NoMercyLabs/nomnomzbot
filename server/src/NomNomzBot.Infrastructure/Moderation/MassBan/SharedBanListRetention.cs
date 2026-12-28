@@ -22,7 +22,7 @@ namespace NomNomzBot.Infrastructure.Moderation.MassBan;
 /// </summary>
 internal static class SharedBanListRetention
 {
-    private const string RestrictLegMark = $"\"Action\":\"{NetworkNukeService.RestrictAction}\"";
+    internal const string RestrictLegMark = $"\"Action\":\"{NetworkNukeService.RestrictAction}\"";
 
     /// <summary>Deletes what ended at or before <paramref name="endedBefore"/>; returns how many lists went.</summary>
     public static async Task<int> TrimAsync(

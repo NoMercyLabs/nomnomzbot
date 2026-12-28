@@ -469,7 +469,7 @@ public sealed class NetworkNukeService(
     );
 
     /// <summary>The recorded leg shape — a superset of ModerationService's action data (same JSON reader).</summary>
-    private sealed class NukeActionData
+    internal sealed class NukeActionData
     {
         public string Action { get; set; } = null!;
         public string TargetUserId { get; set; } = null!;
