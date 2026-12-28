@@ -52,6 +52,8 @@ interface NnzChatMessageReceived {
   replyParentUserName?: string | null;
   /** Login of the user being replied to; Twitch prefixes a reply's text with "@" plus this or the display name. */
   replyParentUserLogin?: string | null;
+  /** Platform id of the user being replied to; an erasure finds their quoted words by it. Null when the platform does not send it. */
+  replyParentUserId?: string | null;
   /** Display name of the user who started the reply thread (Twitch thread_user_name). For a reply to the bot's own answer, this is the viewer the bot answered. */
   replyThreadUserName?: string | null;
   /** The Twitch id of the channel the line came from in shared chat. Empty when it came from this channel. */
@@ -906,13 +908,15 @@ interface NnzCommandOutcomeDto {
   songRequest?: NnzSongRequestOutcomeDto | null;
 }
 
-/** A channel event as a chat line. Type is the live event name (follow, hype_train_begin); Amount is its headline number (bits, viewers, level, subs given, seconds of ads, goal amount). */
+/** A channel event as a chat line. Type is the live event name (follow, hype_train_begin); Amount is its headline number (bits, viewers, level, subs given, seconds of ads, goal amount). AmountDisplay is the price of a Super Chat or Super Sticker, ImageUrl the picture of the sticker. */
 interface NnzChatEventDto {
   type: string;
   amount?: number | null;
   title?: string | null;
   tier?: string | null;
   months?: number | null;
+  amountDisplay?: string | null;
+  imageUrl?: string | null;
 }
 
 /** A redemption as a chat line. Kind is reward | automatic_reward | power_up | custom_power_up; CostUnit is channel_points | bits. */
@@ -1480,7 +1484,7 @@ interface NnzTemplateHelperMap {
   'ad.seconds': 'The length of the coming ad break in seconds (e.g. "90")';
   'ad.when': 'When the next ad starts (e.g. "in ~3 minutes")';
   'also_said': '"They also said: ..." followed by the resub message, pre-formatted with a lead-in and quotes; empty when the resubscriber didn\'t write one';
-  'amount': 'What the cheer was worth, ready to read: the bits, or the Super Chat money';
+  'amount': 'What the cheer was worth, ready to read: the bits, the Kicks, or the Super Chat money';
   'anonymous': 'Whether the sender chose to stay anonymous ("true"/"false")';
   'args': 'Everything typed after the command, as one text';
   'args.<n>': 'Command argument N (e.g. {args.1} is the first word after the command)';

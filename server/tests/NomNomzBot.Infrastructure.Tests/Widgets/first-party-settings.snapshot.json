@@ -1652,6 +1652,97 @@
         },
         {
           "Field": {
+            "Key": "anchor",
+            "Label": {
+              "Key": "widget.shared.anchor.label",
+              "Text": null
+            },
+            "Type": "select",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.anchor.help",
+              "Text": null
+            },
+            "Options": [
+              {
+                "Value": "top-left",
+                "Label": {
+                  "Key": "widget.option.anchor.top_left",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "top",
+                "Label": {
+                  "Key": "widget.option.anchor.top",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "top-right",
+                "Label": {
+                  "Key": "widget.option.anchor.top_right",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "left",
+                "Label": {
+                  "Key": "widget.option.anchor.left",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "center",
+                "Label": {
+                  "Key": "widget.option.anchor.center",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "right",
+                "Label": {
+                  "Key": "widget.option.anchor.right",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom-left",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom_left",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom-right",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom_right",
+                  "Text": null
+                }
+              }
+            ],
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String center"
+        },
+        {
+          "Field": {
             "Key": "gameType",
             "Label": {
               "Key": "widget.drop_game.gameType.label",
@@ -6091,6 +6182,55 @@
         },
         {
           "Field": {
+            "Key": "anchor",
+            "Label": {
+              "Key": "widget.shared.anchor.label",
+              "Text": null
+            },
+            "Type": "select",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.anchor.help",
+              "Text": null
+            },
+            "Options": [
+              {
+                "Value": "top",
+                "Label": {
+                  "Key": "widget.option.anchor.top",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "center",
+                "Label": {
+                  "Key": "widget.option.anchor.center",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom",
+                  "Text": null
+                }
+              }
+            ],
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String center"
+        },
+        {
+          "Field": {
             "Key": "intensity",
             "Label": {
               "Key": "widget.stage.intensity.label",
@@ -6146,6 +6286,97 @@
         "media_pop_show"
       ],
       "Fields": [
+        {
+          "Field": {
+            "Key": "anchor",
+            "Label": {
+              "Key": "widget.shared.anchor.label",
+              "Text": null
+            },
+            "Type": "select",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.anchor.help",
+              "Text": null
+            },
+            "Options": [
+              {
+                "Value": "top-left",
+                "Label": {
+                  "Key": "widget.option.anchor.top_left",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "top",
+                "Label": {
+                  "Key": "widget.option.anchor.top",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "top-right",
+                "Label": {
+                  "Key": "widget.option.anchor.top_right",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "left",
+                "Label": {
+                  "Key": "widget.option.anchor.left",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "center",
+                "Label": {
+                  "Key": "widget.option.anchor.center",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "right",
+                "Label": {
+                  "Key": "widget.option.anchor.right",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom-left",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom_left",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom-right",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom_right",
+                  "Text": null
+                }
+              }
+            ],
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String center"
+        },
         {
           "Field": {
             "Key": "defaultWidth",
@@ -7605,6 +7836,55 @@
         "ChatMessage"
       ],
       "Fields": [
+        {
+          "Field": {
+            "Key": "anchor",
+            "Label": {
+              "Key": "widget.shared.anchor.label",
+              "Text": null
+            },
+            "Type": "select",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.anchor.help",
+              "Text": null
+            },
+            "Options": [
+              {
+                "Value": "top",
+                "Label": {
+                  "Key": "widget.option.anchor.top",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "center",
+                "Label": {
+                  "Key": "widget.option.anchor.center",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom",
+                  "Text": null
+                }
+              }
+            ],
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String top"
+        },
         {
           "Field": {
             "Key": "density",
@@ -10028,6 +10308,55 @@
         },
         {
           "Field": {
+            "Key": "anchor",
+            "Label": {
+              "Key": "widget.shared.anchor.label",
+              "Text": null
+            },
+            "Type": "select",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.anchor.help",
+              "Text": null
+            },
+            "Options": [
+              {
+                "Value": "top",
+                "Label": {
+                  "Key": "widget.option.anchor.top",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "center",
+                "Label": {
+                  "Key": "widget.option.anchor.center",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom",
+                  "Text": null
+                }
+              }
+            ],
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String top"
+        },
+        {
+          "Field": {
             "Key": "maxHeight",
             "Label": {
               "Key": "widget.raid_recap.maxHeight.label",
@@ -11076,6 +11405,97 @@
         },
         {
           "Field": {
+            "Key": "anchor",
+            "Label": {
+              "Key": "widget.shared.anchor.label",
+              "Text": null
+            },
+            "Type": "select",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.anchor.help",
+              "Text": null
+            },
+            "Options": [
+              {
+                "Value": "top-left",
+                "Label": {
+                  "Key": "widget.option.anchor.top_left",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "top",
+                "Label": {
+                  "Key": "widget.option.anchor.top",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "top-right",
+                "Label": {
+                  "Key": "widget.option.anchor.top_right",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "left",
+                "Label": {
+                  "Key": "widget.option.anchor.left",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "center",
+                "Label": {
+                  "Key": "widget.option.anchor.center",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "right",
+                "Label": {
+                  "Key": "widget.option.anchor.right",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom-left",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom_left",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom-right",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom_right",
+                  "Text": null
+                }
+              }
+            ],
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String center"
+        },
+        {
+          "Field": {
             "Key": "line",
             "Label": {
               "Key": "widget.scene_starting.line.label",
@@ -11319,6 +11739,97 @@
         },
         {
           "Field": {
+            "Key": "anchor",
+            "Label": {
+              "Key": "widget.shared.anchor.label",
+              "Text": null
+            },
+            "Type": "select",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.anchor.help",
+              "Text": null
+            },
+            "Options": [
+              {
+                "Value": "top-left",
+                "Label": {
+                  "Key": "widget.option.anchor.top_left",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "top",
+                "Label": {
+                  "Key": "widget.option.anchor.top",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "top-right",
+                "Label": {
+                  "Key": "widget.option.anchor.top_right",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "left",
+                "Label": {
+                  "Key": "widget.option.anchor.left",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "center",
+                "Label": {
+                  "Key": "widget.option.anchor.center",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "right",
+                "Label": {
+                  "Key": "widget.option.anchor.right",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom-left",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom_left",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom-right",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom_right",
+                  "Text": null
+                }
+              }
+            ],
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String center"
+        },
+        {
+          "Field": {
             "Key": "line",
             "Label": {
               "Key": "widget.scene_brb.line.label",
@@ -11481,6 +11992,97 @@
             "ShowWhenValue": null
           },
           "Default": "String sticker"
+        },
+        {
+          "Field": {
+            "Key": "anchor",
+            "Label": {
+              "Key": "widget.shared.anchor.label",
+              "Text": null
+            },
+            "Type": "select",
+            "Group": {
+              "Key": "widget.group.layout",
+              "Text": null
+            },
+            "Default": null,
+            "Help": {
+              "Key": "widget.shared.anchor.help",
+              "Text": null
+            },
+            "Options": [
+              {
+                "Value": "top-left",
+                "Label": {
+                  "Key": "widget.option.anchor.top_left",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "top",
+                "Label": {
+                  "Key": "widget.option.anchor.top",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "top-right",
+                "Label": {
+                  "Key": "widget.option.anchor.top_right",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "left",
+                "Label": {
+                  "Key": "widget.option.anchor.left",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "center",
+                "Label": {
+                  "Key": "widget.option.anchor.center",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "right",
+                "Label": {
+                  "Key": "widget.option.anchor.right",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom-left",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom_left",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom",
+                  "Text": null
+                }
+              },
+              {
+                "Value": "bottom-right",
+                "Label": {
+                  "Key": "widget.option.anchor.bottom_right",
+                  "Text": null
+                }
+              }
+            ],
+            "Min": null,
+            "Max": null,
+            "Step": null,
+            "Picker": null,
+            "ShowWhenKey": null,
+            "ShowWhenValue": null
+          },
+          "Default": "String center"
         },
         {
           "Field": {
@@ -12153,6 +12755,7 @@
     },
     "drop_game": {
       "accentColor": "String #ff2d6f",
+      "anchor": "String center",
       "gameType": "String parachute",
       "hideAfterMs": "Int32 12000",
       "overlayTheme": "String sticker",
@@ -12315,10 +12918,12 @@
     },
     "stage": {
       "accentColor": "String #ff2d6f",
+      "anchor": "String center",
       "intensity": "Int32 5",
       "overlayTheme": "String sticker"
     },
     "media_pop": {
+      "anchor": "String center",
       "defaultAnimation": "String pop",
       "defaultFit": "String contain",
       "defaultHeight": "Int32 270",
@@ -12368,6 +12973,7 @@
       "target": "String "
     },
     "emote_wall": {
+      "anchor": "String top",
       "animation": "String float",
       "density": "Int32 30",
       "maxHeight": "Int32 0",
@@ -12446,6 +13052,7 @@
     },
     "raid_recap": {
       "accentColor": "String #ff2d6f",
+      "anchor": "String top",
       "holdSeconds": "Int32 60",
       "hueByDay": "Boolean False",
       "labels": {
@@ -12526,6 +13133,7 @@
     },
     "scene_starting": {
       "accentColor": "String #ff2d6f",
+      "anchor": "String center",
       "doneText": "String Any moment now",
       "fillScreen": "Boolean True",
       "line": "String Starting soon",
@@ -12536,6 +13144,7 @@
     },
     "scene_brb": {
       "accentColor": "String #ff2d6f",
+      "anchor": "String center",
       "fillScreen": "Boolean True",
       "line": "String Be right back",
       "note": "String Stretch your legs and get some water.",
@@ -12543,6 +13152,7 @@
     },
     "scene_ending": {
       "accentColor": "String #ff2d6f",
+      "anchor": "String center",
       "fillScreen": "Boolean True",
       "line": "String Thanks for watching",
       "note": "String See you next stream.",
