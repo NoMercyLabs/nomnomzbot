@@ -276,21 +276,37 @@ onUnmounted(() => {
   bottom: 4rem;
 }
 /* Each theme draws the runner the way it draws its panels: sticker and print get a hard outline with an offset
-   shadow (print's in its lime surface), ink gets its white ring, classic keeps the soft shadow above. */
-[data-nnz-theme='sticker'] .runner,
-[data-nnz-theme='print'] .runner,
-[data-nnz-theme='ink'] .runner {
-  -webkit-text-stroke: 0.5rem var(--nnz-line);
+   shadow (print's in its lime surface); ink and classic get an outline in their dark surface, ink with its white
+   ring around it and classic with the soft shadow above. */
+.runner {
+  --edge: var(--nnz-line);
+  -webkit-text-stroke: 0.5rem var(--edge);
   paint-order: stroke fill;
+}
+[data-nnz-theme='ink'] .runner,
+[data-nnz-theme='classic'] .runner {
+  --edge: var(--nnz-surface);
 }
 /* A drop-shadow filter shadows the outlined glyph as one shape; a text-shadow skips the outline and looks smeared. */
 [data-nnz-theme='sticker'] .runner {
   text-shadow: none;
   filter: drop-shadow(0.375rem 0.375rem 0 var(--nnz-line));
 }
+/* The shadow without an offset fills the middle of a thick letter, which the outline does not reach. */
 [data-nnz-theme='print'] .runner {
-  text-shadow: none;
+  text-shadow: 0 0 0 var(--edge);
   filter: drop-shadow(0.5rem 0.5rem 0 var(--nnz-surface));
+}
+[data-nnz-theme='classic'] .runner {
+  text-shadow: 0 0 0 var(--edge), 0 0.25rem 1rem rgba(0, 0, 0, 0.55); /* theme-exempt: the soft shadow of the runner above */
+}
+/* Four hard shadows, one to each side, draw the ring. */
+[data-nnz-theme='ink'] .runner {
+  --ring: 0.1875rem;
+  text-shadow: 0 0 0 var(--edge);
+  filter:
+    drop-shadow(var(--ring) 0 0 var(--nnz-line)) drop-shadow(calc(-1 * var(--ring)) 0 0 var(--nnz-line))
+    drop-shadow(0 var(--ring) 0 var(--nnz-line)) drop-shadow(0 calc(-1 * var(--ring)) 0 var(--nnz-line));
 }
 @keyframes nnz-run-across {
   from { transform: translateX(-100%); }
