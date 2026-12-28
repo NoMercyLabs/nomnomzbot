@@ -29,7 +29,7 @@ namespace NomNomzBot.Infrastructure.Music.PipelineActions;
 
 /// <summary>
 /// Wrong-song action (the legacy <c>!wrongsong</c>): undoes the TRIGGERING user's most recent song request.
-/// Requests are attributed by display name — exactly how <c>song_request</c> enqueues them.
+/// Requests belong to a stored person; the display name counts only for a request without one.
 ///
 /// <para>
 /// Given a song code (<c>!wrongsong K7QM</c>) it retracts THAT request. Without one it falls back to the
@@ -104,6 +104,7 @@ public sealed class SongWrongAction : ICommandAction
     {
         string broadcasterId = ctx.BroadcasterId.ToString();
         MusicQueue queue = await _music.GetQueueAsync(broadcasterId, ctx.CancellationToken);
+        SongRequester caller = await _music.CallerAsync(ctx);
 
         // "!wrongsong K7QM" — the first chat argument, the same slot every other arg-taking action reads.
         string? requestedCode = ctx.Variables.TryGetValue("args.1", out string? firstArg) switch
@@ -117,7 +118,7 @@ public sealed class SongWrongAction : ICommandAction
         MusicQueueItem? item = null;
         for (int i = 0; i < queue.Queue.Count; i++)
         {
-            if (!IsCallers(queue.Queue[i], ctx))
+            if (!caller.Asked(queue.Queue[i].RequesterUserId, queue.Queue[i].RequestedBy))
                 continue;
 
             if (requestedCode is null)
@@ -143,7 +144,7 @@ public sealed class SongWrongAction : ICommandAction
             && numberArg.Length > 0
             && numberArg.All(char.IsAsciiDigit)
         )
-            return await RetractByQueueNumberAsync(ctx, queue, numberArg);
+            return await RetractByQueueNumberAsync(ctx, queue, caller, numberArg);
 
         // A code that names nothing of theirs is a mistake worth reporting, not a silent fallback to
         // "remove your latest" — that would retract a different song than the one they asked for.
@@ -158,14 +159,7 @@ public sealed class SongWrongAction : ICommandAction
         }
 
         if (item is null)
-            return await UndoThePlayingTrackAsync(ctx, queue);
-
-        static bool IsCallers(MusicQueueItem queued, PipelineExecutionContext context) =>
-            string.Equals(
-                queued.RequestedBy,
-                context.TriggeredByDisplayName,
-                StringComparison.OrdinalIgnoreCase
-            );
+            return await UndoThePlayingTrackAsync(ctx, queue, caller);
 
         RequestRetraction retraction = await _music.RetractRequestAsync(
             broadcasterId,
@@ -203,6 +197,7 @@ public sealed class SongWrongAction : ICommandAction
     private async Task<ActionResult> RetractByQueueNumberAsync(
         PipelineExecutionContext ctx,
         MusicQueue queue,
+        SongRequester caller,
         string numberArg
     )
     {
@@ -228,13 +223,7 @@ public sealed class SongWrongAction : ICommandAction
         }
 
         MusicQueueItem item = queue.Queue[position.Value];
-        if (
-            !string.Equals(
-                item.RequestedBy,
-                ctx.TriggeredByDisplayName,
-                StringComparison.OrdinalIgnoreCase
-            )
-        )
+        if (!caller.Asked(item.RequesterUserId, item.RequestedBy))
         {
             await SendSlotAsync(
                 ctx,
@@ -380,18 +369,13 @@ public sealed class SongWrongAction : ICommandAction
     /// </summary>
     private async Task<ActionResult> UndoThePlayingTrackAsync(
         PipelineExecutionContext ctx,
-        MusicQueue queue
+        MusicQueue queue,
+        SongRequester caller
     )
     {
         NowPlaying? playing = queue.CurrentTrack;
         bool playingIsTheirs =
-            playing is not null
-            && !string.IsNullOrEmpty(playing.RequestedBy)
-            && string.Equals(
-                playing.RequestedBy,
-                ctx.TriggeredByDisplayName,
-                StringComparison.OrdinalIgnoreCase
-            );
+            playing is not null && caller.Asked(playing.RequesterUserId, playing.RequestedBy);
 
         if (!playingIsTheirs)
         {

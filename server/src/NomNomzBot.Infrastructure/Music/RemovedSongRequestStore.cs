@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using System.Collections.Concurrent;
+using NomNomzBot.Application.Music.Services;
 
 namespace NomNomzBot.Infrastructure.Music;
 
@@ -116,16 +117,15 @@ public sealed class RemovedSongRequestStore
         ForgetWhere((_, entry) => entry.RequesterUserId == personId);
 
     /// <summary>
-    /// Drops the held requests made under one of these names in this channel. For a banned viewer, whose
-    /// songs no undo may bring back.
+    /// Drops the held requests of one requester in this channel. For a banned viewer, whose songs no undo
+    /// may bring back.
     /// </summary>
-    internal void ForgetRequester(string broadcasterId, IEnumerable<string> names)
-    {
-        HashSet<string> requesters = new(names, StringComparer.OrdinalIgnoreCase);
+    internal void ForgetRequester(string broadcasterId, SongRequester requester) =>
         ForgetWhere(
-            (channel, entry) => channel == broadcasterId && requesters.Contains(entry.RequestedBy)
+            (channel, entry) =>
+                channel == broadcasterId
+                && requester.Asked(entry.RequesterUserId, entry.RequestedBy)
         );
-    }
 
     private void ForgetWhere(Func<string, SongRequestEntry, bool> isMatch)
     {

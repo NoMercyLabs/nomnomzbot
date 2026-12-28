@@ -141,8 +141,10 @@ public sealed class SongRequestQueueReconcilerTests
 
         await sut.HandleAsync(PlaybackOf("spotify:track:a"));
 
-        PlayingRequester
+        string? requester = PlayingRequester
             .Of(store, PlaybackState.Idle, ChannelId.ToString(), "spotify:track:a")
+            ?.Name;
+        requester
             .Should()
             .NotBeNullOrEmpty("the handed-over request is now playing and keeps its requester");
 

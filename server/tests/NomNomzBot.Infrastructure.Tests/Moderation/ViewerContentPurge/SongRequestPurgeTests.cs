@@ -14,10 +14,14 @@ using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Domain.Music.Events;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
 using NomNomzBot.Infrastructure.Music;
+using NomNomzBot.Infrastructure.Platform;
+using NomNomzBot.Infrastructure.Platform.Auth;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Tests.Music;
+using NSubstitute;
 using static NomNomzBot.Infrastructure.Tests.Music.MusicServiceDirectorIntakeTests;
 using static NomNomzBot.Infrastructure.Tests.Music.MusicServiceSkipThroughDirectorTests;
 
@@ -53,8 +57,13 @@ public sealed class SongRequestPurgeTests
         before.Should().NotBeNull();
         before.IsPlaying.Should().BeTrue();
         before.RequestedBy.Should().Be("viewer-s1");
+        MainChannel mainChannel = new(
+            AuthTestBuilder.NewContext(),
+            Substitute.For<IChannelRegistry>(),
+            new CurrentTenantService()
+        );
         ViewerContentPurgeHandler purgeHandler = new(
-            [new SongRequestPurge(sut, new())],
+            [new SongRequestPurge(sut, new(), mainChannel)],
             new(AuthTestBuilder.NewContext()),
             NullLogger<ViewerContentPurgeHandler>.Instance
         );

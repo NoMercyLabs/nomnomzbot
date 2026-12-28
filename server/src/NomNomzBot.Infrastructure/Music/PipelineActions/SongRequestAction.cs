@@ -195,15 +195,12 @@ public sealed class SongRequestAction : ICommandAction
             ctx.BroadcasterId.ToString(),
             ctx.CancellationToken
         );
+        SongRequester caller = await _music.CallerAsync(ctx);
         for (int i = queue.Queue.Count - 1; i >= 0; i--)
         {
             MusicQueueItem candidate = queue.Queue[i];
             if (
-                string.Equals(
-                    candidate.RequestedBy,
-                    ctx.TriggeredByDisplayName,
-                    StringComparison.OrdinalIgnoreCase
-                )
+                caller.Asked(candidate.RequesterUserId, candidate.RequestedBy)
                 && string.Equals(candidate.TrackName, track.Name, StringComparison.Ordinal)
                 && string.Equals(candidate.Artist, track.Artist, StringComparison.Ordinal)
             )

@@ -74,7 +74,7 @@ public sealed class MainChannelMusicHistoryReader(
         CancellationToken cancellationToken = default
     ) => inner.ResolveRequestersAsync(displayNames, cancellationToken);
 
-    public Task<string?> RequesterNameOfAsync(
+    public Task<StoredSongRequester?> LastRequesterOfAsync(
         Guid broadcasterId,
         string trackUri,
         DateTime since,
@@ -82,7 +82,7 @@ public sealed class MainChannelMusicHistoryReader(
     ) =>
         mainChannel.RunAsync(
             broadcasterId,
-            main => inner.RequesterNameOfAsync(main, trackUri, since, cancellationToken),
+            main => inner.LastRequesterOfAsync(main, trackUri, since, cancellationToken),
             cancellationToken
         );
 }

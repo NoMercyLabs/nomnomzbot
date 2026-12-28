@@ -55,8 +55,8 @@ public interface IMusicHistoryReader
         CancellationToken cancellationToken = default
     );
 
-    /// <summary>The display name of who last requested <paramref name="trackUri"/> since <paramref name="since"/>, or null.</summary>
-    Task<string?> RequesterNameOfAsync(
+    /// <summary>Who last requested <paramref name="trackUri"/> since <paramref name="since"/>, or null.</summary>
+    Task<StoredSongRequester?> LastRequesterOfAsync(
         Guid broadcasterId,
         string trackUri,
         DateTime since,

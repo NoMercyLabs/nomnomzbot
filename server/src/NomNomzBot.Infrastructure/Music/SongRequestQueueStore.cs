@@ -331,5 +331,17 @@ public sealed record SongRequestEntry(
     // The album and the provider the request was resolved from. Null for an entry restored from the
     // persisted queue (it has no column for them yet): the provider is then read back from the track uri.
     string? Album = null,
-    string? Provider = null
-);
+    string? Provider = null,
+    // The platform the requester asked on. Null for a request without a viewer, and after a restart.
+    string? RequesterPlatform = null
+)
+{
+    /// <summary>The fair-queue owner of this request.</summary>
+    public string OwnerKey => OwnerKeyOf(RequesterUserId, RequestedBy);
+
+    /// <summary>
+    /// One key per person: two people on two platforms can carry one name, so the stored person comes first
+    /// and the name only stands in for a request without one.
+    /// </summary>
+    public static string OwnerKeyOf(Guid? personId, string name) => personId?.ToString() ?? name;
+}

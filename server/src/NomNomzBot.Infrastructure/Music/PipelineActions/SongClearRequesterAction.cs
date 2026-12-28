@@ -12,6 +12,7 @@
 using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Music.Services;
+using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Music.PipelineActions;
 
@@ -60,7 +61,8 @@ public sealed class SongClearRequesterAction : ICommandAction
         int removed = await _music.RemoveAllFromRequesterAsync(
             ctx.BroadcasterId.ToString(),
             requester,
-            ctx.CancellationToken
+            ctx.CancellationToken,
+            ctx.PlatformOfTriggeringUser()
         );
         return ActionResult.Success($"removed {removed} song(s) requested by {requester}");
     }

@@ -18,8 +18,8 @@ using NomNomzBot.Application.Music.Services;
 namespace NomNomzBot.Infrastructure.Services.Viewer;
 
 /// <summary>
-/// Reads the live queue and keeps only the caller's own requests. A queue item names its requester by the
-/// name chat saw, so it matches the caller's display name or login, case-insensitively.
+/// Reads the live queue and keeps only the caller's own requests. A request without a stored person matches
+/// on the caller's display name or login.
 /// </summary>
 public sealed class ViewerSelfQueueService(IApplicationDbContext db, IMusicService music)
     : IViewerSelfQueueService
@@ -37,12 +37,13 @@ public sealed class ViewerSelfQueueService(IApplicationDbContext db, IMusicServi
         if (caller is null)
             return Result.Failure<ViewerQueueDto>("User not found.", "NOT_FOUND");
 
+        SongRequester requester = new(callerUserId, [caller.DisplayName, caller.Username]);
         MusicQueue queue = await music.GetQueueAsync(channelId.ToString(), ct);
         List<ViewerQueuedSongDto> mine = [];
         for (int index = 0; index < queue.Queue.Count; index++)
         {
             MusicQueueItem item = queue.Queue[index];
-            if (IsCaller(item.RequestedBy, caller.DisplayName, caller.Username))
+            if (requester.Asked(item.RequesterUserId, item.RequestedBy))
                 mine.Add(
                     new(
                         QueueNumbering.NumberOf(index),
@@ -57,11 +58,4 @@ public sealed class ViewerSelfQueueService(IApplicationDbContext db, IMusicServi
 
         return Result.Success(new ViewerQueueDto(queue.Queue.Count, mine));
     }
-
-    private static bool IsCaller(string? requestedBy, string? displayName, string username) =>
-        requestedBy is not null
-        && (
-            string.Equals(requestedBy, displayName, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(requestedBy, username, StringComparison.OrdinalIgnoreCase)
-        );
 }

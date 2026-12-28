@@ -33,7 +33,7 @@ namespace NomNomzBot.Infrastructure.Music;
 /// </summary>
 internal static class PlayingRequester
 {
-    public static string? Of(
+    public static PlayingSongRequester? Of(
         ISongRequestQueueStore queueStore,
         PlaybackState directorState,
         string broadcasterId,
@@ -47,18 +47,32 @@ internal static class PlayingRequester
             directorState.Item is { RequestedBy: { Length: > 0 } directorRequester } item
             && string.Equals(item.Uri, playingTrackUri, StringComparison.Ordinal)
         )
-            return directorRequester;
+            return new(
+                directorRequester,
+                item.OwnerKey,
+                item.RequesterUserId,
+                item.RequesterPlatform
+            );
 
-        SongRequestEntry? inFlight = queueStore.GetInFlight(broadcasterId);
-        if (string.Equals(inFlight?.TrackUri, playingTrackUri, StringComparison.Ordinal))
-            return inFlight?.RequestedBy;
+        return RequesterOf(queueStore.GetInFlight(broadcasterId), playingTrackUri)
+            ?? RequesterOf(queueStore.GetPlayingRequest(broadcasterId), playingTrackUri);
+    }
 
-        SongRequestEntry? playing = queueStore.GetPlayingRequest(broadcasterId);
-
-        return string.Equals(playing?.TrackUri, playingTrackUri, StringComparison.Ordinal) switch
+    private static PlayingSongRequester? RequesterOf(
+        SongRequestEntry? request,
+        string playingTrackUri
+    ) =>
+        (
+            request is not null
+            && string.Equals(request.TrackUri, playingTrackUri, StringComparison.Ordinal)
+        ) switch
         {
-            true => playing?.RequestedBy,
+            true => new(
+                request.RequestedBy,
+                request.OwnerKey,
+                request.RequesterUserId,
+                request.RequesterPlatform
+            ),
             false => null,
         };
-    }
 }

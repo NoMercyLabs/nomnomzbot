@@ -260,7 +260,7 @@ public sealed class MusicHistoryReader(IApplicationDbContext db) : IMusicHistory
         return found;
     }
 
-    public async Task<string?> RequesterNameOfAsync(
+    public async Task<StoredSongRequester?> LastRequesterOfAsync(
         Guid broadcasterId,
         string trackUri,
         DateTime since,
@@ -283,7 +283,8 @@ public sealed class MusicHistoryReader(IApplicationDbContext db) : IMusicHistory
             [id],
             cancellationToken
         );
-        return people.GetValueOrDefault(id)?.DisplayName ?? id;
+        User? person = people.GetValueOrDefault(id);
+        return new(person?.DisplayName ?? id, person?.Id, platform);
     }
 
     /// <summary>Who requested this track since <paramref name="since"/>, newest request first.</summary>

@@ -19,12 +19,16 @@ using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Music.Dtos;
 using NomNomzBot.Domain.Chat.Interfaces;
+using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Music.Events;
 using NomNomzBot.Domain.Music.Interfaces;
+using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Integrations;
 using NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
 using NomNomzBot.Infrastructure.Music;
 using NomNomzBot.Infrastructure.Music.PipelineActions;
+using NomNomzBot.Infrastructure.Platform;
+using NomNomzBot.Infrastructure.Platform.Auth;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
@@ -41,6 +45,7 @@ public sealed class SongRequestQueueEditorTests
     private static readonly Guid ViewerId = Guid.Parse("0192a000-0000-7000-8000-00000000ab18");
     private static readonly string Channel = ChannelId.ToString();
 
+    private readonly MusicTestDbContext _db = MusicTestDbContext.New();
     private readonly SongRequestQueueStore _store = new();
     private readonly RemovedSongRequestStore _removedSongs = new();
     private readonly RecordingEventBus _bus = new();
@@ -51,13 +56,12 @@ public sealed class SongRequestQueueEditorTests
 
     public SongRequestQueueEditorTests()
     {
-        MusicTestDbContext db = MusicTestDbContext.New();
         IMusicProvider provider = Substitute.For<IMusicProvider>();
         provider.Provider.Returns("spotify");
-        _blockedTracks = new(db);
+        _blockedTracks = new(_db);
         MusicService music = new(
             [provider],
-            db,
+            _db,
             _bus,
             _blockedTracks,
             _store,
@@ -102,12 +106,27 @@ public sealed class SongRequestQueueEditorTests
     [Fact]
     public async Task No_undo_brings_back_the_songs_of_a_banned_viewer()
     {
-        QueueSongs("AAAA", "CCCC");
-        QueueSong("FFFF", cost: 0, requestedBy: "viewer-CCCC");
+        User banned = new()
+        {
+            TwitchUserId = "troll-1",
+            Username = "viewer-cccc",
+            UsernameNormalized = "viewer-cccc",
+            DisplayName = "viewer-CCCC",
+        };
+        _db.Users.Add(banned);
+        await _db.SaveChangesAsync();
+        QueueSong("AAAA", cost: 0);
+        QueueSong("CCCC", cost: 0, requesterUserId: banned.Id);
+        QueueSong("FFFF", cost: 0, requestedBy: "viewer-CCCC", requesterUserId: banned.Id);
         // One song went before the ban, the other goes with it.
         await _sut.RemoveAsync(Channel, new(1, "CCCC"));
+        MainChannel mainChannel = new(
+            _db,
+            Substitute.For<IChannelRegistry>(),
+            new CurrentTenantService()
+        );
 
-        int purged = await new SongRequestPurge(_music, _removedSongs).PurgeAsync(
+        int purged = await new SongRequestPurge(_music, _removedSongs, mainChannel).PurgeAsync(
             new(ChannelId, "twitch", "troll-1", "viewer-CCCC", "viewer-CCCC", "moderator")
         );
         Result<int> restored = await _sut.RestoreNewestAsync(Channel);
@@ -290,7 +309,12 @@ public sealed class SongRequestQueueEditorTests
             QueueSong(code, cost: 0);
     }
 
-    private void QueueSong(string code, int cost, string? requestedBy = null) =>
+    private void QueueSong(
+        string code,
+        int cost,
+        string? requestedBy = null,
+        Guid? requesterUserId = null
+    ) =>
         _store
             .GetOrCreate(Channel)
             .Enqueue(
@@ -303,7 +327,7 @@ public sealed class SongRequestQueueEditorTests
                     200_000,
                     requestedBy ?? $"viewer-{code}",
                     cost,
-                    ViewerId,
+                    requesterUserId ?? ViewerId,
                     code,
                     Provider: "spotify"
                 )

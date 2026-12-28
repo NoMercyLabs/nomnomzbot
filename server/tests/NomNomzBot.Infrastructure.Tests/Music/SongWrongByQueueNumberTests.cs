@@ -41,12 +41,14 @@ public sealed class SongWrongByQueueNumberTests
             ]
         );
 
-    private static (SongWrongAction Action, IMusicService Music, IChatProvider Chat) Build()
+    private static (SongWrongAction Action, IMusicService Music, IChatProvider Chat) Build(
+        MusicQueue? queue = null
+    )
     {
         IMusicService music = Substitute.For<IMusicService>();
         music
             .GetQueueAsync(ChannelId.ToString(), Arg.Any<CancellationToken>())
-            .Returns(QueueOfThree());
+            .Returns(queue ?? QueueOfThree());
         music
             .RetractRequestAsync(ChannelId.ToString(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(RequestRetraction.Removed);
@@ -93,6 +95,60 @@ public sealed class SongWrongByQueueNumberTests
     public async Task Someone_elses_queue_number_is_refused_and_nothing_is_removed()
     {
         (SongWrongAction action, IMusicService music, IChatProvider chat) = Build();
+
+        await action.ExecuteAsync(Ctx("2"), Definition);
+
+        await music.DidNotReceiveWithAnyArgs().RetractRequestAsync(default!, default);
+        await chat.Received(1)
+            .SendMessageAsync(
+                ChannelId,
+                "You can only skip songs you requested yourself.",
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    private static readonly Guid TwitchBamo = Guid.Parse("0192a000-0000-7000-8000-00000000ab08");
+    private static readonly Guid KickBamo = Guid.Parse("0192a000-0000-7000-8000-00000000ab09");
+
+    /// <summary>The Bamo of Twitch asked for #1, another person with that name asked on Kick for #2.</summary>
+    private static (
+        SongWrongAction Action,
+        IMusicService Music,
+        IChatProvider Chat
+    ) BuildWithTwoBamos()
+    {
+        (SongWrongAction action, IMusicService music, IChatProvider chat) = Build(
+            new(
+                null,
+                [
+                    new("Twitch Pick", "A", null, 100, "Bamo", RequesterUserId: TwitchBamo),
+                    new("Kick Pick", "B", null, 100, "Bamo", RequesterUserId: KickBamo),
+                ]
+            )
+        );
+        music
+            .FindRequesterAsync("twitch", "twitch-42", Arg.Any<CancellationToken>())
+            .Returns(TwitchBamo);
+        return (action, music, chat);
+    }
+
+    [Fact]
+    public async Task Wrong_song_takes_the_callers_own_song_and_not_the_newer_one_of_a_namesake()
+    {
+        (SongWrongAction action, IMusicService music, _) = BuildWithTwoBamos();
+
+        ActionResult result = await action.ExecuteAsync(Ctx(string.Empty), Definition);
+
+        result.Output.Should().Be("removed: Twitch Pick");
+        await music
+            .Received(1)
+            .RetractRequestAsync(ChannelId.ToString(), 0, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task The_queue_number_of_a_namesake_is_refused_and_nothing_is_removed()
+    {
+        (SongWrongAction action, IMusicService music, IChatProvider chat) = BuildWithTwoBamos();
 
         await action.ExecuteAsync(Ctx("2"), Definition);
 

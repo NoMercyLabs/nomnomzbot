@@ -80,7 +80,7 @@ public sealed class MusicService : IMusicService
     /// <summary>Per channel, the last stored-request lookup: the poll asks every few seconds, the database once per song.</summary>
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<
         Guid,
-        (string Uri, string? Name)
+        (string Uri, PlayingSongRequester? Requester)
     > StoredRequesters = new();
 
     /// <summary>The volume ease running for each channel, shared across requests; a newer change replaces it.</summary>
@@ -564,7 +564,8 @@ public sealed class MusicService : IMusicService
                         e.TrackUri,
                         e.Album,
                         SongRequestSnapshot.ProviderOf(e),
-                        QueueNumbering.NumberOf(index)
+                        QueueNumbering.NumberOf(index),
+                        e.RequesterUserId
                     )
             ),
         ];
@@ -1295,11 +1296,18 @@ public sealed class MusicService : IMusicService
                 errorData: new MusicRequestRefusal(trackInfo.TrackName, trackInfo.Artist)
             );
 
-        string streamOwnerKey = requestedBy ?? "anonymous";
+        // Two people on two platforms can carry one name, so every limit counts the stored person.
+        string requesterName = requestedBy ?? "anonymous";
+        Guid? requester = requesterUserId switch
+        {
+            null => null,
+            _ => await FindRequesterAsync(requesterPlatform, requesterUserId, cancellationToken),
+        };
+        string ownerKey = SongRequestEntry.OwnerKeyOf(requester, requesterName);
         if (
             !isOperator
             && config?.PerStreamLimit is int perStreamLimit
-            && _queueStore.StreamRequestCount(broadcasterId, streamOwnerKey) >= perStreamLimit
+            && _queueStore.StreamRequestCount(broadcasterId, ownerKey) >= perStreamLimit
         )
             return Result.Failure(
                 $"You already requested {perStreamLimit} song(s) this stream — that is the limit.",
@@ -1323,7 +1331,6 @@ public sealed class MusicService : IMusicService
                     errorData: new MusicRequestRefusal(Limit: config.MaxQueueSize)
                 );
 
-            string ownerKey = requestedBy ?? "anonymous";
             int ownedCount = snapshot.Count(e =>
                 string.Equals(e.OwnerKey, ownerKey, StringComparison.OrdinalIgnoreCase)
             );
@@ -1352,26 +1359,20 @@ public sealed class MusicService : IMusicService
         if (duplicate is not null)
             return duplicate;
 
-        Guid? requester = requesterUserId switch
-        {
-            null => null,
-            _ => await _db.UsersOnPlatform(requesterPlatform, requesterUserId)
-                .Select(user => (Guid?)user.Id)
-                .FirstOrDefaultAsync(cancellationToken),
-        };
         SongRequestEntry entry = new(
             trackUri,
             trackInfo.TrackName,
             trackInfo.Artist,
             trackInfo.AlbumArtUrl,
             trackInfo.DurationMs,
-            requestedBy ?? "anonymous",
+            requesterName,
             // No admission path charges for a song request yet (S067b) — every live request is free.
             Cost: 0,
             RequesterUserId: requester,
             Code: NextSongCode(broadcasterId),
             Album: trackInfo.Album,
-            Provider: provider.Provider
+            Provider: provider.Provider,
+            RequesterPlatform: requesterUserId is null ? null : requesterPlatform
         );
 
         // Add to fair queue — via the singleton store, so this entry is visible to every later
@@ -1384,10 +1385,10 @@ public sealed class MusicService : IMusicService
         // rows for five distinct tracks. This is the last gate before insertion and it decides under the
         // same lock, so a duplicate cannot slip through however the caller got here.
         bool inserted = queue.TryEnqueueUnique(
-            requestedBy ?? "anonymous",
+            ownerKey,
             entry,
             queued => string.Equals(queued.TrackUri, trackUri, StringComparison.OrdinalIgnoreCase),
-            isFirstOfStream: FirstRequestPeers(broadcasterId, config, streamOwnerKey)
+            isFirstOfStream: FirstRequestPeers(broadcasterId, config, ownerKey)
         );
         if (!inserted)
         {
@@ -1409,7 +1410,7 @@ public sealed class MusicService : IMusicService
                 )
             );
         }
-        _queueStore.RecordStreamRequest(broadcasterId, streamOwnerKey);
+        _queueStore.RecordStreamRequest(broadcasterId, ownerKey);
         await SyncPersistedQueueAsync(broadcasterId, queue, cancellationToken);
 
         // ONE track at a time reaches the provider. The fair queue is the authority on order, and it can
@@ -1462,8 +1463,7 @@ public sealed class MusicService : IMusicService
             && _queueStore.StreamRequestCount(broadcasterId, requesterKey) == 0
         ) switch
         {
-            true => queued =>
-                _queueStore.StreamRequestCount(broadcasterId, queued.RequestedBy) == 1,
+            true => queued => _queueStore.StreamRequestCount(broadcasterId, queued.OwnerKey) == 1,
             false => null,
         };
 
@@ -1969,13 +1969,13 @@ public sealed class MusicService : IMusicService
 
     /// <summary>Also tells the fair queue whose song plays, so that owner's next request ranks one
     /// deeper while it plays; a track nobody requested (or none at all) clears it.</summary>
-    private async Task<string?> RequesterOfPlayingTrackAsync(
+    private async Task<PlayingSongRequester?> RequesterOfPlayingTrackAsync(
         Guid tenantId,
         string? playingTrackUri,
         CancellationToken cancellationToken
     )
     {
-        string? requester =
+        PlayingSongRequester? requester =
             PlayingRequester.Of(
                 _queueStore,
                 _playbackState.StateOf(tenantId),
@@ -1988,12 +1988,12 @@ public sealed class MusicService : IMusicService
             requester is not null
             && queue is not null
             && queue.GetSnapshot().Any(e => e.Item.TrackUri == playingTrackUri);
-        queue?.SetNowPlayingOwner(isStillRow ? null : requester);
+        queue?.SetNowPlayingOwner(isStillRow ? null : requester?.OwnerKey);
         return requester;
     }
 
     /// <summary>A restart empties the queue memory; the stored request row still names who asked for the song.</summary>
-    private async Task<string?> StoredRequesterAsync(
+    private async Task<PlayingSongRequester?> StoredRequesterAsync(
         Guid tenantId,
         string? playingTrackUri,
         CancellationToken cancellationToken
@@ -2001,19 +2001,34 @@ public sealed class MusicService : IMusicService
     {
         if (string.IsNullOrEmpty(playingTrackUri))
             return null;
-        if (StoredRequesters.TryGetValue(tenantId, out (string Uri, string? Name) known))
-            if (known.Uri == playingTrackUri)
-                return known.Name;
+        if (
+            StoredRequesters.TryGetValue(
+                tenantId,
+                out (string Uri, PlayingSongRequester? Requester) known
+            )
+            && known.Uri == playingTrackUri
+        )
+            return known.Requester;
 
         DateTime since = _time.GetUtcNow().UtcDateTime - StoredRequestWindow;
-        string? name = await _history.RequesterNameOfAsync(
+        StoredSongRequester? stored = await _history.LastRequesterOfAsync(
             tenantId,
             playingTrackUri,
             since,
             cancellationToken
         );
-        StoredRequesters[tenantId] = (playingTrackUri, name);
-        return name;
+        PlayingSongRequester? requester = stored switch
+        {
+            null => null,
+            _ => new(
+                stored.Name,
+                SongRequestEntry.OwnerKeyOf(stored.PersonId, stored.Name),
+                stored.PersonId,
+                stored.Platform
+            ),
+        };
+        StoredRequesters[tenantId] = (playingTrackUri, requester);
+        return requester;
     }
 
     /// <summary>The next read of who asked for the playing song goes to the database again.</summary>
@@ -2050,7 +2065,7 @@ public sealed class MusicService : IMusicService
         return cached?.IsPlaying;
     }
 
-    private static NowPlaying ToNowPlaying(TrackInfo track, string? requestedBy = null) =>
+    private static NowPlaying ToNowPlaying(TrackInfo track, PlayingSongRequester? requester) =>
         new(
             track.TrackName,
             track.Artist,
@@ -2063,7 +2078,7 @@ public sealed class MusicService : IMusicService
             // providers/states that don't — never a stand-in for "we don't actually know".
             track.VolumePercent
                 ?? 100,
-            requestedBy,
+            requester?.Name,
             track.Provider,
             track.TrackUri,
             track.ShuffleEnabled,
@@ -2077,7 +2092,8 @@ public sealed class MusicService : IMusicService
             track.CanPause,
             track.CanResume,
             track.DeviceId,
-            track.DeviceName
+            track.DeviceName,
+            requester?.PersonId
         );
 
     public async Task<string?> GetActiveProviderKeyAsync(
@@ -2369,15 +2385,48 @@ public sealed class MusicService : IMusicService
     public Task<int> RemoveAllFromRequesterAsync(
         string broadcasterId,
         string requestedBy,
+        CancellationToken cancellationToken = default,
+        string? askedOnPlatform = null
+    )
+    {
+        bool platformHasTheName =
+            askedOnPlatform is not null
+            && (_queueStore.TryGet(broadcasterId)?.GetSnapshot() ?? []).Any(queued =>
+                IsNamed(queued.Item) && queued.Item.RequesterPlatform == askedOnPlatform
+            );
+        return RemoveMatchingAsync(
+            broadcasterId,
+            entry =>
+                IsNamed(entry)
+                && (!platformHasTheName || entry.RequesterPlatform == askedOnPlatform),
+            letPlayingFinish: false,
+            cancellationToken
+        );
+
+        bool IsNamed(SongRequestEntry entry) =>
+            string.Equals(entry.RequestedBy, requestedBy, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public Task<int> RemoveRequestsOfAsync(
+        string broadcasterId,
+        SongRequester requester,
         CancellationToken cancellationToken = default
     ) =>
         RemoveMatchingAsync(
             broadcasterId,
-            entry =>
-                string.Equals(entry.RequestedBy, requestedBy, StringComparison.OrdinalIgnoreCase),
+            entry => requester.Asked(entry.RequesterUserId, entry.RequestedBy),
             letPlayingFinish: false,
             cancellationToken
         );
+
+    public Task<Guid?> FindRequesterAsync(
+        string platform,
+        string platformUserId,
+        CancellationToken cancellationToken = default
+    ) =>
+        _db.UsersOnPlatform(platform, platformUserId)
+            .Select(user => (Guid?)user.Id)
+            .FirstOrDefaultAsync(cancellationToken);
 
     private async Task<int> RemoveMatchingAsync(
         string broadcasterId,
@@ -2503,7 +2552,7 @@ public sealed class MusicService : IMusicService
         catch
         {
             // Nothing was refunded yet, so the song goes back: a second try can remove and refund it.
-            queue.Append(removedEntry.RequestedBy, removedEntry);
+            queue.Append(removedEntry.OwnerKey, removedEntry);
             if (wasInFlight)
                 _queueStore.SetInFlight(broadcasterId, removedEntry);
             throw;
@@ -3142,7 +3191,7 @@ public sealed class MusicService : IMusicService
                 _nowPlayingCache.Set(tenantId, track, observedAt);
         }
 
-        string? requestedBy = await RequesterOfPlayingTrackAsync(
+        PlayingSongRequester? requester = await RequesterOfPlayingTrackAsync(
             tenantId,
             track?.TrackUri,
             cancellationToken
@@ -3161,7 +3210,7 @@ public sealed class MusicService : IMusicService
                 Provider = track?.Provider,
                 TrackUri = track?.TrackUri,
                 ArtistId = track?.ArtistId,
-                RequestedBy = requestedBy,
+                RequestedBy = requester?.Name,
                 ShuffleEnabled = track?.ShuffleEnabled ?? false,
                 RepeatMode = track?.RepeatMode ?? MusicRepeatMode.Off,
                 VolumePercent = track?.VolumePercent ?? 100,

@@ -100,13 +100,16 @@ public sealed class NowPlayingRequesterThroughDirectorTests
         NowPlayingCache cache = new();
         IMusicHistoryReader history = Substitute.For<IMusicHistoryReader>();
         history
-            .RequesterNameOfAsync(
+            .LastRequesterOfAsync(
                 SpotifyChannel,
                 SecondUri,
                 Arg.Any<DateTime>(),
                 Arg.Any<CancellationToken>()
             )
-            .Returns("viewer-second", (string?)null);
+            .Returns(
+                new StoredSongRequester("viewer-second", null, "twitch"),
+                (StoredSongRequester?)null
+            );
         (MusicService sut, _, _) = BuildSpotify(cache, history: history);
         SeedNowPlaying(cache, "s2");
         NowPlaying? before = await sut.GetNowPlayingAsync(SpotifyChannel.ToString());

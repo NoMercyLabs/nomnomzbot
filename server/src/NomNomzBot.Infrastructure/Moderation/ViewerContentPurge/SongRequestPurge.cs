@@ -12,17 +12,21 @@
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Infrastructure.Music;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
 
 /// <summary>
 /// Takes the viewer's song requests off the queue. The music service removes each one the same way the
 /// dashboard does: it refunds, skips the one that plays now, and pushes the queue change to the overlay.
-/// A request carries the viewer's name, so every name the viewer is known by is tried. No undo can put the
-/// songs back.
+/// The stored person decides whose request it is; a request without one matches on a name of the viewer. No
+/// undo can put the songs back.
 /// </summary>
-public sealed class SongRequestPurge(IMusicService music, RemovedSongRequestStore removedSongs)
-    : IViewerContentPurge
+public sealed class SongRequestPurge(
+    IMusicService music,
+    RemovedSongRequestStore removedSongs,
+    MainChannel mainChannel
+) : IViewerContentPurge
 {
     public string Place => "song-requests";
 
@@ -30,28 +34,33 @@ public sealed class SongRequestPurge(IMusicService music, RemovedSongRequestStor
 
     public async Task<int> PurgeAsync(PurgedViewer viewer, CancellationToken ct = default)
     {
-        // Read first: the queue removals below can change who the service says is playing.
-        bool playsTheirs = await PlaysTheirsAsync(viewer, ct);
+        string channel = viewer.BroadcasterId.ToString();
+        SongRequester requester = new(
+            await music.FindRequesterAsync(viewer.Provider, viewer.UserId, ct),
+            viewer.Names
+        );
 
-        int removed = 0;
-        foreach (string name in viewer.Names)
-            removed += await music.RemoveAllFromRequesterAsync(
-                viewer.BroadcasterId.ToString(),
-                name,
-                ct
-            );
-        removedSongs.ForgetRequester(viewer.BroadcasterId.ToString(), viewer.Names);
+        // Read first: the queue removals below can change who the service says is playing.
+        bool playsTheirs = await PlaysTheirsAsync(channel, requester, ct);
+
+        int removed = await music.RemoveRequestsOfAsync(channel, requester, ct);
+        // The queue and its removed songs live under the main channel.
+        removedSongs.ForgetRequester(mainChannel.InMemory(channel), requester);
 
         // The queued songs go first, so the skip cannot start another song of the same viewer.
         return removed + (playsTheirs ? await SkipPlayingSongAsync(viewer, ct) : 0);
     }
 
     /// <summary>The song that plays is no longer a queue row, so the queue removal never reaches it.</summary>
-    private async Task<bool> PlaysTheirsAsync(PurgedViewer viewer, CancellationToken ct)
+    private async Task<bool> PlaysTheirsAsync(
+        string channel,
+        SongRequester requester,
+        CancellationToken ct
+    )
     {
-        NowPlaying? playing = await music.GetNowPlayingAsync(viewer.BroadcasterId.ToString(), ct);
-        return playing is { IsPlaying: true, RequestedBy: { Length: > 0 } requester }
-            && viewer.Names.Contains(requester, StringComparer.OrdinalIgnoreCase);
+        NowPlaying? playing = await music.GetNowPlayingAsync(channel, ct);
+        return playing is { IsPlaying: true }
+            && requester.Asked(playing.RequesterUserId, playing.RequestedBy);
     }
 
     private async Task<int> SkipPlayingSongAsync(PurgedViewer viewer, CancellationToken ct)

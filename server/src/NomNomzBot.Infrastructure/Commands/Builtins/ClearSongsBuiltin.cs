@@ -70,7 +70,8 @@ public sealed class ClearSongsBuiltin(
             removed = await music.RemoveAllFromRequesterAsync(
                 context.BroadcasterId.ToString(),
                 target,
-                ct
+                ct,
+                context.TriggeringPlatform
             );
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
