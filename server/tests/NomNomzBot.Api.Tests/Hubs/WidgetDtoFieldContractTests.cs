@@ -124,6 +124,14 @@ public sealed class WidgetDtoFieldContractTests
             ]
         ),
         new(
+            "event_ticker",
+            "PLATFORM_CHIPS",
+            typeof(ResubAlertDto),
+            typeof(GiftSubAlertDto),
+            typeof(CheerAlertDto)
+        ),
+        new("event_ticker", "superChat", typeof(CheerAlertDto)),
+        new(
             "redemption_alert",
             "onRedeemed",
             [

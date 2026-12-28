@@ -218,6 +218,35 @@ const CHIPS: Readonly<Record<string, ((user: string, event: Payload) => Chip) | 
   }),
 };
 
+/** The events a platform has its own words for. Every other event reads as in CHIPS. */
+const PLATFORM_CHIPS: Readonly<Record<
+  string,
+  Readonly<Record<string, ((user: string, event: Payload) => Chip) | undefined>> | undefined
+>> = {
+  youtube: {
+    subscription: (user) => ({ icon: '✦', text: `${user} became a member` }),
+    resub: (user, event) => ({
+      icon: '✦',
+      text: `${user} has been a member for ${event.months || 0}mo`,
+    }),
+    gift: (user, event) => ({
+      icon: '✚',
+      text: event.count === 1
+        ? `${user} gifted 1 membership`
+        : `${user} gifted ${event.count || 1} memberships`,
+    }),
+    cheer: (user, event) => ({ icon: '◆', text: `${user} sent a ${superChat(event)}` }),
+  },
+  kick: {
+    cheer: (user, event) => ({
+      icon: '◆',
+      text: event.bits === 1
+        ? `${user} sent 1 Kick`
+        : `${user} sent ${event.bits || 0} Kicks`,
+    }),
+  },
+};
+
 const EVENT_TYPES = Object.keys(CHIPS);
 
 const band = useTemplateRef('band');
@@ -296,6 +325,23 @@ function money(event: Payload): string {
   const amount = (Number(event.amountMinor) || 0) / 100;
 
   return `${amount.toFixed(2)} ${event.currency || ''}`.trim();
+}
+
+/** Only a sticker has a picture. The price is what YouTube shows, with its own currency. */
+function superChat(event: Payload): string {
+  const name = event.imageUrl
+    ? 'Super Sticker'
+    : 'Super Chat';
+
+  return event.amountDisplay
+    ? `${name} of ${event.amountDisplay}`
+    : name;
+}
+
+function chipFor(type: string, event: Payload): Chip | undefined {
+  const words = PLATFORM_CHIPS[String(event.provider)]?.[type] ?? CHIPS[type];
+
+  return words?.(nameIn(event), event);
 }
 
 function nameIn(event: Payload): string {
@@ -460,7 +506,7 @@ function onEvent(data: NnzJsonValue, type: string, meta?: NnzEventMeta): void {
     ? data
     : {};
 
-  const chip = CHIPS[type]?.(nameIn(event), event);
+  const chip = chipFor(type, event);
 
   if (!chip) return;
 
