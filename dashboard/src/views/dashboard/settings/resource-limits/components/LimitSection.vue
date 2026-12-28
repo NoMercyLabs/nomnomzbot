@@ -82,7 +82,7 @@ const sortedRows = computed(() =>
   <section :data-group="group" class="grid gap-2">
     <div class="flex items-center justify-between gap-2">
       <h3 class="text-sm font-medium">{{ title }}</h3>
-      <ListSort v-bind="sort.control.value" />
+      <ListSort v-bind="sort.control.value" :row-count="sortedRows.length" />
     </div>
     <p class="text-sm text-muted-foreground">{{ description }}</p>
     <RowGroup>

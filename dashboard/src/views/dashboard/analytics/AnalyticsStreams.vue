@@ -141,7 +141,7 @@ const takeaway = computed(() => {
     >
       <p class="px-2 pt-2 pb-3 text-sm text-foreground">{{ takeaway }}</p>
       <div class="flex justify-end pb-2">
-        <ListSort v-bind="sort.control.value" />
+        <ListSort v-bind="sort.control.value" :row-count="sortedRows.length" />
       </div>
       <Table>
         <TableHeader>

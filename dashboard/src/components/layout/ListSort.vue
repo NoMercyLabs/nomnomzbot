@@ -37,8 +37,8 @@ const props = defineProps<{
   label: string;
   options: readonly { value: T; label: string }[];
   direction: SortDirection;
-  // How many rows the list shows now. Absent: the control always shows.
-  rowCount?: number;
+  // How many rows the list shows now. With one row or none there is nothing to sort, so it hides.
+  rowCount: number;
 }>();
 
 defineEmits<{ flip: [] }>();
@@ -66,7 +66,7 @@ function choose(value: string): void {
 </script>
 
 <template>
-  <DropdownMenu v-if="rowCount === undefined || rowCount > 1">
+  <DropdownMenu v-if="rowCount > 1">
     <DropdownMenuTrigger as-child>
       <Button
         data-list-sort

@@ -81,7 +81,7 @@ function unpricedList(row: AdminTenantUsage): string {
 
 <template>
   <div class="flex justify-end pb-2">
-    <ListSort v-bind="sort.control.value" />
+    <ListSort v-bind="sort.control.value" :row-count="sortedRows.length" />
   </div>
   <Table stacked>
     <TableHeader>

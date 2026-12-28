@@ -153,7 +153,7 @@ async function confirmDelete(): Promise<void> {
       {{ failure }}
     </InlineNotice>
     <div class="flex justify-end pb-2">
-      <ListSort v-bind="sort.control.value" />
+      <ListSort v-bind="sort.control.value" :row-count="rows.length" />
     </div>
     <RowGroup>
       <SummaryRow

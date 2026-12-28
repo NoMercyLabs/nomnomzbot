@@ -274,7 +274,7 @@ async function submit(): Promise<void> {
       @retry="requests.refetch()"
     >
       <template #actions>
-        <ListSort v-bind="sort.control.value" />
+        <ListSort v-bind="sort.control.value" :row-count="sortedRequests.length" />
       </template>
       <RowGroup>
         <SummaryRow

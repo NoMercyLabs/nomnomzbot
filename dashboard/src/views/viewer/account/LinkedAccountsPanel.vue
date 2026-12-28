@@ -104,7 +104,7 @@ function confirmUnlink(): void {
     @retry="identities.refetch()"
   >
     <template #actions>
-      <ListSort v-bind="sort.control.value" />
+      <ListSort v-bind="sort.control.value" :row-count="rows.length" />
     </template>
     <RowGroup>
       <ConnectionRow

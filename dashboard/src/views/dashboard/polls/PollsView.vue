@@ -165,7 +165,7 @@ const filtered = computed(() =>
             :label="t('dashboard.polls.filterLabel')"
             :options="kindOptions"
           />
-          <ListSort v-bind="sort.control.value" />
+          <ListSort v-bind="sort.control.value" :row-count="finished.length" />
         </div>
       </template>
       <div class="flex flex-col gap-3">
