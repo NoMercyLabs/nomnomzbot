@@ -12,8 +12,10 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.Models;
+using NomNomzBot.Api.RateLimiting;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Federation;
@@ -105,6 +107,7 @@ public class FederationController(
     /// <summary>Add a server by its https address or its pasted descriptor, and store it as pending.</summary>
     [HttpPost("peers/import")]
     [Authorize(Policy = IamPermissionKeys.IamManage)]
+    [EnableRateLimiting(RateLimitPolicyNames.WriteExpensive)]
     [RequestSizeLimit(MaxImportBytes)]
     [ProducesResponseType<StatusResponseDto<FederationHandshakePeer>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> ImportPeer(

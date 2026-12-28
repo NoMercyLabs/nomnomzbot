@@ -1757,6 +1757,7 @@
     "widget.alerts.durationMs.label",
     "widget.alerts.events.label",
     "widget.alerts.minAmount.label",
+    "widget.alerts.minBits.help",
     "widget.alerts.minBits.label",
     "widget.alerts.minGiftCount.label",
     "widget.alerts.stickerDurationMs.label",

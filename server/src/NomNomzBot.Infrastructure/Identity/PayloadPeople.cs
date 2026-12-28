@@ -140,10 +140,12 @@ internal sealed class PayloadPeople
         {
             HasPersonById = true;
             Add(_own, group ?? BareGroupOf(field.Name));
-        }
-        else if (group is null || IsNobody(field.Text))
             return;
-        else if (!JournalPerson.IsNumber(field.Text) && _isPersonName(field.Text))
+        }
+        if (group is null || IsNobody(field.Text))
+            return;
+
+        if (!JournalPerson.IsNumber(field.Text) && _isPersonName(field.Text))
             Add(_own, group);
         else if (!IsAlsoTheName(group, field.Text))
             Add(_others, group);

@@ -14,7 +14,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using NomNomzBot.Application.Commands.Builtin;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Economy.Services;
@@ -79,7 +78,7 @@ public sealed class LinkedChannelLiveGameTests : IDisposable
             services.AddSingleton(Substitute.For<IWidgetEventNotifier>());
             services.AddSingleton(Substitute.For<ILiveGameOverlayResolver>());
             services.AddSingleton(ShippedLiveGames.Catalog());
-            services.AddSingleton<IBuiltinResponseComposer>(TestBuiltinComposer.Create());
+            services.AddSingleton(TestBuiltinComposer.Create());
             services.AddSingleton<LiveGameSessionRegistry>();
             services.AddSingleton<LiveGameFrameStore>();
             services.AddSingleton<ILogger<LiveGameAnnouncer>>(

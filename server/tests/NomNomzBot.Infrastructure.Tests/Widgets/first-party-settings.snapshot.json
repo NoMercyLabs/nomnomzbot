@@ -527,7 +527,10 @@
               "Text": null
             },
             "Default": null,
-            "Help": null,
+            "Help": {
+              "Key": "widget.alerts.minBits.help",
+              "Text": null
+            },
             "Options": null,
             "Min": 0,
             "Max": null,

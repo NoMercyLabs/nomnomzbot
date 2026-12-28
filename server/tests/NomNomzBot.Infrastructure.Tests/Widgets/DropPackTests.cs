@@ -282,7 +282,13 @@ public sealed class DropPackTests
         pack.ShowWhenValue.Should().Be("parachute");
 
         schema.Fields.Should().NotContain(f => f.Key == "boardAnchor");
-        schema.Fields.Should().NotContain(f => f.Key == FirstPartyWidgetCatalogue.AnchorSettingKey);
+        WidgetSettingsField place = schema.Fields.Single(f =>
+            f.Key == FirstPartyWidgetCatalogue.AnchorSettingKey
+        );
+        place
+            .Default.Should()
+            .Be("center", "the game sits in the middle until the streamer moves it");
+        place.Options!.Select(o => o.Value).Should().Equal(FirstPartyWidgetCatalogue.Anchors);
 
         WidgetSettingsField type = schema.Fields.Single(f => f.Key == "gameType");
         type.Type.Should().Be("select");

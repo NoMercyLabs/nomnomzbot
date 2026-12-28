@@ -155,6 +155,7 @@ internal sealed class MediaShareTestDbContext : DbContext, IApplicationDbContext
     [
         typeof(MediaShareConfig),
         typeof(MediaShareRequest),
+        typeof(Channel),
         typeof(ChannelCommunityStanding),
         typeof(User),
         typeof(UserIdentity),

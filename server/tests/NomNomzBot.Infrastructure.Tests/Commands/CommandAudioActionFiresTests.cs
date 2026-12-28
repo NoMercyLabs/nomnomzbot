@@ -172,6 +172,6 @@ public sealed class CommandAudioActionFiresTests
         await rig
             .Invoker.Chat.Received(1)
             .SendMessageAsync(Channel, "resolved:hello", Arg.Any<CancellationToken>());
-        await rig.Overlay.DidNotReceiveWithAnyArgs().PlaySoundAsync(default, default!, default);
+        await rig.Overlay.DidNotReceiveWithAnyArgs().PlaySoundAsync(default, default!);
     }
 }

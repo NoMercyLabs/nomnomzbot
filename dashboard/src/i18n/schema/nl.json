@@ -3979,6 +3979,7 @@
         "label": "Minimumbedrag van supporter"
       },
       "minBits": {
+        "help": "Alleen voor Twitch-bits. Een Super Chat en een Kick-gift spelen altijd af.",
         "label": "Minimum bits"
       },
       "minGiftCount": {
@@ -4395,7 +4396,7 @@
         "label": "Startwaarde"
       },
       "startDate": {
-        "help": "Een bitsdoel telt de opgeslagen cheers van dit kanaal vanaf deze datum (bijvoorbeeld 2026-10-01). Laat je dit leeg, dan toont de balk geen bitstotaal.",
+        "help": "Een bitsdoel telt de opgeslagen Twitch-bits van dit kanaal vanaf deze datum (bijvoorbeeld 2026-10-01). Laat je dit leeg, dan toont de balk geen bitstotaal.",
         "label": "Startdatum van het doel"
       },
       "target": {
@@ -4881,7 +4882,7 @@
         }
       },
       "resetAt": {
-        "help": "Het bord telt de opgeslagen cheers van dit kanaal vanaf deze datum en tijd (bijvoorbeeld 2026-10-01). Wordt gebruikt bij \"Sinds de laatste reset\". Laat je dit leeg, dan telt alles mee.",
+        "help": "Het bord telt de opgeslagen Twitch-bits van dit kanaal vanaf deze datum en tijd (bijvoorbeeld 2026-10-01). Wordt gebruikt bij \"Sinds de laatste reset\". Laat je dit leeg, dan telt alles mee.",
         "label": "Laatste reset"
       },
       "title": {
