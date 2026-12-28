@@ -218,7 +218,9 @@ public sealed class BroadcastGuardedObsTransportTests
             .Should()
             .BeOfType<BroadcastGuardedObsTransport>();
         services
-            .Where(service => service.ServiceType == typeof(IPipelineService))
+            .Where(service =>
+                service.ServiceType == typeof(IPipelineService) && !service.IsKeyedService
+            )
             .Should()
             .ContainSingle("a second registration would let a save go around the guard");
         using IServiceScope scope = provider.CreateScope();

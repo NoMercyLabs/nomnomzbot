@@ -44,6 +44,7 @@ using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.CustomEvents.Entities;
 using NomNomzBot.Domain.CustomEvents.Events;
+using NomNomzBot.Domain.Economy.Entities;
 using NomNomzBot.Domain.Giveaways.Entities;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -65,6 +66,7 @@ using NomNomzBot.Infrastructure.Stream;
 using NomNomzBot.Infrastructure.Stream.EventHandlers;
 using NomNomzBot.Infrastructure.Tests.Chat;
 using NomNomzBot.Infrastructure.Tests.Content.PlatformContent;
+using NomNomzBot.Infrastructure.Tests.Economy;
 using NomNomzBot.Infrastructure.Tests.EventStore;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Tests.Persistence;
@@ -657,7 +659,7 @@ public sealed class BroadcastStepInEventResponseTests
             );
         CatalogService store = new(
             rig.Db,
-            accounts,
+            accounts.RunningSteps<CatalogPurchase>(),
             new RecordingEventBus(),
             Clock,
             new(InvokerOver(rig)),

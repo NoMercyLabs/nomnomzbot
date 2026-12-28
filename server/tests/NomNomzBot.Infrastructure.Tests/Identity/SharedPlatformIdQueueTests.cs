@@ -34,6 +34,7 @@ using NomNomzBot.Infrastructure.Dashboard.Stats;
 using NomNomzBot.Infrastructure.MediaShare;
 using NomNomzBot.Infrastructure.Moderation;
 using NomNomzBot.Infrastructure.Rewards;
+using NomNomzBot.Infrastructure.Tests.Economy;
 using NSubstitute;
 using Record = NomNomzBot.Domain.Platform.Entities.Record;
 
@@ -176,7 +177,7 @@ public sealed class SharedPlatformIdQueueTests
         MediaShareService media = new(
             people.Db,
             resolver,
-            Substitute.For<ICurrencyAccountService>(),
+            Substitute.For<ICurrencyAccountService>().RunningSteps<MediaShareRequest>(),
             people.Bus,
             TimeProvider.System
         );
