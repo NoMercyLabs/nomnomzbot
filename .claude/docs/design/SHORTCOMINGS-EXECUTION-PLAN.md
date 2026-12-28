@@ -590,8 +590,6 @@ In build order. One lane is built from top to bottom.
 
 #### Step 2, lane "accounts"
 
-- **WP-XTR-12b** The federation handshake gets its dashboard side. Size M, contract. Needs: none. Left by WP-XTR-12 (the signed handshake and transport are live). Done when: the dashboard routes exist (POST /api/v1/federation/handshake/start and join, POST /api/v1/federation/peers/import, GET /.well-known/federation-descriptor); the federation page can Connect a server, Join with a code and shows the key fingerprint, with English and Dutch words; a known server that sends a new key arrives as a second key that is not active (rotation), where it is refused today; the page shows peer_untrusted when a send is refused; dashboard/src/__tests__/crudExceptions.ts has the row for POST /federation/inbound (called by peer servers, not the dashboard); with tests. Rows: none. Files: server/src/NomNomzBot.Api/Controllers, server/src/NomNomzBot.Infrastructure/Federation, dashboard/src/views/dashboard/federation.
-
 #### Step 2, lane "bans and secrets"
 
 - **WP-COR-02b** Drop the plain bridge token column of OBS and VTS. Size S, migration. Needs: none. Done when: one migration in both sets empties and drops the BridgeToken column and its unique index on ObsConnections and VtsConnections, the two backfill seeders are removed, and the migration check passes for both sets. Rows: none. Files: server/src/NomNomzBot.Domain/Obs, server/src/NomNomzBot.Domain/Vts, server/src/NomNomzBot.Infrastructure/Obs, server/src/NomNomzBot.Infrastructure/Vts, server/src/NomNomzBot.Infrastructure/Platform/Persistence/Migrations, server/src/NomNomzBot.Migrations.Sqlite/Migrations.
