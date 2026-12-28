@@ -313,6 +313,51 @@ public class SpamCorrelationServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task AnAccountAMassBanStillHolds_StaysBanned_AndTheCampaignSaysSo()
+    {
+        await AddStrangersAsync(20);
+        _time.Advance(TimeSpan.FromSeconds(10));
+        await ObserveAndActionAsync("stranger0", SpamTrustTier.Untrusted);
+        await ObserveAndActionAsync("stranger1", SpamTrustTier.Untrusted);
+        using (AppDbContext db = NewDbContext())
+        {
+            Channel channel = await db.Channels.SingleAsync();
+            channel.TwitchChannelId = "9001";
+            db.MassBanBatches.Add(
+                new MassBanBatch
+                {
+                    OperatorUserId = Owner,
+                    OperatorDisplayName = "Owner",
+                    ChannelTwitchId = "9001",
+                    ChannelLogin = "chan",
+                    ChannelId = Channel,
+                    RequestedAt = _time.GetUtcNow().UtcDateTime,
+                    CompletedAt = _time.GetUtcNow().UtcDateTime,
+                    Targets =
+                    [
+                        new MassBanBatchTarget
+                        {
+                            TwitchUserId = "stranger0",
+                            Banned = true,
+                            ProcessedAt = _time.GetUtcNow().UtcDateTime,
+                        },
+                    ],
+                }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        await AddRegularsAsync(15);
+
+        _unbannedAccounts.Should().Equal("stranger1");
+        SpamCampaignRecord record = Stored();
+        record.ReversedAt.Should().NotBeNull("nothing failed");
+        record.RestoredAccountCount.Should().Be(1);
+        record.RestorationFailedAccountIds.Should().BeEmpty();
+        record.ReversalReason.Should().Contain("regulars").And.Contain("1 account stays banned");
+    }
+
+    [Fact]
     public async Task APartialRestoreFailure_IsNeverRecordedAsACleanReversal()
     {
         // Twitch refuses to restore stranger1 (rate limit, account already unbanned by a moderator,
