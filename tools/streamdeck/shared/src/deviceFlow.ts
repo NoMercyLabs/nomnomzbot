@@ -9,6 +9,8 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import open from "open";
 import type { PairingState } from "./tokenStore.js";
 
@@ -58,6 +60,13 @@ function normalizeHost(host: string): string {
   return host.replace(/\/+$/, "");
 }
 
+/** The plugin's own name. Stream Deck runs a plugin in its own folder, where the SDK reads this file too. */
+async function pluginName(): Promise<string> {
+  const text = await readFile(join(process.cwd(), "manifest.json"), "utf8");
+  const manifest = JSON.parse(text) as { Name: string };
+  return manifest.Name;
+}
+
 /**
  * Device-initiated pairing, step 1 (stream-deck.md D9): the plugin calls the backend itself — no
  * dashboard interaction. Returns null on any network/backend failure (unreachable host, wrong port);
@@ -65,11 +74,13 @@ function normalizeHost(host: string): string {
  */
 export async function initDevicePairing(hostInput: string): Promise<DeviceInitResult | null> {
   const host = normalizeHost(hostInput);
+  // Without a readable manifest the key only gets the general name, as before.
+  const name = await pluginName().catch(() => null);
   try {
     const res = await fetch(`${host}/automation/v1/pair/device/init`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ device: { kind: "streamdeck", name: null } }),
+      body: JSON.stringify({ device: { kind: "streamdeck", name } }),
     });
     const body = (await res.json().catch(() => null)) as DeviceInitResponse | null;
     if (!res.ok || body?.status !== "ok" || !body.data) {

@@ -10,7 +10,8 @@
 // -----------------------------------------------------------------------------
 
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { initDevicePairing, pollDevicePairing } from "../src/deviceFlow.js";
+import { fileURLToPath } from "node:url";
+import { initDevicePairing,pollDevicePairing } from "../src/deviceFlow.js";
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -21,6 +22,24 @@ afterEach(() => {
 });
 
 describe("initDevicePairing", () => {
+  it.each([
+    ["music", "NomNomzBot Music"],
+    ["obs", "NomNomzBot OBS"],
+    ["steps", "NomNomzBot Steps"],
+  ])("pairs the %s plugin under its own name", async (plugin, name) => {
+    const folder = `../../${plugin}/bot.nomnomzbot.streamdeck.${plugin}.sdPlugin`;
+    const pluginFolder = fileURLToPath(new URL(folder, import.meta.url));
+    const cwd = vi.spyOn(process, "cwd").mockReturnValue(pluginFolder);
+    const fetchMock = vi.fn().mockRejectedValue(new Error("not needed"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await initDevicePairing("http://localhost:5080");
+    cwd.mockRestore();
+
+    const request = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(JSON.parse(String(request.body))).toEqual({ device: { kind: "streamdeck", name } });
+  });
+
   it("returns the parsed device-init payload on success", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       jsonResponse(200, {
