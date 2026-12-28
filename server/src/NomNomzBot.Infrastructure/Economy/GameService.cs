@@ -760,94 +760,121 @@ public sealed class GameService(
         int settled = 0;
         int winners = 0;
         long totalPaidOut = 0;
-        List<GamePlay> pendingPlays = [];
 
         foreach (LiveGameSettlementAward award in settlement.Awards)
         {
-            if (!alreadySettled.Add(award.ViewerUserId))
+            if (alreadySettled.Contains(award.ViewerUserId))
                 continue;
 
-            long? payoutEntryId = null;
-            Guid playerAccountId = award.AccountId;
-            if (award.Payout > 0)
-            {
-                Result<CurrencyLedgerEntryDto> credit = await accounts.PostLedgerEntryAsync(
-                    broadcasterId,
-                    new(
-                        award.ViewerUserId,
-                        award.Payout,
-                        nameof(CurrencyEntryType.EarnGame),
-                        nameof(CurrencyLedgerSourceType.LiveGame),
-                        settlement.SessionId,
-                        EventId: null,
-                        Reason: $"Live game payout: {settlement.GameType}",
-                        ActorUserId: null,
-                        IdempotencyKey: null,
-                        RelatedEntryId: award.BetTenantPosition
-                    ),
-                    ct
-                );
-                if (credit.IsFailure)
-                {
-                    // A frozen/failed winner stays UN-settled (no GamePlay row) — their stake remains
-                    // refundable and a settlement retry can pay them once the account thaws.
-                    alreadySettled.Remove(award.ViewerUserId);
-                    continue;
-                }
-                payoutEntryId = credit.Value.Id;
-                // Feeless joiners carry no account id (no stake was posted) — the payout credit
-                // just resolved/created it.
-                if (playerAccountId == Guid.Empty)
-                    playerAccountId = credit.Value.AccountId;
-            }
-
-            pendingPlays.Add(
-                new()
-                {
-                    BroadcasterId = broadcasterId,
-                    GameConfigId = settlement.GameConfigId,
-                    GameSessionId = settlement.SessionId,
-                    PlayerAccountId = playerAccountId,
-                    PlayerUserId = award.ViewerUserId,
-                    BetAmount = award.Stake,
-                    Outcome = award.Outcome,
-                    PayoutAmount = award.Payout,
-                    NetResult = award.Payout - award.Stake,
-                    BetLedgerEntryId = award.BetLedgerEntryId,
-                    PayoutLedgerEntryId = payoutEntryId,
-                    CreatedAt = now,
-                }
+            Result<GamePlay> recorded = await accounts.InOneStepAsync(
+                token => PayAndRecordAwardAsync(broadcasterId, settlement, award, now, token),
+                ct
             );
+            // A frozen/failed winner stays UN-settled (no GamePlay row) — their stake remains
+            // refundable and a settlement retry can pay them once the account thaws.
+            if (recorded.IsFailure)
+                continue;
+
+            alreadySettled.Add(award.ViewerUserId);
             settled++;
             if (award.Payout > 0)
             {
                 winners++;
                 totalPaidOut += award.Payout;
             }
+            await PublishPlayedAsync(recorded.Value, settlement.GameType, ct);
         }
-
-        db.GamePlays.AddRange(pendingPlays);
-        await db.SaveChangesAsync(ct);
-
-        foreach (GamePlay play in pendingPlays)
-            await eventBus.PublishAsync(
-                new GamePlayedEvent
-                {
-                    BroadcasterId = broadcasterId,
-                    GamePlayId = play.Id,
-                    GameConfigId = settlement.GameConfigId,
-                    GameType = settlement.GameType,
-                    PlayerUserId = play.PlayerUserId,
-                    BetAmount = play.BetAmount,
-                    Outcome = play.Outcome.ToString(),
-                    PayoutAmount = play.PayoutAmount,
-                    NetResult = play.NetResult,
-                },
-                ct
-            );
 
         return Result.Success(new LiveGameSettlementResult(settled, winners, totalPaidOut));
     }
+
+    /// <summary>
+    /// The payout and the play row of one award, inside one points step. The payout comes first: it locks the
+    /// wallet, so the check after it sees the row of another settlement that paid this award.
+    /// </summary>
+    private async Task<Result<GamePlay>> PayAndRecordAwardAsync(
+        Guid broadcasterId,
+        LiveGameSettlement settlement,
+        LiveGameSettlementAward award,
+        DateTime now,
+        CancellationToken ct
+    )
+    {
+        long? payoutEntryId = null;
+        Guid playerAccountId = award.AccountId;
+        if (award.Payout > 0)
+        {
+            Result<CurrencyLedgerEntryDto> credit = await accounts.PostLedgerEntryAsync(
+                broadcasterId,
+                new(
+                    award.ViewerUserId,
+                    award.Payout,
+                    nameof(CurrencyEntryType.EarnGame),
+                    nameof(CurrencyLedgerSourceType.LiveGame),
+                    settlement.SessionId,
+                    EventId: null,
+                    Reason: $"Live game payout: {settlement.GameType}",
+                    ActorUserId: null,
+                    IdempotencyKey: null,
+                    RelatedEntryId: award.BetTenantPosition
+                ),
+                ct
+            );
+            if (credit.IsFailure)
+                return Result.Failure<GamePlay>(credit.ErrorMessage, credit.ErrorCode);
+            payoutEntryId = credit.Value.Id;
+            // Feeless joiners carry no account id (no stake was posted) — the payout credit
+            // just resolved/created it.
+            if (playerAccountId == Guid.Empty)
+                playerAccountId = credit.Value.AccountId;
+        }
+
+        bool paidBefore = await db.GamePlays.AnyAsync(
+            earlier =>
+                earlier.BroadcasterId == broadcasterId
+                && earlier.GameSessionId == settlement.SessionId
+                && earlier.PlayerUserId == award.ViewerUserId,
+            ct
+        );
+        if (paidBefore)
+            return Result.Failure<GamePlay>("Already settled.", "ALREADY_RECORDED");
+
+        GamePlay play = new()
+        {
+            BroadcasterId = broadcasterId,
+            GameConfigId = settlement.GameConfigId,
+            GameSessionId = settlement.SessionId,
+            PlayerAccountId = playerAccountId,
+            PlayerUserId = award.ViewerUserId,
+            BetAmount = award.Stake,
+            Outcome = award.Outcome,
+            PayoutAmount = award.Payout,
+            NetResult = award.Payout - award.Stake,
+            BetLedgerEntryId = award.BetLedgerEntryId,
+            PayoutLedgerEntryId = payoutEntryId,
+            CreatedAt = now,
+        };
+        db.GamePlays.Add(play);
+        await db.SaveChangesAsync(ct);
+        return Result.Success(play);
+    }
+
+    private Task PublishPlayedAsync(GamePlay play, string gameType, CancellationToken ct) =>
+        eventBus.PublishAsync(
+            new GamePlayedEvent
+            {
+                BroadcasterId = play.BroadcasterId,
+                GamePlayId = play.Id,
+                GameConfigId = play.GameConfigId,
+                GameType = gameType,
+                PlayerUserId = play.PlayerUserId,
+                BetAmount = play.BetAmount,
+                Outcome = play.Outcome.ToString(),
+                PayoutAmount = play.PayoutAmount,
+                NetResult = play.NetResult,
+            },
+            ct
+        );
 
     public async Task<Result> RefundLiveGameAsync(
         Guid broadcasterId,

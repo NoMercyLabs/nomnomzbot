@@ -93,8 +93,8 @@ public interface IGameService
     /// Settles a resolved session: per award, credits any payout (<c>earn_game</c>, tagged to the session)
     /// and appends a <c>GamePlay</c> row with <c>GameSessionId</c> set, publishing <c>GamePlayedEvent</c> per
     /// row. Idempotent per participant — awards whose user already has a <c>GamePlay</c> row for the session
-    /// are skipped, so a crashed settlement re-runs exactly-once per award. (Each ledger post is atomic on
-    /// its own — the economy core's documented pattern, same as <see cref="PlayAsync"/>.)
+    /// are skipped, and the payout and the row of one award are written together, so a settlement that stopped
+    /// halfway can run again and pays each award once.
     /// </summary>
     Task<Result<LiveGameSettlementResult>> SettleLiveGameAsync(
         Guid broadcasterId,
