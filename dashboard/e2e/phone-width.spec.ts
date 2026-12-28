@@ -186,8 +186,8 @@ for (const width of WIDTHS) {
         return Math.round(row.getBoundingClientRect().right - end);
       }));
 
-    // 12 is the inner edge every row keeps (px-3).
-    expect([...new Set(gaps)], 'pixels between a picker and the edge of its row').toEqual([12]);
+    // 8 is the inner edge every row of a panel keeps, so its text stands under the panel title.
+    expect([...new Set(gaps)], 'pixels between a picker and the edge of its row').toEqual([8]);
   });
 }
 

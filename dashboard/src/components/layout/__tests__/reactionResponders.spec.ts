@@ -481,7 +481,7 @@ const responders: Responder[] = [
       mountWith(ShoutoutsView, {});
       await settle();
     },
-    save: () => clickSave('[data-action="save"]'),
+    save: () => clickSave('[data-editor-save]'),
     sent: () => lastWrite('PUT').body.target as Record<string, unknown>,
   },
 ];

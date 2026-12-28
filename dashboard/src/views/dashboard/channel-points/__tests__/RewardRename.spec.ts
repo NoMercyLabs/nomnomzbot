@@ -130,10 +130,7 @@ describe('RewardEditor rename', () => {
     await view.get('[data-field="cost"]').setValue('750');
     await renameTo(view, 'Drink water');
 
-    const save = view.findAll('button')
-      .find((button) => button.text() === i18n.global.t('resourceEditor.save'));
-
-    await save?.trigger('click');
+    await view.get('[data-editor-save]').trigger('click');
     await flushPromises();
 
     expect(patches).toHaveLength(2);

@@ -22,7 +22,7 @@ import { featurePages, type FeatureKey } from '../components/featurePages';
 const shown = {
   chatConsole: 'Chat feed10 messages',
   people: 'A friendly sample viewer',
-  permits: 'May use moderation:shoutout',
+  permits: 'May use Moderation shoutout',
   automod: 'Level 2',
   blockedTerms: 'free-followers-here',
   chatFilters: 'Spam phrases',

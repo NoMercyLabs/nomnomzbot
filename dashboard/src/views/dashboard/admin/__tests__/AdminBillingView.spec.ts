@@ -197,7 +197,7 @@ describe('AdminBillingView', () => {
     expect(text()).toContain('Pro');
     expect(text()).toContain('WELCOME');
     expect(text()).toContain('2 of 5 used');
-    expect(text()).toContain('tts');
+    expect(text()).toContain('Tts');
     expect(text()).toContain('earn money with NomNomzBot');
   });
 
@@ -265,7 +265,7 @@ describe('AdminBillingView', () => {
     await press('[data-tier-form] [data-form-action]');
 
     expect(text()).toContain('The price changes from $9.00 to $12.00.');
-    expect(text()).toContain('The limit for commands is removed (it was: 50).');
+    expect(text()).toContain('The limit for Commands is removed (it was: 50).');
     expect(calls).toHaveLength(0);
 
     await press('[data-confirm-action]');

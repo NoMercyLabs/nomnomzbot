@@ -195,7 +195,7 @@ describe('AdminSystemView', () => {
     const rows = [...document.body.querySelectorAll('[data-service-row]')];
     const names = rows.map((row) => row.querySelector('[data-service-name]')?.textContent?.trim());
 
-    expect(names).toEqual(['Bot API', 'Database', 'Database upgrades', 'mystery-probe', 'Twitch bot account']);
+    expect(names).toEqual(['Bot API', 'Database', 'Database upgrades', 'Mystery probe', 'Twitch bot account']);
     expect(rows[4]!.textContent).toContain('Degraded');
     expect(field('[data-overall]').textContent).toContain('Degraded');
   });

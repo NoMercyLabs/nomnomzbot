@@ -333,13 +333,34 @@ export function measurePhoneRules(limit: number): PhoneFinding[] {
     return width > 3 && height > 3;
   };
 
+  // A line without its part that a side-scrolling or cutting frame hides: a tab scrolled out of its strip is drawn
+  // nowhere, so the control beside the strip does not cover it.
+  const shownPart = (element: Element, line: DOMRect): DOMRect => {
+    let left = line.left;
+    let right = line.right;
+
+    let frame: Element | null = element;
+
+    for (; frame !== null && frame !== main; frame = frame.parentElement) {
+      if (getComputedStyle(frame).overflowX === 'visible') continue;
+
+      const box = frame.getBoundingClientRect();
+
+      left = Math.max(left, box.left);
+      right = Math.min(right, box.right);
+    }
+
+    return new DOMRect(left, line.top, Math.max(0, right - left), line.height);
+  };
+
   const covers = (control: Element, piece: TextPiece): boolean => {
     if (control.contains(piece.element) || floats(control) !== floats(piece.element))
       return false;
 
     const seen = seenBox(piece.element);
+    const lines = piece.lines.map((line) => shownPart(piece.element, line));
 
-    return drawnBoxes(control).some((box) => piece.lines.some((line) => meets(box, line, seen)));
+    return drawnBoxes(control).some((box) => lines.some((line) => meets(box, line, seen)));
   };
 
   // The room a text may fill: the width inside the block that holds it, which balanced lines do not use up.
