@@ -415,7 +415,7 @@
               "early": "Het geluid komt {value} ms te vroeg"
             },
             "inSync": {
-              "text": "Er zit {value} ms tussen. Dat ziet niemand. Je bent klaar.",
+              "text": "Er zit {value} ms tussen. Dat ziet niemand.",
               "action": "Klaar"
             },
             "change": {
@@ -437,6 +437,39 @@
               "title": "De vertraging is nu {value} ms",
               "text": "Klap nog één keer om te controleren of het klopt.",
               "action": "Klap nog eens ter controle"
+            },
+            "drift": {
+              "title": "Het geluid verschuift {value} ms per uur",
+              "later": "Het komt steeds later: {value} ms erbij in {time}.",
+              "earlier": "Het komt steeds vroeger: {value} ms erbij in {time}.",
+              "noDelay": "Een nieuwe vertraging lost dit niet op, want het geluid blijft schuiven. Kijk dit na, in deze volgorde:",
+              "rate": {
+                "title": "Je microfoon en OBS hebben misschien niet dezelfde sample rate",
+                "obs": "In OBS: open Settings en dan Audio. Sample Rate staat nu op {kilohertz} kHz.",
+                "obsUnknown": "In OBS: open Settings en dan Audio, en kijk bij Sample Rate.",
+                "windows": "In Windows: druk op de Windows-toets en R, typ mmsys.cpl en druk op Enter. Kies op het tabblad Opnemen je microfoon, dan Eigenschappen en dan Geavanceerd. Kies daar {hertz} Hz.",
+                "windowsUnknown": "In Windows: druk op de Windows-toets en R, typ mmsys.cpl en druk op Enter. Kies op het tabblad Opnemen je microfoon, dan Eigenschappen en dan Geavanceerd. Kies daar hetzelfde getal."
+              },
+              "program": {
+                "title": "Er zit misschien een ander geluidsprogramma tussen je microfoon en OBS",
+                "obs": "In OBS: klik in de Audio Mixer met rechts op de microfoon en kies Properties. Kies als test bij Device de microfoon zelf.",
+                "windows": "In Windows: open dat programma, bijvoorbeeld Voicemeeter, en stel daar dezelfde sample rate in."
+              },
+              "buffering": {
+                "title": "Je camera of capturekaart houdt misschien het beeld vast",
+                "obs": "In OBS: klik er bij Sources met rechts op en kies Properties. Zet Buffering op Disable.",
+                "windows": "In Windows: komt je geluid van de capturekaart? Geef die dan dezelfde sample rate als bij stap 1."
+              },
+              "after": "Start OBS na een wijziging opnieuw. Dan staat het geluid ook weer waar het begon. Klap daarna opnieuw om een nieuwe controle te beginnen.",
+              "action": "Klaar",
+              "note": {
+                "first": "Loopt het geluid langzaam weg van het beeld? Laat OBS open en klap over {time} nog eens, dan weet je het.",
+                "tooSoon": "Het is te vroeg om te zien of het geluid langzaam wegloopt. Laat OBS open en klap over {time} nog eens.",
+                "tooOld": "Je vorige klap is te oud om mee te vergelijken. Laat OBS open en klap over {time} nog eens om te zien of het geluid langzaam wegloopt.",
+                "restarted": "OBS is na je vorige klap opnieuw gestart of kreeg een andere framerate, dus deze klap is het nieuwe begin. Klap over {time} nog eens om te zien of het geluid langzaam wegloopt.",
+                "steady": "Het geluid blijft op zijn plek. Het schoof {value} ms in {time}, en één klap kan er meer dan dat naast zitten.",
+                "ready": "Je hebt hier eerder geklapt. Klap nu, in dezelfde scene, om te zien of het geluid langzaam van het beeld wegloopt."
+              }
             },
             "problem": {
               "noAnswer": "OBS gaf geen antwoord. Kijk of OBS open staat en probeer het opnieuw. Als OBS nog opneemt, stopt dat vanzelf.",

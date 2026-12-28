@@ -257,6 +257,103 @@ describe('the clap test by its buttons', () => {
   });
 });
 
+describe('a second clap test after some time', () => {
+  // The clap of a while ago, with the sound on the picture and a delay of 40 ms.
+  function keepEarlierClap(minutesAgo: number): void {
+    const mark = {
+      at: Date.now() - minutesAgo * 60_000,
+      lateMs: 0,
+      delayMs: 40,
+      framesPerSecond: 60,
+      obsFrames: 1000,
+    };
+
+    localStorage.setItem('nnz.obs.claps', JSON.stringify({ 'c1:Mic': mark }));
+  }
+
+  function keptLateness(): number | undefined {
+    const kept: Record<string, { lateMs: number }> = JSON.parse(localStorage.getItem('nnz.obs.claps') ?? '{}');
+
+    return kept['c1:Mic']?.lateMs;
+  }
+
+  function noteText(kind: string): string {
+    return find(`[data-clap-drift="${kind}"]`).textContent ?? '';
+  }
+
+  it('asks for a clap in 30 minutes after the first one, and remembers it', async () => {
+    await openTest();
+
+    expect(isShown('[data-clap-drift]')).toBe(false);
+
+    await clapAndPoint(clapAt(3));
+
+    expect(noteText('first')).toContain('clap again in 30 min');
+    expect(keptLateness()).toBe(0);
+  });
+
+  it('says before the recording how long to wait, or that it is time', async () => {
+    keepEarlierClap(10);
+    await openTest();
+
+    expect(noteText('tooSoon')).toContain('clap again in 20 min');
+
+    mounted?.unmount();
+    document.body.innerHTML = '';
+    keepEarlierClap(60);
+    await openTest();
+
+    expect(noteText('ready')).toBe(words.drift.note.ready);
+  });
+
+  it('says that the sound is steady', async () => {
+    keepEarlierClap(60);
+    await openTest();
+    await clapAndPoint(clapAt(3));
+
+    expect(noteText('steady')).toContain('The sound is steady. It moved 0 ms in 1 hr');
+  });
+
+  it('starts over after a restart of OBS', async () => {
+    keepEarlierClap(60);
+    obs.frames = 60 * 600;
+    await openTest();
+    await clapAndPoint(clapAt(3.3));
+
+    expect(noteText('restarted')).toContain('Clap again in 30 min');
+  });
+
+  it('names a drift with its causes in order, and never offers a delay for it', async () => {
+    keepEarlierClap(60);
+    await openTest();
+    await clapAndPoint(clapAt(3.3));
+
+    const causes = [...document.body.querySelectorAll('[data-clap-cause]')];
+
+    expect(noteText('drift')).toContain('The sound drifts 300 ms per hour');
+    expect(noteText('drift')).toContain('It comes later and later');
+    expect(causes.map((cause) => cause.getAttribute('data-clap-cause'))).toEqual(['rate', 'program', 'buffering']);
+    expect(causes[0]?.textContent).toContain('Sample Rate is 48 kHz now.');
+    expect(find('[data-form-action]').textContent?.trim()).toBe(words.drift.action);
+
+    await press('[data-form-action]');
+    await vi.waitFor(() => expect(isShown('[data-clap-test]')).toBe(false));
+
+    expect(obs.delayMs).toBe(40);
+  });
+
+  it('names no sample rate when OBS gives none', async () => {
+    keepEarlierClap(60);
+    obs.sampleRate = null;
+    await openTest();
+    await clapAndPoint(clapAt(2.7));
+
+    expect(noteText('drift')).toContain('It comes earlier and earlier');
+    expect(find('[data-clap-cause="rate"]').textContent).toContain(words.drift.rate.windowsUnknown);
+    expect(noteText('drift')).not.toContain('Hz');
+  });
+});
+
 describe('the countdown', () => {
   it('says get ready, then to clap after 2 seconds, then that OBS saves after 5', async () => {
     vi.useFakeTimers();

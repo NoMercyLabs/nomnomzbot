@@ -19,6 +19,8 @@ import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 
 import ClapCountdown from './ClapCountdown.vue';
+import ClapDriftAdvice from './ClapDriftAdvice.vue';
+import ClapDriftNote from './ClapDriftNote.vue';
 import ClapPicture from './ClapPicture.vue';
 import ClapResult from './ClapResult.vue';
 import { fileNameOf } from './readClapFile';
@@ -41,6 +43,8 @@ const {
   recording,
   clip,
   verdict,
+  drift,
+  waitMinutes,
   delayToSet,
   record,
   openFile,
@@ -68,9 +72,33 @@ const problemText = computed(() => {
   return t(`${words}.problem.${problem.value.kind}`, { detail, name: props.inputName });
 });
 
+// What the result step shows. Drift goes first: a delay from this clap would be wrong again soon.
+const outcome = computed(() =>
+  drift.value?.kind === 'drift'
+    ? 'drift'
+    : verdict.value?.kind);
+
+// A delay that is set, or nothing to do, leaves room for the next question: does the sound stay in place?
+const note = computed(() => {
+  const hasRoom = outcome.value === 'inSync' || outcome.value === 'change';
+
+  if (!hasRoom || !drift.value || drift.value.kind === 'drift')
+    return null;
+
+  if (drift.value.kind === 'steady') {
+    return {
+      kind: drift.value.kind,
+      minutes: drift.value.minutes,
+      movedMs: drift.value.movedMs,
+    };
+  }
+
+  return { kind: drift.value.kind, minutes: drift.value.waitMinutes };
+});
+
 const action = computed(() => {
-  const named = step.value === 'result' && verdict.value
-    ? verdict.value.kind
+  const named = step.value === 'result'
+    ? outcome.value
     : step.value;
 
   return t(`${words}.${named}.action`, { value: delayToSet.value ?? 0 });
@@ -87,7 +115,9 @@ const dismiss = computed(() => {
   if (step.value === 'set')
     return 'close';
 
-  return step.value === 'result' && verdict.value?.kind === 'inSync'
+  const isDone = outcome.value === 'inSync' || outcome.value === 'drift';
+
+  return step.value === 'result' && isDone
     ? 'none'
     : 'cancel';
 });
@@ -95,7 +125,7 @@ const dismiss = computed(() => {
 async function followVerdict(): Promise<void> {
   if (delayToSet.value !== null) {
     await setDelay();
-  } else if (verdict.value?.kind === 'soundTooLate') {
+  } else if (outcome.value === 'soundTooLate') {
     await record(false);
   } else {
     open.value = false;
@@ -180,6 +210,11 @@ watch(step, async () => {
             {{ $t(`${words}.guide.${guideStep}`) }}
           </li>
         </ol>
+        <ClapDriftNote
+          v-if="waitMinutes !== null"
+          :kind="waitMinutes > 0 ? 'tooSoon' : 'ready'"
+          :minutes="waitMinutes"
+        />
       </template>
 
       <div v-else-if="step === 'askLive'" class="flex flex-col gap-2">
@@ -229,12 +264,16 @@ watch(step, async () => {
         />
       </template>
 
-      <ClapResult
-        v-else-if="step === 'result' && verdict && recording"
-        :verdict="verdict"
-        :input-name="inputName"
-        :delay-ms="recording.delayMs"
+      <ClapDriftAdvice
+        v-else-if="step === 'result' && drift?.kind === 'drift' && recording"
+        :drift="drift"
+        :sample-rate="recording.sampleRate"
       />
+
+      <template v-else-if="step === 'result' && verdict && recording">
+        <ClapResult :verdict="verdict" :input-name="inputName" :delay-ms="recording.delayMs" />
+        <ClapDriftNote v-if="note" v-bind="note" />
+      </template>
 
       <div v-else-if="step === 'set'" class="flex flex-col gap-2">
         <p class="text-xl font-semibold tabular-nums">

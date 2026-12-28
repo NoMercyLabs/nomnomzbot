@@ -23,6 +23,7 @@ import { claimError, errorText } from '@/lib/errors';
 
 import { useSoundDelayWrite } from '../useSoundDelayWrite';
 import { answerWithin } from './answerWithin';
+import { compareClaps, minutesToWait, type DriftAnswer } from './clapDrift';
 import { clapVerdict, type ClapVerdict } from './clapVerdict';
 import {
   isRecordingAt,
@@ -31,6 +32,7 @@ import {
   type ClapFileAnswer,
   type ClapFileProblem,
 } from './readClapFile';
+import { useClapMark } from './useClapMark';
 
 export type ClapStep =
   | 'guide' |
@@ -86,11 +88,20 @@ export function useClapTest(channelId: MaybeRefOrGetter<string | null>, inputNam
   const recording = shallowRef<ClapRecording | null>(null);
   const clip = shallowRef<ClapClip | null>(null);
   const verdict = shallowRef<ClapVerdict | null>(null);
+  const drift = shallowRef<DriftAnswer | null>(null);
+  const mark = useClapMark(channelId, inputName);
 
   // Counts the attempts, so an answer that comes after the person closed the test or started again changes nothing.
   let attempt = 0;
 
+  // Read when the test opens. Null: there is no earlier clap to compare with.
+  const waitMinutes = ref<number | null>(null);
+
   const delayToSet = computed(() => {
+    // No delay repairs sound that keeps moving.
+    if (drift.value?.kind === 'drift')
+      return null;
+
     if (verdict.value?.kind === 'change')
       return verdict.value.delayMs;
 
@@ -198,16 +209,38 @@ export function useClapTest(channelId: MaybeRefOrGetter<string | null>, inputNam
     }
   }
 
+  // Compares this clap with the earlier one of the same source, and keeps the one the next clap is compared with.
+  function compareWithEarlier({ obsFrames, ...recorded }: ClapRecording, found: ClapVerdict): void {
+    drift.value = obsFrames === null
+      ? null
+      : compareClaps(mark.value, {
+          at: recorded.at,
+          lateMs: found.lateMs,
+          delayMs: recorded.delayMs,
+          framesPerSecond: recorded.framesPerSecond,
+          obsFrames,
+        });
+
+    // The person is told to delay the camera then, and no clap from before that says anything after it.
+    const isPictureToMove = drift.value?.kind !== 'drift' && found.kind === 'soundTooLate';
+
+    mark.value = isPictureToMove
+      ? null
+      : drift.value?.start ?? null;
+  }
+
   function judge(pictureSeconds: number): void {
     if (recording.value === null || clip.value === null) return;
 
-    verdict.value = clapVerdict({
+    const found = clapVerdict({
       soundSeconds: clip.value.clapSeconds,
       pictureSeconds,
       framesPerSecond: recording.value.framesPerSecond,
       delayMs: recording.value.delayMs,
     });
 
+    verdict.value = found;
+    compareWithEarlier(recording.value, found);
     goTo('result');
   }
 
@@ -249,6 +282,8 @@ export function useClapTest(channelId: MaybeRefOrGetter<string | null>, inputNam
     letGoOfClip();
     recording.value = null;
     verdict.value = null;
+    drift.value = null;
+    waitMinutes.value = mark.value && minutesToWait(mark.value, Date.now());
     goTo('guide');
   }
 
@@ -264,6 +299,8 @@ export function useClapTest(channelId: MaybeRefOrGetter<string | null>, inputNam
     recording,
     clip,
     verdict,
+    drift,
+    waitMinutes: readonly(waitMinutes),
     delayToSet,
     record,
     openFile,

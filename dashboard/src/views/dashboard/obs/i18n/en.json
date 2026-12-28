@@ -415,7 +415,7 @@
               "early": "The sound is {value} ms too early"
             },
             "inSync": {
-              "text": "They are {value} ms apart. Nobody can see that. You are done.",
+              "text": "They are {value} ms apart. Nobody can see that.",
               "action": "Done"
             },
             "change": {
@@ -437,6 +437,39 @@
               "title": "The delay is now {value} ms",
               "text": "Clap once more to check that it is right.",
               "action": "Clap again to check"
+            },
+            "drift": {
+              "title": "The sound drifts {value} ms per hour",
+              "later": "It comes later and later: {value} ms more in {time}.",
+              "earlier": "It comes earlier and earlier: {value} ms more in {time}.",
+              "noDelay": "A new delay does not repair this, because the sound keeps moving. Check these in this order:",
+              "rate": {
+                "title": "Your microphone and OBS may have different sample rates",
+                "obs": "In OBS: open Settings, then Audio. Sample Rate is {kilohertz} kHz now.",
+                "obsUnknown": "In OBS: open Settings, then Audio, and look at Sample Rate.",
+                "windows": "In Windows: press the Windows key and R, type mmsys.cpl and press Enter. On the Recording tab, choose your microphone, then Properties, then Advanced. Pick {hertz} Hz there.",
+                "windowsUnknown": "In Windows: press the Windows key and R, type mmsys.cpl and press Enter. On the Recording tab, choose your microphone, then Properties, then Advanced. Pick the same number there."
+              },
+              "program": {
+                "title": "Another sound program may sit between your microphone and OBS",
+                "obs": "In OBS: right-click the microphone in the Audio Mixer and choose Properties. As a test, pick the microphone itself as Device.",
+                "windows": "In Windows: open that program, for example Voicemeeter, and set the same sample rate there."
+              },
+              "buffering": {
+                "title": "Your camera or capture card may hold the picture back",
+                "obs": "In OBS: right-click it under Sources and choose Properties. Set Buffering to Disable.",
+                "windows": "In Windows: if your sound comes from the capture card, give it the same sample rate as in step 1."
+              },
+              "after": "Restart OBS after a change. That also puts the sound back where it started. Then clap again to begin a new check.",
+              "action": "Done",
+              "note": {
+                "first": "Does the sound slowly run away from the picture? Leave OBS open and clap again in {time} to find out.",
+                "tooSoon": "It is too soon to see if the sound slowly runs away. Leave OBS open and clap again in {time}.",
+                "tooOld": "Your earlier clap is too old to compare with. Leave OBS open and clap again in {time} to see if the sound slowly runs away.",
+                "restarted": "OBS was restarted or got another frame rate after your earlier clap, so this clap is the new start. Clap again in {time} to see if the sound slowly runs away.",
+                "steady": "The sound is steady. It moved {value} ms in {time}, and one clap can be off by more than that.",
+                "ready": "You clapped here before. Clap now, in the same scene, to see if the sound slowly runs away from the picture."
+              }
             },
             "problem": {
               "noAnswer": "OBS did not answer. Check that OBS is open, then try again. If OBS is still recording, it stops by itself.",

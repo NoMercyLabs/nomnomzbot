@@ -74,6 +74,11 @@ describe('the recording of a clap', () => {
         { requestType: 'Sleep', requestData: { sleepMillis: 6000 } },
         { requestType: 'StopRecord' },
         { requestType: 'Sleep', requestData: { sleepMillis: 1000 } },
+        { requestType: 'GetStats' },
+        {
+          requestType: 'GetProfileParameter',
+          requestData: { parameterCategory: 'Audio', parameterName: 'SampleRate' },
+        },
       ],
       execution: 0,
       haltOnFailure: true,

@@ -30,11 +30,18 @@ export const obs = {
   reachable: true,
   silent: false,
   delayMs: 40,
+  // Two hours of pictures at 60 a second.
+  frames: 432_000,
+  sampleRate: '48000' as string | null,
   posts: [] as Post[],
 };
 
 export function resetObs(): void {
+  localStorage.clear();
+
   Object.assign(obs, {
+    frames: 432_000,
+    sampleRate: '48000',
     streaming: false,
     recording: false,
     reachable: true,
@@ -54,6 +61,8 @@ function answerTo(requestType: string): ObsResponse {
       ? refused
       : null },
     StopRecord: { ok: true, responseData: { outputPath: recordingPath } },
+    GetStats: { ok: true, responseData: { renderTotalFrames: obs.frames } },
+    GetProfileParameter: { ok: true, responseData: { parameterValue: obs.sampleRate } },
   };
 
   return answers[requestType] ?? { ok: true };

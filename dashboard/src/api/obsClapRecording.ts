@@ -24,6 +24,11 @@ export type ClapRecording = {
   framesPerSecond: number;
   // The delay the source had while OBS recorded.
   delayMs: number;
+  // When OBS answered, in milliseconds since 1970.
+  at: number;
+  // The pictures OBS had made by then since it started, and its sample rate in Hz. Null when OBS did not say.
+  obsFrames: number | null;
+  sampleRate: number | null;
 };
 
 export type ClapRecordingAnswer =
@@ -50,11 +55,26 @@ function clapRequests(inputName: string) {
     { requestType: 'StopRecord' },
     // OBS answers before it has stopped, and refuses a new recording until then (about a second, measured).
     { requestType: 'Sleep', requestData: { sleepMillis: 1000 } },
+    // After the recording, so a refusal of these two never costs the recording.
+    { requestType: 'GetStats' },
+    {
+      requestType: 'GetProfileParameter',
+      requestData: { parameterCategory: 'Audio', parameterName: 'SampleRate' },
+    },
   ];
 }
 
+// A count of OBS that is not there, or zero, is no answer.
+function countOrNull(response: ObsResponse | undefined, field: string): number | null {
+  const count = Number(response?.responseData?.[field]);
+
+  return count > 0
+    ? count
+    : null;
+}
+
 function readAnswer(responses: readonly ObsResponse[]) {
-  const [video, delay, start, , stop] = responses;
+  const [video, delay, start, , stop, , stats, sampleRate] = responses;
   const path = stop?.responseData?.outputPath;
   const frames = Number(video?.responseData?.fpsNumerator);
   const framesPerSecond = frames / Number(video?.responseData?.fpsDenominator);
@@ -67,6 +87,9 @@ function readAnswer(responses: readonly ObsResponse[]) {
         path,
         framesPerSecond,
         delayMs,
+        at: Date.now(),
+        obsFrames: countOrNull(stats, 'renderTotalFrames'),
+        sampleRate: countOrNull(sampleRate, 'parameterValue'),
       },
     } as const satisfies ClapRecordingAnswer;
   }
