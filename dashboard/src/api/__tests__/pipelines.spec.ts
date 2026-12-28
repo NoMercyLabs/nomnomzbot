@@ -14,6 +14,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { createApp, type App } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { i18n } from '@/i18n';
 import { useSaveErrorsStore } from '@/stores/saveErrors';
 
 import {
@@ -21,6 +22,7 @@ import {
   pipelinesKey,
   useCreatePipeline,
   usePipeline,
+  usePipelineOption,
   useSavePipeline,
   useTestRunPipeline,
   type Pipeline,
@@ -384,5 +386,34 @@ describe('useTestRunPipeline', () => {
       variables: {},
       mode: 'live',
     })).rejects.toMatchObject({ status: 409 });
+  });
+});
+
+describe('usePipelineOption', () => {
+  it('asks in the language of the dashboard, and again when that changes', async () => {
+    http.GET.mockResolvedValue({
+      data: {
+        data: onTheWire({
+          sourceAvailable: true,
+          items: [],
+          totalCount: 0,
+        }),
+      },
+      response: ok,
+    });
+
+    i18n.global.locale.value = 'nl';
+    mount(() => usePipelineOption(channel, 'widget_setting', 'fontSize'));
+    await settle();
+    i18n.global.locale.value = 'en';
+    await settle();
+
+    const sent = http.GET.mock.calls.map(([, init]) =>
+      (init as { headers: Record<string, string> }).headers);
+
+    expect(sent).toEqual([
+      { 'X-Channel-Id': channel, 'Accept-Language': 'nl' },
+      { 'X-Channel-Id': channel, 'Accept-Language': 'en' },
+    ]);
   });
 });

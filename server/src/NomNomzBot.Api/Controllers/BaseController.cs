@@ -217,6 +217,7 @@ public abstract class BaseController : ControllerBase
             or "VTS_UNAUTHORIZED"
             or "CANNOT_MODERATE_BROADCASTER"
             or "CANNOT_MODERATE_BOT"
+            or "CANNOT_MODERATE_MODERATOR"
             or "SOURCE_NOT_ALLOWED"
             or "SOURCE_ROLE_REQUIRED"
             or "PROJECT_DEPENDENCY_NOT_ALLOWED"

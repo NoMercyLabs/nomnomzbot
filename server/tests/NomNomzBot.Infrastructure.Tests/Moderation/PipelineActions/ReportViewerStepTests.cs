@@ -29,6 +29,7 @@ public sealed class ReportViewerStepTests : IDisposable
 {
     private static readonly Guid Caller = Guid.Parse("019f2802-5c77-7dc8-b6f6-000000003003");
     private static readonly Guid Viewer = Guid.Parse("019f2802-5c77-7dc8-b6f6-000000005005");
+    private static readonly Guid Moderator = Guid.Parse("019f2802-5c77-7dc8-b6f6-000000004004");
 
     private readonly PersonStepChannel _channel = new();
     private readonly ReportViewerAction _step;
@@ -44,6 +45,19 @@ public sealed class ReportViewerStepTests : IDisposable
                 UsernameNormalized = "caller",
                 DisplayName = "caller",
             }
+        );
+        _channel.Db.Users.Add(
+            new()
+            {
+                Id = Moderator,
+                TwitchUserId = PersonStepChannel.ModeratorId,
+                Username = "mod",
+                UsernameNormalized = "mod",
+                DisplayName = "mod",
+            }
+        );
+        _channel.Db.ChannelModerators.Add(
+            new() { ChannelId = PersonStepChannel.Tenant, UserId = Moderator }
         );
         _channel.Db.SaveChanges();
 
@@ -98,11 +112,29 @@ public sealed class ReportViewerStepTests : IDisposable
         (await _channel.Db.ViewerReports.CountAsync()).Should().Be(0);
     }
 
-    private Task<ActionResult> ReportAsync(string reason) =>
+    [Theory]
+    [InlineData("@streamer", "CANNOT_MODERATE_BROADCASTER", "broadcaster can't be reported")]
+    [InlineData("@thebot", "CANNOT_MODERATE_BOT", "bot can't be reported")]
+    [InlineData("@mod", "CANNOT_MODERATE_MODERATOR", "of the channel can't be reported")]
+    public async Task TheStreamerAModeratorAndTheBot_AreNeverReported(
+        string name,
+        string code,
+        string why
+    )
+    {
+        ActionResult result = await ReportAsync("spams links", name);
+
+        result.Succeeded.Should().BeFalse();
+        result.ErrorCode.Should().Be(code);
+        result.ErrorMessage.Should().Contain(why);
+        (await _channel.Db.ViewerReports.CountAsync()).Should().Be(0);
+    }
+
+    private Task<ActionResult> ReportAsync(string reason, string name = "@viewer") =>
         PersonStepChannel.RunAsync(
             _step,
             PersonStepChannel.Run(),
-            ("user_id", "@viewer"),
+            ("user_id", name),
             ("reason", reason)
         );
 }

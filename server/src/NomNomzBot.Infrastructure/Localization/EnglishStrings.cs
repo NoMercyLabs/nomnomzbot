@@ -19,21 +19,24 @@ internal static class EnglishStrings
 {
     private const string ResourcePrefix = "NomNomzBot.Infrastructure.I18n.En.";
 
-    private static readonly Lazy<IReadOnlyDictionary<string, string>> Strings = new(Load);
+    private static readonly Lazy<IReadOnlyDictionary<string, string>> Strings = new(() =>
+        Load(ResourcePrefix)
+    );
 
     public static bool Has(string key) => Find(key) is not null;
 
     public static string? Find(string key) =>
         Strings.Value.GetValueOrDefault(key.Replace('.', '_'));
 
-    private static Dictionary<string, string> Load()
+    /// <summary>Reads the embedded <c>strings.xml</c> files whose resource name starts with <paramref name="prefix"/>.</summary>
+    public static Dictionary<string, string> Load(string prefix)
     {
         Assembly assembly = typeof(EnglishStrings).Assembly;
         Dictionary<string, string> strings = new(StringComparer.Ordinal);
         foreach (
             string name in assembly
                 .GetManifestResourceNames()
-                .Where(n => n.StartsWith(ResourcePrefix, StringComparison.Ordinal))
+                .Where(n => n.StartsWith(prefix, StringComparison.Ordinal))
         )
         {
             using System.IO.Stream stream = assembly.GetManifestResourceStream(name)!;

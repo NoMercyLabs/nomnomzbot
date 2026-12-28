@@ -18,6 +18,7 @@ using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.CustomCode;
+using NomNomzBot.Application.Contracts.Pipeline;
 using NomNomzBot.Application.DevPlatform.Dtos;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Application.Widgets.Dtos;
@@ -29,6 +30,7 @@ using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Content.Widgets;
 using NomNomzBot.Infrastructure.Widgets;
 using NomNomzBot.Infrastructure.Widgets.Bundling;
+using NomNomzBot.Infrastructure.Widgets.Pipeline;
 using NomNomzBot.Infrastructure.Widgets.PipelineActions;
 using NSubstitute;
 
@@ -169,6 +171,56 @@ public sealed class WidgetServiceCustomSettingsTests : IClassFixture<VueSfcCompi
         Widget stored = await fresh.Widgets.SingleAsync(saved => saved.Id == widget);
         stored.Settings["accent"].ToString().Should().Be(accentAfter);
         stored.Settings["title"].ToString().Should().Be("Welcome");
+    }
+
+    [Theory]
+    [InlineData("nl", "Lettergrootte")]
+    [InlineData("en", "Font size")]
+    [InlineData("de", "Font size")]
+    [InlineData(null, "Font size")]
+    public async Task SettingPicker_NamesAShippedSettingInTheReadersLanguage(
+        string? language,
+        string name
+    )
+    {
+        using WidgetSqliteTestDatabase database = WidgetSqliteTestDatabase.Open();
+        (Guid channel, Guid widget) = await SeedAsync(database);
+        await using WidgetTestDbContext db = database.NewContext();
+        Guid galleryItem = Guid.CreateVersion7();
+        db.WidgetGalleryItems.Add(
+            new()
+            {
+                Id = galleryItem,
+                Name = "Chat box",
+                Framework = "vue",
+                TrustTier = "first_party",
+                SourceKind = "in_repo",
+                NaturalKey = "chat_box",
+                SourceCode = "SOURCE_V1",
+                SourceRevision = 1,
+                ReviewStatus = "verified",
+                AvailableInSaaS = true,
+                DefaultEventSubscriptions = [],
+                DefaultSettings = new(),
+            }
+        );
+        (await db.Widgets.SingleAsync(saved => saved.Id == widget)).GalleryItemId = galleryItem;
+        await db.SaveChangesAsync();
+        WidgetSettingOptionProvider picker = new(NewService(db));
+
+        Result<PipelineOptionListResult> options = await picker.GetOptionsAsync(
+            channel,
+            new(
+                null,
+                "fontSize",
+                new(),
+                new Dictionary<string, string> { ["widget_id"] = widget.ToString() },
+                language
+            )
+        );
+
+        options.IsSuccess.Should().BeTrue(options.ErrorMessage);
+        options.Value.Items.Select(option => option.Label).Should().Equal(name);
     }
 
     [Fact]

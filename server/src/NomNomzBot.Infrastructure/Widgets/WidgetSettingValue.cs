@@ -26,9 +26,12 @@ internal static class WidgetSettingValue
     public static bool IsSingle(WidgetSettingsField field) =>
         field.Type is not ("multiselect" or "list" or "group" or "json");
 
-    /// <summary>The name the settings form shows, in English; the key when it has no words.</summary>
-    public static string NameOf(WidgetSettingsField field) =>
-        field.Label.Text ?? EnglishStrings.Find(field.Label.Key) ?? field.Key;
+    /// <summary>
+    /// The name the settings form shows in <paramref name="language"/> (English when null); the key when it has
+    /// no words.
+    /// </summary>
+    public static string NameOf(WidgetSettingsField field, string? language = null) =>
+        field.Label.Text ?? ReaderStrings.Find(language, field.Label.Key) ?? field.Key;
 
     public static Result<object?> Read(WidgetSettingsField field, string text)
     {
