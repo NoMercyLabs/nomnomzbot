@@ -365,6 +365,91 @@
             "forget": "Vergeet de vertraging voor scene {scene}",
             "forgotten": "De bewaarde vertraging voor scene {scene} is weg.",
             "loadError": "De bewaarde vertragingen konden niet laden."
+          },
+          "clap": {
+            "open": "Meten met een klap",
+            "muted": "Zet {name} eerst aan, anders staat de klap niet op de opname.",
+            "title": "Klaptest voor {name}",
+            "guide": {
+              "intro": "Klap één keer in je handen voor de camera. Dan zie je hoeveel geluid en beeld uit elkaar lopen.",
+              "computer": "Doe dit op de computer waar OBS op draait.",
+              "camera": "Kies in OBS een scène met je camera. Zorg dat je handen in beeld zijn.",
+              "quiet": "Zet muziek en ander geluid uit.",
+              "clap": "Klik op Opname starten. Klap één keer als de pagina het zegt.",
+              "action": "Opname starten"
+            },
+            "askLive": {
+              "title": "Je bent nu live",
+              "text": "Je kijkers zien en horen de klap. De stream gaat gewoon door.",
+              "action": "Ja, neem nu op"
+            },
+            "recording": {
+              "ready": "Sta klaar",
+              "clap": "Klap nu!",
+              "saving": "OBS slaat de opname op",
+              "action": "Bezig met opnemen…"
+            },
+            "openFile": {
+              "title": "Open deze opname",
+              "folder": "Hij staat in deze map:",
+              "hint": "Kun je hem niet vinden? Kies in OBS File en dan Show Recordings.",
+              "private": "De opname blijft op je computer.",
+              "action": "Opname openen"
+            },
+            "reading": {
+              "text": "De klap wordt gezocht in de opname…",
+              "action": "Even wachten…"
+            },
+            "picture": {
+              "title": "Wanneer raken je handen elkaar?",
+              "text": "De video staat stil waar je de klap hoort. Ga terug of vooruit naar het eerste beeldje waarop je handen elkaar raken.",
+              "keys": "De pijltjestoetsen links en rechts werken ook. Met Shift erbij ga je 10 beeldjes tegelijk.",
+              "number": "Beeldje {number}",
+              "back": "{count} beeldje terug | {count} beeldjes terug",
+              "forward": "{count} beeldje vooruit | {count} beeldjes vooruit",
+              "action": "Hier raken ze elkaar"
+            },
+            "result": {
+              "inSync": "Geluid en beeld lopen gelijk",
+              "late": "Het geluid komt {value} ms te laat",
+              "early": "Het geluid komt {value} ms te vroeg"
+            },
+            "inSync": {
+              "text": "Er zit {value} ms tussen. Dat ziet niemand. Je bent klaar.",
+              "action": "Klaar"
+            },
+            "change": {
+              "text": "De vertraging van {name} gaat van {before} ms naar {value} ms.",
+              "action": "Zet de vertraging op {value} ms"
+            },
+            "soundTooLate": {
+              "text": "Zoveel eerder kan OBS het geluid niet afspelen. Laat daarom het beeld op het geluid wachten:",
+              "filters": "Klik in OBS met rechts op je camera en kies Filters.",
+              "add": "Klik op het plusje en voeg Video Delay (Async) toe.",
+              "delay": "Zet Delay op {value} ms.",
+              "action": "Klap nog eens ter controle"
+            },
+            "soundTooEarly": {
+              "text": "Zo lang kan OBS het geluid niet vertragen. Zet de vertraging op 0 en meet opnieuw.",
+              "action": "Zet de vertraging op 0 ms"
+            },
+            "set": {
+              "title": "De vertraging is nu {value} ms",
+              "text": "Klap nog één keer om te controleren of het klopt.",
+              "action": "Klap nog eens ter controle"
+            },
+            "problem": {
+              "noAnswer": "OBS gaf geen antwoord. Kijk of OBS open staat en probeer het opnieuw. Als OBS nog opneemt, stopt dat vanzelf.",
+              "alreadyRecording": "OBS is al aan het opnemen. Stop eerst die opname.",
+              "notSaved": "OBS gaf niet door waar de opname staat. Probeer het opnieuw.",
+              "refused": "OBS heeft niets opgenomen: {detail}",
+              "wrongFile": "Je koos {detail}. Dat is een ander bestand. Kies het bestand hieronder.",
+              "silent": "Er staat geen geluid op de opname. Kijk in OBS of {name} geluid geeft en klap opnieuw.",
+              "noClap": "Er staat geen duidelijke klap op de opname. Klap één keer hard, dichter bij de microfoon.",
+              "several": "Er staat meer dan één harde klap op de opname. Klap maar één keer en houd het verder stil.",
+              "unreadable": "Je browser kan dit bestand niet lezen. Kies in OBS File en dan Remux Recordings, en maak er een mp4 van. Open die mp4 hier. Wil je dit de volgende keer overslaan? Zet dan bij Settings, Output, Recording het Recording Format op Hybrid MP4 (.mp4).",
+              "unreadableMp4": "Je browser kan het beeld in dit bestand niet tonen. Open in OBS Settings, Output, Recording. Kies een Video Encoder met H.264 in de naam. Klap daarna opnieuw."
+            }
           }
         }
       },

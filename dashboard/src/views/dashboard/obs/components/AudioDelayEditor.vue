@@ -14,9 +14,8 @@
 // A burst of taps goes out as one write, so one Undo puts back the delay from before the burst.
 import { useDebounceFn } from '@vueuse/core';
 import { computed, ref, useId } from 'vue';
-import { useI18n } from 'vue-i18n';
 
-import { useObsSetInputSyncOffset, type ObsInput } from '@/api/obs';
+import type { ObsInput } from '@/api/obs';
 import NumberInput from '@/components/layout/NumberInput.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
@@ -25,76 +24,67 @@ import {
   ResponsivePopoverContent,
   ResponsivePopoverTrigger,
 } from '@/components/ui/responsive-popover';
+import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useNumberField } from '@/composables/useNumberField';
-import { useUndoOffer } from '@/composables/useUndoOffer';
 import Timer from '~icons/nnz/timer';
 
-import { toastObsError } from '../obsToast';
+import ClapTestDialog from '../clap/ClapTestDialog.vue';
+import { soundDelayLimits } from '../clap/clapVerdict';
+import { useSoundDelayWrite } from '../useSoundDelayWrite';
 import SceneSoundDelays from './SceneSoundDelays.vue';
 
 const props = defineProps<{ input: ObsInput }>();
 
-// The delays OBS accepts, in milliseconds (ObsSyncOffsetLimits.cs). A positive delay plays the sound later.
-const minMs = -950;
-const maxMs = 20_000;
+const { minMs, maxMs } = soundDelayLimits;
 const stepMs = 10;
 const writeDelayMs = 300;
 
-const { t } = useI18n();
 const { channelId } = useCurrentChannel();
-
-const setOffset = useObsSetInputSyncOffset(channelId);
-const { offer, withdraw } = useUndoOffer(channelId);
+const { write, withdrawUndo } = useSoundDelayWrite(channelId);
+const { can } = useCan();
 const fieldId = useId();
+
+const isOpen = ref(false);
+const isClapTestOpen = ref(false);
+
+// The clap test starts a recording in OBS.
+const canRecord = computed(() => can('obs:control:broadcast'));
+
+function openClapTest(): void {
+  isOpen.value = false;
+  isClapTestOpen.value = true;
+}
 
 // The delay the taps have reached before OBS has it.
 const pending = ref<number | null>(null);
 
 const stored = computed(() => Number(props.input.syncOffsetMs ?? 0));
 const delay = computed(() => pending.value ?? stored.value);
-const undoAbout = computed(() => `obs-sound-delay:${props.input.name}`);
 
-function release(sent: number): void {
-  if (pending.value === sent) {
-    pending.value = null;
-  }
-}
-
-function putBack(inputName: string, before: number): void {
-  pending.value = null;
-
-  // The Undo can outlive this row, and only the promise still reports a refusal then.
-  setOffset.mutateAsync({ inputName, syncOffsetMs: before }).catch(toastObsError);
-}
-
-const flush = useDebounceFn((): void => {
+const flush = useDebounceFn(async (): Promise<void> => {
   const next = pending.value;
   const before = stored.value;
-  const inputName = props.input.name;
 
   if (next === null) return;
 
-  if (next === before) {
-    pending.value = null;
-
-    return;
+  if (next !== before) {
+    await write({
+      inputName: props.input.name,
+      before,
+      next,
+    });
   }
 
-  setOffset.mutate({ inputName, syncOffsetMs: next }, {
-    onError: toastObsError,
-    onSuccess: () => offer({
-      about: undoAbout.value,
-      message: t('dashboard.obs.audio.delay.changed', { name: inputName, value: next }),
-      undo: () => putBack(inputName, before),
-    }),
-    onSettled: () => release(next),
-  });
+  // A tap during the write is a newer delay, and that one still has to go out.
+  if (pending.value === next) {
+    pending.value = null;
+  }
 }, writeDelayMs);
 
 function change(next: number): void {
   // A new delay is the newer choice, so the Undo of an older one goes away.
-  withdraw(undoAbout.value);
+  withdrawUndo(props.input.name);
   pending.value = Math.min(maxMs, Math.max(minMs, next));
   void flush();
 }
@@ -116,7 +106,7 @@ const field = useNumberField({
     >
       {{ $t('dashboard.obs.audio.delay.value', { value: delay }) }}
     </span>
-    <ResponsivePopover>
+    <ResponsivePopover v-model:open="isOpen">
       <ResponsivePopoverTrigger>
         <Button
           variant="ghost"
@@ -169,7 +159,8 @@ const field = useNumberField({
               </span>
             </Button>
           </div>
-          <div class="flex items-end gap-2">
+          <!-- On a phone an off button shows its reason under itself, and that needs the whole width. -->
+          <div class="flex items-end gap-2 max-md:flex-col max-md:items-stretch">
             <Field class="min-w-0 flex-1">
               <FieldLabel :for="fieldId">{{ $t('dashboard.obs.audio.delay.field') }}</FieldLabel>
               <NumberInput
@@ -195,9 +186,22 @@ const field = useNumberField({
               {{ $t('dashboard.obs.audio.delay.reset') }}
             </Button>
           </div>
+          <Button
+            v-if="canRecord"
+            variant="outline"
+            class="max-md:[--button-height:44px]!"
+            data-obs-delay-clap
+            :disabled-reason="input.muted === true
+              ? $t('dashboard.obs.audio.delay.clap.muted', { name: input.name })
+              : undefined"
+            @click="openClapTest"
+          >
+            {{ $t('dashboard.obs.audio.delay.clap.open') }}
+          </Button>
           <SceneSoundDelays :input-name="input.name" :delay-ms="delay" />
         </div>
       </ResponsivePopoverContent>
     </ResponsivePopover>
+    <ClapTestDialog v-if="canRecord" v-model:open="isClapTestOpen" :input-name="input.name" />
   </div>
 </template>

@@ -365,6 +365,91 @@
             "forget": "Forget the delay for scene {scene}",
             "forgotten": "The saved delay for scene {scene} is gone.",
             "loadError": "The saved delays could not load."
+          },
+          "clap": {
+            "open": "Measure it with a clap",
+            "muted": "Turn on {name} first, so the recording can hear the clap.",
+            "title": "Clap test for {name}",
+            "guide": {
+              "intro": "Clap once in front of your camera. The clap shows how far the sound and the picture are apart.",
+              "computer": "Use the computer that runs OBS.",
+              "camera": "In OBS, choose a scene with your camera. Keep your hands in view.",
+              "quiet": "Turn off music and other sound.",
+              "clap": "Press Start recording. Clap once when the page says so.",
+              "action": "Start recording"
+            },
+            "askLive": {
+              "title": "You are live now",
+              "text": "Your viewers will see and hear the clap. The stream goes on.",
+              "action": "Yes, record now"
+            },
+            "recording": {
+              "ready": "Get ready",
+              "clap": "Clap now!",
+              "saving": "OBS saves the recording",
+              "action": "Recording…"
+            },
+            "openFile": {
+              "title": "Open this recording",
+              "folder": "It is in this folder:",
+              "hint": "Can't find it? In OBS, choose File, then Show Recordings.",
+              "private": "The recording stays on your computer.",
+              "action": "Open the recording"
+            },
+            "reading": {
+              "text": "Looking for the clap in the recording…",
+              "action": "One moment…"
+            },
+            "picture": {
+              "title": "When do your hands touch?",
+              "text": "The video stands still where you hear the clap. Go back or forward to the first picture where your hands touch.",
+              "keys": "The left and right arrow keys work too. Hold Shift to go 10 pictures.",
+              "number": "Picture {number}",
+              "back": "{count} picture back | {count} pictures back",
+              "forward": "{count} picture forward | {count} pictures forward",
+              "action": "My hands touch here"
+            },
+            "result": {
+              "inSync": "Sound and picture are in sync",
+              "late": "The sound is {value} ms too late",
+              "early": "The sound is {value} ms too early"
+            },
+            "inSync": {
+              "text": "They are {value} ms apart. Nobody can see that. You are done.",
+              "action": "Done"
+            },
+            "change": {
+              "text": "The delay of {name} goes from {before} ms to {value} ms.",
+              "action": "Set the delay to {value} ms"
+            },
+            "soundTooLate": {
+              "text": "OBS cannot play the sound that much sooner. Let the picture wait for the sound:",
+              "filters": "In OBS, right-click your camera and choose Filters.",
+              "add": "Click the plus and add Video Delay (Async).",
+              "delay": "Set Delay to {value} ms.",
+              "action": "Clap again to check"
+            },
+            "soundTooEarly": {
+              "text": "OBS cannot delay the sound that long. Set the delay to 0 and measure again.",
+              "action": "Set the delay to 0 ms"
+            },
+            "set": {
+              "title": "The delay is now {value} ms",
+              "text": "Clap once more to check that it is right.",
+              "action": "Clap again to check"
+            },
+            "problem": {
+              "noAnswer": "OBS did not answer. Check that OBS is open, then try again. If OBS is still recording, it stops by itself.",
+              "alreadyRecording": "OBS is already recording. Stop that recording first.",
+              "notSaved": "OBS did not say where it saved the recording. Try again.",
+              "refused": "OBS did not record: {detail}",
+              "wrongFile": "You picked {detail}. That is another file. Pick the one below.",
+              "silent": "The recording has no sound. Check in OBS that {name} makes sound, then clap again.",
+              "noClap": "There is no clear clap in the recording. Clap once, hard, and closer to the microphone.",
+              "several": "The recording has more than one loud clap or bang. Clap only once and keep it quiet around you.",
+              "unreadable": "Your browser cannot read this file. In OBS, choose File, then Remux Recordings, and make an mp4 of it. Open that mp4 here. To skip this next time: in Settings, Output, Recording, set Recording Format to Hybrid MP4 (.mp4).",
+              "unreadableMp4": "Your browser cannot show the picture in this file. In OBS, open Settings, Output, Recording. Choose a Video Encoder with H.264 in its name. Then clap again."
+            }
           }
         }
       },
