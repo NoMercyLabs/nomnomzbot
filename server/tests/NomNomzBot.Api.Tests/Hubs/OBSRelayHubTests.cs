@@ -23,6 +23,7 @@ using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Vts.Events;
 using NomNomzBot.Infrastructure.Obs;
 using NomNomzBot.Infrastructure.Obs.Bridge;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NSubstitute;
 
@@ -87,7 +88,11 @@ public sealed class OBSRelayHubTests
             registry,
             connections,
             new(),
-            new(bus, NullLogger<ObsBridgeEvents>.Instance),
+            new(
+                bus,
+                new DetachedWork(NullLogger<DetachedWork>.Instance),
+                NullLogger<ObsBridgeEvents>.Instance
+            ),
             clock,
             NullLogger<OBSRelayHub>.Instance,
             new()

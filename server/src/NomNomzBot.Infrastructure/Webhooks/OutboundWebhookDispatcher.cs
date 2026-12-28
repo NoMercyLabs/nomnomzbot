@@ -523,6 +523,10 @@ public sealed class OutboundWebhookDispatcher(
 
         List<string> subscribed =
             JsonConvert.DeserializeObject<List<string>>(endpoint.SubscribedEventTypesJson) ?? [];
-        return subscribed.Contains("*") || subscribed.Contains(eventType);
+        return subscribed.Contains(eventType)
+            || (
+                subscribed.Contains(OutboundWebhookEventCatalogue.Wildcard)
+                && OutboundWebhookEventCatalogue.IsSubscribable(eventType)
+            );
     }
 }

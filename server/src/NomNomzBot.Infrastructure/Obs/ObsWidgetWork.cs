@@ -20,12 +20,16 @@ namespace NomNomzBot.Infrastructure.Obs;
 /// What the bot changes in OBS after a widget is saved or deleted. The save does not wait for it, so the overlay shows
 /// a new setting at once, however slow OBS answers. A singleton: the work outlives the handler that asked for it.
 /// </summary>
-public sealed class ObsWidgetWork(TimeProvider clock, ILogger<ObsWidgetWork> logger)
+public sealed class ObsWidgetWork(
+    TimeProvider clock,
+    DetachedWork detached,
+    ILogger<ObsWidgetWork> logger
+)
 {
     /// <summary>How long OBS gets to report a width the bot set itself.</summary>
     public static readonly TimeSpan OwnWidthWindow = TimeSpan.FromSeconds(30);
 
-    private readonly OrderedWork _work = new(logger);
+    private readonly OrderedWork _work = new(logger, detached);
     private readonly ConcurrentDictionary<Guid, WidgetSettingsChangedEvent> _latest = new();
     private readonly ConcurrentDictionary<
         (Guid BroadcasterId, string InputName, int Width),

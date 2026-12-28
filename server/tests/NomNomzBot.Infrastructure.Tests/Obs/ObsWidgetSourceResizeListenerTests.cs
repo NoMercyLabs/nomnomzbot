@@ -20,6 +20,7 @@ using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Obs.Events;
 using NomNomzBot.Infrastructure.Obs;
 using NomNomzBot.Infrastructure.Obs.EventHandlers;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Obs;
@@ -41,7 +42,11 @@ public sealed class ObsWidgetSourceResizeListenerTests
 
     public ObsWidgetSourceResizeListenerTests()
     {
-        _work = new(_clock, NullLogger<ObsWidgetWork>.Instance);
+        _work = new(
+            _clock,
+            new DetachedWork(NullLogger<DetachedWork>.Instance),
+            NullLogger<ObsWidgetWork>.Instance
+        );
         _listener = new(_obs, _widgets, _work);
         _obs.GetBrowserSourcesAsync(ChannelId, Arg.Any<CancellationToken>())
             .Returns(

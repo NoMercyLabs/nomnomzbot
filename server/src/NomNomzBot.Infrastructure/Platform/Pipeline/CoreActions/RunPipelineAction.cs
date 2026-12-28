@@ -18,6 +18,7 @@ using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Infrastructure.Commands;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Infrastructure.Platform.Pipeline.CoreActions;
 
@@ -48,11 +49,17 @@ public sealed class RunPipelineAction : ICommandAction
     // scope this action was resolved in hands back the very same scoped IPipelineEngine instance.
     private readonly IServiceProvider _serviceProvider;
     private readonly IApplicationDbContext _db;
+    private readonly DetachedWork _detached;
 
-    public RunPipelineAction(IServiceProvider serviceProvider, IApplicationDbContext db)
+    public RunPipelineAction(
+        IServiceProvider serviceProvider,
+        IApplicationDbContext db,
+        DetachedWork detached
+    )
     {
         _serviceProvider = serviceProvider;
         _db = db;
+        _detached = detached;
     }
 
     public string ActionType => "run_pipeline";
@@ -220,7 +227,7 @@ public sealed class RunPipelineAction : ICommandAction
         bool wait = action.GetBool("wait", defaultValue: true);
         if (!wait)
         {
-            _ = engine.ExecuteAsync(request, CancellationToken.None);
+            _ = _detached.RunNow(stopping => engine.ExecuteAsync(request, stopping));
             return ActionResult.Success("detached run dispatched");
         }
 

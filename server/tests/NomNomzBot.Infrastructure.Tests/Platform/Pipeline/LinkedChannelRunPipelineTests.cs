@@ -16,6 +16,7 @@ using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Platform.Pipeline;
 using NomNomzBot.Infrastructure.Platform.Pipeline.CoreActions;
@@ -142,7 +143,14 @@ public sealed class LinkedChannelRunPipelineTests : IDisposable
         PipelineEngine engine = new(
             db,
             Substitute.For<IChannelRegistry>(),
-            [_recorded, new RunPipelineAction(services, db)],
+            [
+                _recorded,
+                new RunPipelineAction(
+                    services,
+                    db,
+                    new DetachedWork(NullLogger<DetachedWork>.Instance)
+                ),
+            ],
             [],
             TestTemplateResolver.Create(),
             NullLogger<PipelineEngine>.Instance,

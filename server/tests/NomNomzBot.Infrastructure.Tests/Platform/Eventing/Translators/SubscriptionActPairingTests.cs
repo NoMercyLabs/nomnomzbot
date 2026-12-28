@@ -11,9 +11,11 @@
 
 using System.Text.Json;
 using FluentAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.DTOs.Twitch.EventSub;
 using NomNomzBot.Domain.Rewards.Events;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Platform.Eventing.Translators;
 using NomNomzBot.Infrastructure.Tests.Platform.Transport.Helix;
 
@@ -38,7 +40,11 @@ public sealed class SubscriptionActPairingTests
         ChannelSubscriptionMessageTranslator Resub
     ) Translators()
     {
-        SubscriptionActPairing pairing = new(_clock, Window);
+        SubscriptionActPairing pairing = new(
+            _clock,
+            Window,
+            new DetachedWork(NullLogger<DetachedWork>.Instance)
+        );
         return (
             new ChannelSubscribeTranslator(_bus, _clock, pairing),
             new ChannelSubscriptionMessageTranslator(_bus, _clock, pairing)

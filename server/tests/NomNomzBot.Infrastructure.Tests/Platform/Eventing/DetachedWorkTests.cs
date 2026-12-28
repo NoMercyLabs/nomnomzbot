@@ -61,6 +61,26 @@ public sealed class DetachedWorkTests
     }
 
     [Fact]
+    public async Task Work_that_runs_now_has_started_on_return_and_a_stop_waits_for_it()
+    {
+        DetachedWork detached = new(NullLogger<DetachedWork>.Instance);
+        TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool started = false;
+
+        _ = detached.RunNow(async _ =>
+        {
+            started = true;
+            await release.Task;
+        });
+
+        started.Should().BeTrue("it runs on the calling thread up to its first wait");
+        Task stop = detached.StopAsync(CancellationToken.None);
+        stop.IsCompleted.Should().BeFalse("the work has not ended yet");
+        release.SetResult();
+        await stop.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
     public async Task Failing_work_does_not_fail_the_one_who_waits_for_it()
     {
         DetachedWork detached = new(NullLogger<DetachedWork>.Instance);

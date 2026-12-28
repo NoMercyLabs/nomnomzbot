@@ -13,6 +13,7 @@ using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Music.ValueObjects;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Infrastructure.Music.Playback;
 
@@ -24,6 +25,7 @@ namespace NomNomzBot.Infrastructure.Music.Playback;
 public sealed class MusicDuckScheduler(
     IPlaybackInputSink sink,
     TimeProvider time,
+    DetachedWork detached,
     ILogger<MusicDuckScheduler> logger
 ) : IMusicDuckScheduler, IDisposable
 {
@@ -105,14 +107,14 @@ public sealed class MusicDuckScheduler(
             active.Timer.Dispose();
         }
 
-        _ = SendDuckEndAsync(broadcasterId);
+        _ = detached.RunNow(stopping => SendDuckEndAsync(broadcasterId, stopping));
     }
 
-    private async Task SendDuckEndAsync(Guid broadcasterId)
+    private async Task SendDuckEndAsync(Guid broadcasterId, CancellationToken ct = default)
     {
         try
         {
-            await sink.SendAsync(broadcasterId, new DuckEnd());
+            await sink.SendAsync(broadcasterId, new DuckEnd(), ct);
         }
         catch (Exception ex)
         {

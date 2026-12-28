@@ -12,6 +12,7 @@
 using System.Security.Claims;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Api.Controllers.V1;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Chat.Services;
@@ -21,6 +22,7 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Controllers;
@@ -161,7 +163,8 @@ public sealed class ChannelsControllerImpersonationTests
             Substitute.For<IViewAsScope>(),
             Substitute.For<IModeratorChatReaders>(),
             Substitute.For<ITwitchUsersApi>(),
-            Substitute.For<ITwitchStreamsApi>()
+            Substitute.For<ITwitchStreamsApi>(),
+            new DetachedWork(NullLogger<DetachedWork>.Instance)
         )
         {
             ControllerContext = new()

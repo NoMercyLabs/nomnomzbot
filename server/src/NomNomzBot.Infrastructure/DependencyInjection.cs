@@ -2384,7 +2384,8 @@ public static class DependencyInjection
         // One returning subscriber is one act: a resub message takes over the held sub (SubscriptionActPairing).
         services.AddSingleton(sp => new SubscriptionActPairing(
             sp.GetRequiredService<TimeProvider>(),
-            SubscriptionActPairing.LiveWindow
+            SubscriptionActPairing.LiveWindow,
+            sp.GetRequiredService<DetachedWork>()
         ));
         services.AddImplementationsOf<IEventSubEventTranslator>(
             infrastructure,

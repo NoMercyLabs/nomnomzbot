@@ -53,6 +53,7 @@ public sealed class DirectObsTransport : IObsTransport, IAsyncDisposable, IDispo
 
     // The receive loop must stay free to read the answer to what an event's handler asks OBS.
     private readonly OrderedWork _events;
+    private readonly DetachedWork _detached;
 
     private readonly ConcurrentDictionary<Guid, ObsSession> _sessions = new();
     private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _connectGates = new();
@@ -63,15 +64,17 @@ public sealed class DirectObsTransport : IObsTransport, IAsyncDisposable, IDispo
         IServiceScopeFactory scopeFactory,
         IEventBus eventBus,
         TimeProvider clock,
+        DetachedWork detached,
         ILogger<DirectObsTransport> logger
     )
     {
+        _detached = detached;
         _socketFactory = socketFactory;
         _scopeFactory = scopeFactory;
         _eventBus = eventBus;
         _clock = clock;
         _logger = logger;
-        _events = new(logger);
+        _events = new(logger, detached);
     }
 
     private sealed class ObsSession : IAsyncDisposable
@@ -360,17 +363,13 @@ public sealed class DirectObsTransport : IObsTransport, IAsyncDisposable, IDispo
                 // the very first real command after it) wait on an extra OBS round-trip — one that, unlike
                 // every other request here, has no caller demanding an answer. "Best-effort" has to mean
                 // it can never slow down or block real traffic, not just that its own failure is swallowed.
-                _ = Task.Run(async () =>
+                _ = _detached.Run(async stopping =>
                 {
                     try
                     {
-                        await PublishCurrentStateAsync(
-                            broadcasterId,
-                            session,
-                            CancellationToken.None
-                        );
+                        await PublishCurrentStateAsync(broadcasterId, session, stopping);
                     }
-                    catch (Exception ex)
+                    catch (Exception ex) when (!stopping.IsCancellationRequested)
                     {
                         _logger.LogDebug(
                             ex,

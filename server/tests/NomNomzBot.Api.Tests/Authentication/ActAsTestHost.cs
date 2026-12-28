@@ -319,6 +319,7 @@ internal sealed class ActAsTestHost : IAsyncDisposable
         services.AddSingleton(SilentTwitchStreams());
         services.AddSingleton(Substitute.For<ITwitchEventSubService>());
         services.AddSingleton(Substitute.For<IModeratorChatReaders>());
+        services.AddSingleton<Infrastructure.Platform.Eventing.DetachedWork>();
         services.AddSingleton(Substitute.For<IChatProvider>());
         services.AddSingleton(Substitute.For<IBuiltinResponseComposer>());
         services.AddSingleton(Substitute.For<IBotModeratorStatusService>());

@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Services;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Infrastructure.Obs.Recovery;
 
@@ -28,14 +29,17 @@ public sealed class ObsBrowserSourceRecoveryScheduler : IObsBrowserSourceRecover
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly TimeProvider _clock;
+    private readonly DetachedWork _detached;
     private readonly ILogger<ObsBrowserSourceRecoveryScheduler> _logger;
 
     public ObsBrowserSourceRecoveryScheduler(
         IServiceScopeFactory scopeFactory,
         TimeProvider clock,
+        DetachedWork detached,
         ILogger<ObsBrowserSourceRecoveryScheduler> logger
     )
     {
+        _detached = detached;
         _scopeFactory = scopeFactory;
         _clock = clock;
         _logger = logger;
@@ -73,6 +77,12 @@ public sealed class ObsBrowserSourceRecoveryScheduler : IObsBrowserSourceRecover
 
         _pending.TryRemove(new KeyValuePair<Guid, CancellationTokenSource>(broadcasterId, source));
 
+        // A stop drops a pass that still waits for its delay, and waits for one that has started.
+        await _detached.RunNow(stopping => RecoverAsync(broadcasterId, stopping));
+    }
+
+    private async Task RecoverAsync(Guid broadcasterId, CancellationToken stopping)
+    {
         try
         {
             await using AsyncServiceScope scope = _scopeFactory.CreateAsyncScope();
@@ -80,7 +90,7 @@ public sealed class ObsBrowserSourceRecoveryScheduler : IObsBrowserSourceRecover
                 scope.ServiceProvider.GetRequiredService<IObsBrowserSourceRecoveryService>();
             Result<IReadOnlyList<string>> pass = await recovery.RecoverAsync(
                 broadcasterId,
-                CancellationToken.None
+                stopping
             );
             if (pass.IsFailure)
                 _logger.LogWarning(

@@ -139,6 +139,45 @@ public sealed class OutboundWebhookDispatcherTests
     }
 
     [Fact]
+    public async Task The_wildcard_does_not_deliver_an_event_outside_the_catalogue()
+    {
+        (OutboundWebhookDispatcher sut, AuthDbContext db, RecordingEventBus bus) = Build();
+        await SeedEndpointAsync(db);
+
+        IReadOnlyList<OutboundEnqueueResult> results = (
+            await sut.EnqueueForEventAsync(
+                Channel,
+                "BillingChangedEvent",
+                new Dictionary<string, string>(),
+                null
+            )
+        ).Value;
+
+        results.Should().BeEmpty();
+        db.OutboundWebhookDeliveries.Should().BeEmpty();
+        bus.Published.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task An_event_that_was_chosen_by_name_is_delivered_as_before()
+    {
+        (OutboundWebhookDispatcher sut, AuthDbContext db, _) = Build();
+        await SeedEndpointAsync(db, subscribed: "BillingChangedEvent");
+
+        IReadOnlyList<OutboundEnqueueResult> results = (
+            await sut.EnqueueForEventAsync(
+                Channel,
+                "BillingChangedEvent",
+                new Dictionary<string, string>(),
+                null
+            )
+        ).Value;
+
+        results.Should().ContainSingle();
+        db.OutboundWebhookDeliveries.Single().Status.Should().Be(WebhookDeliveryStatus.Delivered);
+    }
+
+    [Fact]
     public async Task EnqueueForEvent_delivers_to_a_subscribed_endpoint_on_2xx()
     {
         (OutboundWebhookDispatcher sut, AuthDbContext db, RecordingEventBus bus) = Build();
@@ -147,7 +186,7 @@ public sealed class OutboundWebhookDispatcherTests
         IReadOnlyList<OutboundEnqueueResult> results = (
             await sut.EnqueueForEventAsync(
                 Channel,
-                "test.event",
+                "FollowEvent",
                 new Dictionary<string, string> { ["x"] = "1" },
                 null
             )
@@ -174,7 +213,7 @@ public sealed class OutboundWebhookDispatcherTests
         IReadOnlyList<OutboundEnqueueResult> results = (
             await sut.EnqueueForEventAsync(
                 Channel,
-                "test.event",
+                "FollowEvent",
                 new Dictionary<string, string>(),
                 null
             )
@@ -196,7 +235,7 @@ public sealed class OutboundWebhookDispatcherTests
 
         await sut.EnqueueForEventAsync(
             Channel,
-            "test.event",
+            "FollowEvent",
             new Dictionary<string, string>(),
             null
         );

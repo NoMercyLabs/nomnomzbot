@@ -15,6 +15,8 @@ using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Music.ValueObjects;
 using NomNomzBot.Infrastructure.Music.Playback;
+using NomNomzBot.Infrastructure.Platform.Eventing;
+using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Music;
 
@@ -46,7 +48,39 @@ public sealed class MusicDuckSchedulerTests
     {
         RecordingSink sink = new();
         FakeTimeProvider time = new();
-        return (new(sink, time, NullLogger<MusicDuckScheduler>.Instance), sink, time);
+        DetachedWork detached = new(NullLogger<DetachedWork>.Instance);
+        return (new(sink, time, detached, NullLogger<MusicDuckScheduler>.Instance), sink, time);
+    }
+
+    [Fact]
+    public async Task A_stop_waits_until_the_music_is_restored()
+    {
+        TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IPlaybackInputSink sink = Substitute.For<IPlaybackInputSink>();
+        sink.SendAsync(Channel, new DuckEnd(), Arg.Any<CancellationToken>())
+            .Returns(_ => HoldAsync(release.Task));
+        FakeTimeProvider time = new();
+        DetachedWork detached = new(NullLogger<DetachedWork>.Instance);
+        MusicDuckScheduler scheduler = new(
+            sink,
+            time,
+            detached,
+            NullLogger<MusicDuckScheduler>.Instance
+        );
+        await scheduler.DuckAsync(Channel, 40, 1000);
+        time.Advance(TimeSpan.FromMilliseconds(1000));
+
+        Task stop = detached.StopAsync(CancellationToken.None);
+
+        stop.IsCompleted.Should().BeFalse("the music is not restored yet");
+        release.SetResult();
+        await stop.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    private static async Task<PlaybackInputOutcome> HoldAsync(Task release)
+    {
+        await release;
+        return PlaybackInputOutcome.Applied;
     }
 
     [Fact]

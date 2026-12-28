@@ -32,6 +32,7 @@ using NomNomzBot.Infrastructure.Obs;
 using NomNomzBot.Infrastructure.Obs.Bridge;
 using NomNomzBot.Infrastructure.Obs.Transport;
 using NomNomzBot.Infrastructure.Platform.Deployment;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Tests.Vts;
 using NomNomzBot.Infrastructure.Vts;
@@ -345,6 +346,7 @@ public sealed class DirectLinkAddressTests
         services.AddSingleton<IVtsConnectionService>(p => New<VtsConnectionService>(p, VtsDb(p)));
         services.AddSingleton(Substitute.For<IObsBridgeRegistry>());
         services.AddSingleton(Substitute.For<IObsBridgePusher>());
+        services.AddSingleton(new DetachedWork(NullLogger<DetachedWork>.Instance));
         services.AddSingleton<ObsBridgeCommandBook>();
         services.AddSingleton<ObsBridgeRoundTrip>();
         services.AddSingleton(p => New<BridgeVtsTransport>(p, ScopesOver(p, VtsDb(p))));

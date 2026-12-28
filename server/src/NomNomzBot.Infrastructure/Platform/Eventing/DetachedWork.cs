@@ -30,9 +30,16 @@ public sealed class DetachedWork(ILogger<DetachedWork> logger)
     private readonly ConcurrentDictionary<Task, bool> _running = new();
     private readonly CancellationTokenSource _stopping = new();
 
-    public Task Run(Func<CancellationToken, Task> work)
+    public Task Run(Func<CancellationToken, Task> work) => Track(Task.Run(() => GuardAsync(work)));
+
+    /// <summary>
+    /// Like <see cref="Run"/>, but starts on the calling thread and runs there up to its first wait. For work a
+    /// timer or a queue starts, where that order is part of the behavior.
+    /// </summary>
+    public Task RunNow(Func<CancellationToken, Task> work) => Track(GuardAsync(work));
+
+    private Task Track(Task task)
     {
-        Task task = Task.Run(() => GuardAsync(work));
         _running.TryAdd(task, true);
         _ = task.ContinueWith(
             finished => _running.TryRemove(finished, out _),

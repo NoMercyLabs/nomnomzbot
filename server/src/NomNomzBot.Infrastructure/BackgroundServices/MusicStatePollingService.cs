@@ -26,6 +26,7 @@ using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Music;
 using NomNomzBot.Infrastructure.Music.Playback;
 using NomNomzBot.Infrastructure.Platform;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Infrastructure.BackgroundServices;
 
@@ -123,6 +124,7 @@ public sealed partial class MusicStatePollingService : BackgroundService
     private readonly TimeProvider _timeProvider;
     private readonly IChannelRegistry _channelRegistry;
     private readonly IEngineFeed _engineFeed;
+    private readonly DetachedWork _detached;
     private readonly ILogger<MusicStatePollingService> _logger;
 
     private readonly ConcurrentDictionary<Guid, ChannelPlaybackSnapshot> _lastState = new();
@@ -136,9 +138,11 @@ public sealed partial class MusicStatePollingService : BackgroundService
         TimeProvider timeProvider,
         IChannelRegistry channelRegistry,
         IEngineFeed engineFeed,
+        DetachedWork detached,
         ILogger<MusicStatePollingService> logger
     )
     {
+        _detached = detached;
         _engineFeed = engineFeed;
         _scopeFactory = scopeFactory;
         _eventBus = eventBus;

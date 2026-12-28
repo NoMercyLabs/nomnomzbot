@@ -39,6 +39,7 @@ using NomNomzBot.Infrastructure.AutomationApi.Events;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Obs.PipelineActions;
 using NomNomzBot.Infrastructure.Platform;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using MusicPlaylistDto = NomNomzBot.Application.Music.Services.MusicPlaylistDto;
 using PipelineEntity = NomNomzBot.Domain.Commands.Entities.Pipeline;
 
@@ -74,6 +75,7 @@ public class AutomationCommandService : IAutomationCommandService
     private readonly IOutboundSanctionAccessor _sanctions;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<AutomationCommandService> _logger;
+    private readonly DetachedWork _detached;
 
     public AutomationCommandService(
         IApplicationDbContext db,
@@ -88,9 +90,11 @@ public class AutomationCommandService : IAutomationCommandService
         IObsControlService obs,
         IOutboundSanctionAccessor sanctions,
         TimeProvider timeProvider,
+        DetachedWork detached,
         ILogger<AutomationCommandService> logger
     )
     {
+        _detached = detached;
         _db = db;
         _scopeFactory = scopeFactory;
         _rateLimiter = rateLimiter;
@@ -191,13 +195,25 @@ public class AutomationCommandService : IAutomationCommandService
         Guid broadcasterId = principal.BroadcasterId;
 
         // The run never gets the request's token: a caller that leaves or stops waiting does not stop it (D5).
-        Task<RunReport> run = Task.Run(
-            () => RunTargetAsync(broadcasterId, target, context, sanction, correlationId),
-            CancellationToken.None
+        // A stop of the bot waits for it, and cancels it only when it outlasts the drain limit.
+        TaskCompletionSource<RunReport> run = new(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        _ = _detached.Run(async stopping =>
+            run.SetResult(
+                await RunTargetAsync(
+                    broadcasterId,
+                    target,
+                    context,
+                    sanction,
+                    correlationId,
+                    stopping
+                )
+            )
         );
         RunReport? report = request.WaitForOutcome switch
         {
-            true => await WaitForReportAsync(run, ct),
+            true => await WaitForReportAsync(run.Task, ct),
             false => null,
         };
 
@@ -231,7 +247,8 @@ public class AutomationCommandService : IAutomationCommandService
         BindingTarget target,
         InvocationContext context,
         OutboundSanction sanction,
-        Guid correlationId
+        Guid correlationId,
+        CancellationToken stopping
     )
     {
         try
@@ -246,7 +263,7 @@ public class AutomationCommandService : IAutomationCommandService
                 broadcasterId,
                 target,
                 context,
-                CancellationToken.None
+                stopping
             );
             if (outcome.IsSuccess)
                 return ReportOf(outcome.Value);

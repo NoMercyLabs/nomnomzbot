@@ -24,6 +24,7 @@ using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Content.Identity;
 using NomNomzBot.Infrastructure.Obs.Bridge;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 using NSubstitute;
 
@@ -59,6 +60,7 @@ public sealed class LiveAccessHost : IAsyncDisposable
             {
                 services.AddSingleton<TimeProvider>(time);
                 services.AddSingleton<ObsBridgeCommandBook>();
+                services.AddSingleton<DetachedWork>();
                 services.AddSingleton<ObsBridgeEvents>();
                 services.AddSingleton<IObsBridgeRegistry, ObsBridgeRegistry>();
                 services.AddSingleton(Substitute.For<ITokenProtector>());

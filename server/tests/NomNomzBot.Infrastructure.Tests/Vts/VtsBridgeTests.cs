@@ -23,6 +23,7 @@ using NomNomzBot.Application.Vts.Services;
 using NomNomzBot.Domain.Vts.Events;
 using NomNomzBot.Infrastructure.Obs.Bridge;
 using NomNomzBot.Infrastructure.Obs.Transport;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Vts;
 using NomNomzBot.Infrastructure.Vts.Transport;
@@ -417,6 +418,7 @@ public sealed class VtsBridgeTests
             scopeFactory,
             new RecordingEventBus(),
             new FakeTimeProvider(),
+            new DetachedWork(NullLogger<DetachedWork>.Instance),
             NullLogger<DirectVtsTransport>.Instance
         );
         VtsTransportRouter router = new(direct, bridge, scopeFactory);

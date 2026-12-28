@@ -26,6 +26,7 @@ using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Identity;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Api.Controllers.V1;
 
@@ -48,6 +49,7 @@ public class ChannelsController : BaseController
     private readonly IModeratorChatReaders _moderatorChat;
     private readonly ITwitchUsersApi _twitchUsers;
     private readonly ITwitchStreamsApi _twitchStreams;
+    private readonly DetachedWork _detached;
 
     public ChannelsController(
         IChannelService channelService,
@@ -61,9 +63,11 @@ public class ChannelsController : BaseController
         IViewAsScope viewAs,
         IModeratorChatReaders moderatorChat,
         ITwitchUsersApi twitchUsers,
-        ITwitchStreamsApi twitchStreams
+        ITwitchStreamsApi twitchStreams,
+        DetachedWork detached
     )
     {
+        _detached = detached;
         _moderatorChat = moderatorChat;
         _twitchUsers = twitchUsers;
         _twitchStreams = twitchStreams;
@@ -268,7 +272,7 @@ public class ChannelsController : BaseController
 
         // The caller is using the dashboard, so their readers for the channels they moderate start now, on their
         // own token. It runs in the background and at most once per five minutes.
-        _ = _moderatorChat.RequestSyncAsync(caller);
+        _ = _detached.Run(stopping => _moderatorChat.RequestSyncAsync(caller, stopping));
 
         IReadOnlyList<TwitchModeratedChannel> moderated =
             await _moderators.ModeratedChannelsOfAsync(caller, _channelAccess, ct);

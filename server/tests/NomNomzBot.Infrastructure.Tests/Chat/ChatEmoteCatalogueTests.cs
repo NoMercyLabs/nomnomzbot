@@ -20,6 +20,7 @@ using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Chat.Enums;
 using NomNomzBot.Domain.Chat.ValueObjects;
 using NomNomzBot.Infrastructure.Chat;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Chat;
@@ -165,6 +166,7 @@ public sealed class ChatEmoteCatalogueTests
         // ChatPersonalEmotesTests covers the age of the set.
         ChatPersonalEmoteRefresher refresher = new(
             Substitute.For<IServiceScopeFactory>(),
+            new DetachedWork(NullLogger<DetachedWork>.Instance),
             NullLogger<ChatPersonalEmoteRefresher>.Instance
         );
         ChatPersonalEmotes personal = new(

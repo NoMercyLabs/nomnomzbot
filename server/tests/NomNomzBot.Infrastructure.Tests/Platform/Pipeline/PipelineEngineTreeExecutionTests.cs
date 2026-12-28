@@ -19,6 +19,7 @@ using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Platform.Pipeline;
 using NomNomzBot.Infrastructure.Platform.Pipeline.CoreActions;
 using NSubstitute;
@@ -243,7 +244,13 @@ public sealed class PipelineEngineTreeExecutionTests
         // circularity that would create); stub it to hand back this very engine.
         IServiceProvider serviceProvider = Substitute.For<IServiceProvider>();
         serviceProvider.GetService(typeof(IPipelineEngine)).Returns(engine);
-        actions.Add(new RunPipelineAction(serviceProvider, db));
+        actions.Add(
+            new RunPipelineAction(
+                serviceProvider,
+                db,
+                new DetachedWork(NullLogger<DetachedWork>.Instance)
+            )
+        );
         actions.Add(new ReturnValueAction());
 
         return engine;

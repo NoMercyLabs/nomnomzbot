@@ -157,7 +157,7 @@ public sealed class RemovedHostGetsNoTrafficTests
     private static async Task SendEventAsync(Rig rig) =>
         await rig.Dispatcher.EnqueueForEventAsync(
             Channel,
-            "test.event",
+            "FollowEvent",
             new Dictionary<string, string>(),
             null
         );

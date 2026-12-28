@@ -24,6 +24,7 @@ using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Infrastructure.AutomationApi;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Tests.Commands;
@@ -236,6 +237,7 @@ public sealed class AutomationLinkedChannelTests : IDisposable
             Substitute.For<IObsControlService>(),
             new OutboundSanctionAccessor(),
             TimeProvider.System,
+            new DetachedWork(NullLogger<DetachedWork>.Instance),
             NullLogger<AutomationCommandService>.Instance
         );
     }

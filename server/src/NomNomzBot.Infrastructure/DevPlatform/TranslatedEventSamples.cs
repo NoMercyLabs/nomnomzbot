@@ -12,12 +12,14 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.DevPlatform;
 using NomNomzBot.Application.DevPlatform.Services;
 using NomNomzBot.Application.DTOs.Twitch.EventSub;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Platform.Eventing.Translators;
 
 namespace NomNomzBot.Infrastructure.DevPlatform;
@@ -125,7 +127,14 @@ internal sealed class TranslatedEventSamples
             else if (parameter.ParameterType == typeof(TimeProvider))
                 arguments.Add(new FixedTimeProvider());
             else if (parameter.ParameterType == typeof(SubscriptionActPairing))
-                arguments.Add(new SubscriptionActPairing(new FixedTimeProvider(), TimeSpan.Zero));
+                // A zero window publishes at once, so no work is ever detached here.
+                arguments.Add(
+                    new SubscriptionActPairing(
+                        new FixedTimeProvider(),
+                        TimeSpan.Zero,
+                        new DetachedWork(NullLogger<DetachedWork>.Instance)
+                    )
+                );
             else if (
                 parameter.ParameterType
                 == typeof(Application.Chat.Services.IChatColorAssignmentService)

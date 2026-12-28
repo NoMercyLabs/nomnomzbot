@@ -11,11 +11,13 @@
 
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Contracts.Security;
 using NomNomzBot.Domain.Music.Interfaces;
 using NomNomzBot.Domain.Music.ValueObjects;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Infrastructure.Music.Playback;
 
@@ -36,7 +38,8 @@ public sealed class PlaybackDirectorRegistry(
     IHeldSpotifyStore? heldSpotify = null,
     IYouTubeOffSwitch? youTubeOff = null,
     IOwnerVolumeStore? volumeStore = null,
-    IChannelRegistry? channelRegistry = null
+    IChannelRegistry? channelRegistry = null,
+    DetachedWork? detachedWork = null
 )
     : IPlaybackInputSink,
         IPlaybackStateReader,
@@ -46,6 +49,10 @@ public sealed class PlaybackDirectorRegistry(
         IDisposable
 {
     private readonly ConcurrentDictionary<Guid, Lazy<ChannelPlayback>> _channels = new();
+
+    // The bot's own instance, whose stop waits for a running check; a registry built by hand keeps its own.
+    private readonly DetachedWork _detachedWork =
+        detachedWork ?? new(NullLogger<DetachedWork>.Instance);
 
     /// <summary>Reaches every director that exists, on a standby instance too; it never creates one.</summary>
     public async Task ForgetRequesterAsync(Guid personId, CancellationToken ct = default)
@@ -188,7 +195,14 @@ public sealed class PlaybackDirectorRegistry(
         return new(
             director,
             built,
-            new PlaybackDeadlineTimer(broadcasterId, director, time, instanceGate, logger)
+            new PlaybackDeadlineTimer(
+                broadcasterId,
+                director,
+                time,
+                instanceGate,
+                _detachedWork,
+                logger
+            )
         );
     }
 
