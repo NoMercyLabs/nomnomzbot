@@ -21,6 +21,7 @@ using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Infrastructure.Identity;
+using NomNomzBot.Infrastructure.Platform;
 using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Infrastructure.Economy.PipelineActions;
@@ -101,6 +102,13 @@ internal static class WalletStep
             false => Result.Failure<WalletHolder>(userId.ErrorMessage, userId.ErrorCode),
         };
     }
+
+    /// <summary>
+    /// The channel that holds the wallets, the store, the games and the jars of a run: the streamer's main
+    /// channel, also when the run comes from Kick or YouTube chat.
+    /// </summary>
+    public static Task<Guid> ChannelAsync(IApplicationDbContext db, PipelineExecutionContext run) =>
+        ConfigOwner.ResolveAsync(db, run.BroadcasterId, run.CancellationToken);
 
     /// <summary>The channel owner, whom the ledger names as the one who moved the points.</summary>
     public static Task<Guid> OwnerAsync(IApplicationDbContext db, PipelineExecutionContext run) =>

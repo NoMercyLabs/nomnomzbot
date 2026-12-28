@@ -18,6 +18,7 @@ using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Infrastructure.Economy.PipelineActions;
+using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Economy;
@@ -84,7 +85,7 @@ public sealed class JarContributeActionTests
                         )
                     )
             );
-        return (new(jars, Substitute.For<IUserService>()), jars);
+        return (new(jars, Substitute.For<IUserService>(), AuthTestBuilder.NewContext()), jars);
     }
 
     [Fact]

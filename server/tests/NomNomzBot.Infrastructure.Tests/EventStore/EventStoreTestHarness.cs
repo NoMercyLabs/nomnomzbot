@@ -13,6 +13,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.EventStore.Entities;
+using NomNomzBot.Infrastructure.Platform.Persistence;
 
 namespace NomNomzBot.Infrastructure.Tests.EventStore;
 
@@ -601,32 +602,11 @@ internal sealed class EventStoreTestUnitOfWork : IUnitOfWork
             ct
         );
 
-    public async Task<T> ExecuteInTransactionAsync<T>(
+    public Task<T> ExecuteInTransactionAsync<T>(
         Func<CancellationToken, Task<T>> operation,
         CancellationToken ct = default,
         Func<T, bool>? shouldCommit = null
-    )
-    {
-        await BeginTransactionAsync(ct);
-
-        try
-        {
-            T result = await operation(ct);
-
-            if (shouldCommit is null || shouldCommit(result))
-                await CommitTransactionAsync(ct);
-            else
-                await RollbackTransactionAsync(ct);
-
-            return result;
-        }
-        catch
-        {
-            await RollbackTransactionAsync(ct);
-
-            throw;
-        }
-    }
+    ) => _db.ExecuteInTransactionAsync(operation, ct, shouldCommit);
 
     public async Task BeginTransactionAsync(CancellationToken ct = default) =>
         _transaction = await _db.Database.BeginTransactionAsync(ct);

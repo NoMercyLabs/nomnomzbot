@@ -70,7 +70,7 @@ public sealed class JarWithdrawAction(
             return WalletStep.Refused(ActionType, holder);
 
         Result<JarMovementDto> taken = await jars.WithdrawOnceAsync(
-            ctx.BroadcasterId,
+            await WalletStep.ChannelAsync(db, ctx),
             new(jarId, holder.Value.UserId, amount, await WalletStep.OwnerAsync(db, ctx)),
             WalletStep.PaymentId(ctx, holder.Value.UserId),
             ctx.CancellationToken

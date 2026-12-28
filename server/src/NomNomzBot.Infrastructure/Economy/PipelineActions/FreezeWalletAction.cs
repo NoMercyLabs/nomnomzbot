@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Abstractions.Localization;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.DTOs.Economy;
@@ -23,7 +24,8 @@ namespace NomNomzBot.Infrastructure.Economy.PipelineActions;
 public sealed class FreezeWalletAction(
     ICurrencyAccountService accounts,
     IPipelinePersonService people,
-    IUserService users
+    IUserService users,
+    IApplicationDbContext db
 ) : ICommandAction
 {
     private const string Freeze = "freeze";
@@ -69,7 +71,7 @@ public sealed class FreezeWalletAction(
             return WalletStep.Refused(ActionType, holder);
 
         Result<CurrencyAccountDto> changed = await accounts.SetFrozenAsync(
-            ctx.BroadcasterId,
+            await WalletStep.ChannelAsync(db, ctx),
             holder.Value.UserId,
             state == Freeze,
             ctx.CancellationToken

@@ -72,7 +72,7 @@ public sealed class RefundPurchaseAction(ICatalogService catalog, IApplicationDb
             );
 
         Result<CatalogPurchaseDto> refunded = await catalog.RefundPurchaseAsync(
-            ctx.BroadcasterId,
+            await WalletStep.ChannelAsync(db, ctx),
             purchaseId,
             new(action.GetString("reason") ?? string.Empty, await WalletStep.OwnerAsync(db, ctx)),
             ctx.CancellationToken

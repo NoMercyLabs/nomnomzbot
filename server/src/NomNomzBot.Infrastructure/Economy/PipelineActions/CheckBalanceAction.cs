@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Abstractions.Localization;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Economy.Services;
@@ -24,8 +25,11 @@ namespace NomNomzBot.Infrastructure.Economy.PipelineActions;
 /// returns <see cref="ActionResult.Failure"/> — gating the pipeline — if the balance is below it) and optional
 /// <c>set_var</c> (the variable name).
 /// </summary>
-public sealed class CheckBalanceAction(ICurrencyAccountService accounts, IUserService users)
-    : ICommandAction
+public sealed class CheckBalanceAction(
+    ICurrencyAccountService accounts,
+    IUserService users,
+    IApplicationDbContext db
+) : ICommandAction
 {
     public string ActionType => "check_balance";
 
@@ -58,7 +62,7 @@ public sealed class CheckBalanceAction(ICurrencyAccountService accounts, IUserSe
             return ActionResult.Failure(viewer.ErrorMessage ?? "check_balance failed.");
 
         Result<long> balance = await accounts.GetBalanceAsync(
-            ctx.BroadcasterId,
+            await WalletStep.ChannelAsync(db, ctx),
             viewer.Value,
             ctx.CancellationToken
         );

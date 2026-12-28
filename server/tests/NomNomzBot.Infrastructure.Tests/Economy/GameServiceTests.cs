@@ -193,7 +193,7 @@ public sealed class GameServiceTests
         // The trigger already carries our own user id, so no lookup happens.
         IUserService users = Substitute.For<IUserService>();
 
-        ActionResult result = await new PlayGameAction(sut, roles, users).ExecuteAsync(
+        ActionResult result = await new PlayGameAction(sut, roles, users, db).ExecuteAsync(
             new()
             {
                 BroadcasterId = Channel,

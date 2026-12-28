@@ -71,7 +71,7 @@ public sealed class TransferCurrencyAction(
             return WalletStep.Refused(ActionType, to);
 
         Result<TransferResultDto> moved = await accounts.TransferOnceAsync(
-            ctx.BroadcasterId,
+            await WalletStep.ChannelAsync(db, ctx),
             new(
                 from.Value.UserId,
                 to.Value.UserId,

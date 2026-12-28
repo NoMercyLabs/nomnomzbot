@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Abstractions.Localization;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.DTOs.Economy;
@@ -26,8 +27,11 @@ namespace NomNomzBot.Infrastructure.Economy.PipelineActions;
 /// <see cref="ActionResult.Failure"/> (stopping the pipeline) on insufficient funds. Writes the new balance into
 /// <c>{{balance}}</c>.
 /// </summary>
-public sealed class DeductCurrencyAction(ICurrencyAccountService accounts, IUserService users)
-    : ICommandAction
+public sealed class DeductCurrencyAction(
+    ICurrencyAccountService accounts,
+    IUserService users,
+    IApplicationDbContext db
+) : ICommandAction
 {
     public string ActionType => "deduct_currency";
 
@@ -65,7 +69,7 @@ public sealed class DeductCurrencyAction(ICurrencyAccountService accounts, IUser
             return ActionResult.Failure("deduct_currency requires a positive 'amount'.");
 
         Result<CurrencyLedgerEntryDto> result = await accounts.PostLedgerEntryAsync(
-            ctx.BroadcasterId,
+            await WalletStep.ChannelAsync(db, ctx),
             new(
                 viewer.Value,
                 -amount,

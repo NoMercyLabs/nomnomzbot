@@ -59,6 +59,16 @@ public interface ICurrencyAccountService
     );
 
     /// <summary>
+    /// Moves points and writes the record they belong to in one transaction: both are saved, or neither. A
+    /// failed result or an exception undoes everything. The ledger events go out after the commit. The step can
+    /// run again after a lost connection, so it publishes nothing itself, and it never holds another such step.
+    /// </summary>
+    Task<Result<T>> InOneStepAsync<T>(
+        Func<CancellationToken, Task<Result<T>>> step,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
     /// The same atomic write as <see cref="PostLedgerEntryAsync"/> for points from the past: it publishes no
     /// event at all. An entry that is already recorded for the event returns ALREADY_RECORDED.
     /// </summary>

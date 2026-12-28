@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.Abstractions.Localization;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.DTOs.Economy;
@@ -25,8 +26,11 @@ namespace NomNomzBot.Infrastructure.Economy.PipelineActions;
 /// (EntryType <c>earn_pipeline</c>). Params: <c>amount</c> (positive int), optional <c>reason</c>. Writes the
 /// new balance into <c>{{balance}}</c> and returns it. Fails closed (currency disabled, etc.).
 /// </summary>
-public sealed class GrantCurrencyAction(ICurrencyAccountService accounts, IUserService users)
-    : ICommandAction
+public sealed class GrantCurrencyAction(
+    ICurrencyAccountService accounts,
+    IUserService users,
+    IApplicationDbContext db
+) : ICommandAction
 {
     public string ActionType => "grant_currency";
 
@@ -64,7 +68,7 @@ public sealed class GrantCurrencyAction(ICurrencyAccountService accounts, IUserS
             return ActionResult.Failure("grant_currency requires a positive 'amount'.");
 
         Result<CurrencyLedgerEntryDto> result = await accounts.PostLedgerEntryAsync(
-            ctx.BroadcasterId,
+            await WalletStep.ChannelAsync(db, ctx),
             new(
                 viewer.Value,
                 amount,
