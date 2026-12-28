@@ -355,7 +355,17 @@
           "sooner": "Play it {step} ms sooner",
           "field": "Delay in milliseconds",
           "reset": "Back to 0",
-          "changed": "The sound delay of {name} is now {value} ms."
+          "changed": "The sound delay of {name} is now {value} ms.",
+          "scenes": {
+            "save": "Save for scene {scene}",
+            "saveLive": "Save for the live scene",
+            "noScene": "OBS did not say which scene is live.",
+            "help": "This delay comes back when the scene goes live. A scene without a saved delay keeps the delay that is playing.",
+            "list": "Scenes with a saved delay",
+            "forget": "Forget the delay for scene {scene}",
+            "forgotten": "The saved delay for scene {scene} is gone.",
+            "loadError": "The saved delays could not load."
+          }
         }
       },
       "stats": {
