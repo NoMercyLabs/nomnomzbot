@@ -62,7 +62,7 @@ describe('buttonVariants touch height', () => {
 describe('a button that is off or busy', () => {
   it('says on a phone why it is off, as text in view, and sends no click', () => {
     setWidth(phoneWidth)
-    const press = vi.fn()
+    const press = vi.fn<() => void>()
     const wrapper = mount(Button, {
       props: { disabledReason: 'Fill in the empty field first.' },
       attrs: { onClick: press },
@@ -76,7 +76,7 @@ describe('a button that is off or busy', () => {
   })
 
   it('sends one click for a double press on a Save that turns busy', async () => {
-    const press = vi.fn()
+    const press = vi.fn<() => void>()
     const Save = defineComponent({
       setup() {
         const loading = ref(false)

@@ -124,7 +124,7 @@ function drop(term: string): void {
     >
       <OwnPermissionNotice v-if="missing" :permission="missing" />
       <template v-else>
-        <SummaryRow v-for="term in listed":key="term" :data-term="term" :title="term">
+        <SummaryRow v-for="term in listed" :key="term" :data-term="term" :title="term">
           <template v-if="canEdit" #trailing>
             <Button
               variant="outline"

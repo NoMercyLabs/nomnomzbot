@@ -23,6 +23,7 @@ import { dashboardRoutes } from '@/router/dashboard';
 
 import AdminSupportView from '../AdminSupportView.vue';
 import en from '../i18n/en.json';
+import eventWords from '../../event-responses/i18n/en.json';
 import { dashboardAdminSupportRoute } from '../route';
 
 type Options = { params?: { query?: Record<string, unknown> } };
@@ -158,6 +159,7 @@ beforeEach(() => {
   pinia = createPinia();
   setActivePinia(pinia);
   i18n.global.mergeLocaleMessage('en', en);
+  i18n.global.mergeLocaleMessage('en', eventWords);
 });
 
 afterEach(() => {

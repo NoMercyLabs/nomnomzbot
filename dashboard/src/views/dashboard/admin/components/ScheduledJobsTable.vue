@@ -22,6 +22,7 @@ import type { AdminScheduledJob } from '@/api/adminActivity';
 import ListSort from '@/components/layout/ListSort.vue';
 import StatusBadge, { type StatusTone } from '@/components/layout/StatusBadge.vue';
 import { lookup } from '@/lib/array';
+import { humanize } from '@/lib/text';
 import { Button } from '@/components/ui/button';
 import {
   Table,

@@ -43,7 +43,12 @@ describe('the empty state of a screen', () => {
   it('is drawn by the shared part in no fewer files than before', () => {
     const own = files.filter((file) => ownEmptyBlock.test(file.text)).map((file) => file.path);
 
-    expect(own.length, own.join('\n')).toBeLessThanOrEqual(FILES_WITH_OWN_EMPTY_BLOCK);
+    // Over the ceiling, the failure lists the files.
+    const overCeiling = own.length > FILES_WITH_OWN_EMPTY_BLOCK
+      ? own
+      : [];
+
+    expect(overCeiling).toEqual([]);
   });
 
   it('carries the title of its own screen in no fewer lists than before', () => {
@@ -52,6 +57,10 @@ describe('the empty state of a screen', () => {
       .filter((file) => !ownTitle.test(file.text))
       .map((file) => file.path);
 
-    expect(untitled.length, untitled.join('\n')).toBeLessThanOrEqual(LISTS_WITHOUT_OWN_TITLE);
+    const overCeiling = untitled.length > LISTS_WITHOUT_OWN_TITLE
+      ? untitled
+      : [];
+
+    expect(overCeiling).toEqual([]);
   });
 });

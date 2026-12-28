@@ -21,7 +21,7 @@ export function useGiveawayBlast() {
   function categoryLabel(key: string): string {
     return te(key)
       ? t(key)
-      : humanize(key.split('.').pop() ?? key);
+      : humanize(key.split('.').pop() ?? key).toLowerCase();
   }
 
   return (blast: GiveawayBlastRadius): string[] => {

@@ -33,7 +33,9 @@ const { current } = useCurrentChannel();
 
 // One way forward: the person's own dashboard, or their channels page when they manage none.
 const wayOn = computed(() => {
-  if (current.value === null) return { to: '/me', label: t('frame.channel.nothingLeft.open') };
+  if (current.value === null)
+    return { to: '/me', label: t('frame.channel.nothingLeft.open') };
+
   return { to: '/app', label: t('frame.channel.noAccess.open') };
 });
 </script>

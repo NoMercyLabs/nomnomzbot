@@ -25,5 +25,7 @@ export const settingsWebhooksRoute = {
     loadPage(
       () => import('./WebhooksView.vue'),
       (locale) => import(`./i18n/${locale}.json`),
+      // Event types read their plain names from the event responses page's words.
+      (locale) => import(`../../event-responses/i18n/${locale}.json`),
     ),
 } as const satisfies RouteRecordRaw;

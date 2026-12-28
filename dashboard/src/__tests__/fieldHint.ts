@@ -51,7 +51,7 @@ export interface HintKeys {
 
 // One entry for every FieldDescription of a view. A missing key means the guard cannot read the words: a
 // line outside a Field, or one that is not a single translated key.
-export function hintKeys(view: string): HintKeys[] {
+export function hintKeys(view: string): readonly HintKeys[] {
   const inFields = (view.match(fieldBlock) ?? [])
     .filter((block) => block.includes('<FieldDescription'))
     .map((block) => ({

@@ -28,7 +28,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { SortDirection } from '@/composables/useTableSort';
-import { oneOf } from '@/lib/array';
+import type { AcceptableValue } from 'reka-ui';
 import IconArrowDown from '~icons/nnz/arrow-down';
 import IconArrowUp from '~icons/nnz/arrow-up';
 import IconChevronDown from '~icons/nnz/chevron-down';
@@ -56,11 +56,12 @@ const flipLabel = computed<string>(() =>
     ? t('listSort.toDescending')
     : t('listSort.toAscending'));
 
-function choose(value: string): void {
-  const next = oneOf(props.options.map((option) => option.value), value);
+// The radio group hands back any value it can hold; only one of the offered keys is taken.
+function choose(value: AcceptableValue): void {
+  const picked = props.options.find((option) => option.value === value);
 
-  if (next !== undefined) {
-    key.value = next;
+  if (picked !== undefined) {
+    key.value = picked.value;
   }
 }
 </script>

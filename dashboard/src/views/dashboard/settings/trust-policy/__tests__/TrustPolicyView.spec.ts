@@ -161,6 +161,7 @@ describe('Trust policy page', () => {
     expect(inputOf('requestCountWeight').value).toBe('0.25');
     expect(inputOf('accountAgeWeight').value).toBe('0.25');
     expect(inputOf('standardMax').value).toBe('70');
+
     expect(
       row('reputationBoostEnabled').querySelector('[role="checkbox"]')?.getAttribute('aria-checked'),
     ).toBe('true');

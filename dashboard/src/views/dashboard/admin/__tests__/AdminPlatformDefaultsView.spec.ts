@@ -19,6 +19,7 @@ import { i18n } from '@/i18n';
 
 import AdminPlatformDefaultsView from '../AdminPlatformDefaultsView.vue';
 import permissions from '../../settings/permissions/i18n/en.json';
+import eventWords from '../../event-responses/i18n/en.json';
 import en from '../i18n/en.json';
 import { dashboardAdminPlatformDefaultsRoute } from '../route';
 
@@ -227,6 +228,7 @@ beforeEach(() => {
   setActivePinia(pinia);
   i18n.global.mergeLocaleMessage('en', en);
   i18n.global.mergeLocaleMessage('en', permissions);
+  i18n.global.mergeLocaleMessage('en', eventWords);
 });
 
 afterEach(() => {

@@ -40,6 +40,7 @@ const { t } = useI18n();
 const { can } = useCan();
 
 defineProps<{ tokens: readonly AutomationToken[] }>();
+
 defineEmits<{
   steps: [token: AutomationToken];
   rotate: [token: AutomationToken];

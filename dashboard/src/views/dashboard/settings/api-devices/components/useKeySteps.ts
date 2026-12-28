@@ -12,6 +12,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { ApiError } from '@/api/errors';
 import { usePipelineCatalog } from '@/api/pipelines';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState, type PanelState } from '@/composables/usePanelState';
@@ -27,7 +28,8 @@ export function useKeySteps() {
   const catalog = usePipelineCatalog(channelId);
   const actions = computed(() => catalog.data.value?.actions ?? []);
   const { groups, wordsReady } = useStepGroups(actions);
-  const loaded = usePanelState(catalog, () => actions.value.length === 0);
+  const loaded = usePanelState(catalog, () =>
+    actions.value.length === 0);
 
   const state = computed<PanelState>(() =>
     loaded.value === 'ready' && !wordsReady.value
@@ -97,7 +99,10 @@ export function useKeyRefusal() {
   function show(failure: Error, steps: string[] | null, words = errorText(failure, t)): void {
     clear();
 
-    const target = steps?.some((step) => failure.message.includes(`'${step}'`)) === true
+    const reason = failure instanceof ApiError
+      ? failure.detail ?? ''
+      : '';
+    const target = steps?.some((step) => reason.includes(`'${step}'`)) === true
       ? stepsError
       : formError;
 

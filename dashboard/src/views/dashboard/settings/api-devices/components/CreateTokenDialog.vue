@@ -31,6 +31,7 @@ defineProps<{
   // A refusal about a picked step; it shows next to the steps.
   stepsError?: string;
 }>();
+
 const emit = defineEmits<{ submit: [request: NewAutomationToken] }>();
 const open = defineModel<boolean>('open', { required: true });
 
