@@ -4903,7 +4903,7 @@
   "pipelineBlock": {
     "add_if": "If / Else",
     "add_loop": "Loop",
-    "add_quote": "Add quote",
+    "add_quote": "Create quote",
     "add_random": "Random",
     "add_switch": "Switch",
     "add_try": "Try / Catch",
