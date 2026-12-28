@@ -58,6 +58,18 @@ public interface IPickListService
         CancellationToken ct = default
     );
 
+    /// <summary>
+    /// Adds one entry to a list, or takes it out, and keeps every other entry, also when two viewers change the
+    /// list at once. Capital letters do not count. Adding an entry that is there already changes nothing.
+    /// </summary>
+    Task<Result<PickListDto>> ChangeEntryAsync(
+        Guid broadcasterId,
+        string name,
+        string entry,
+        bool add,
+        CancellationToken ct = default
+    );
+
     /// <summary>Soft-deletes a pick-list; the name is freed for reuse. Publishes <c>ChannelConfigChangedEvent</c>.</summary>
     Task<Result> DeleteAsync(Guid broadcasterId, Guid id, CancellationToken ct = default);
 

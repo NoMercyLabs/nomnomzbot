@@ -214,6 +214,18 @@ The same chat message or reward redemption moves the currency only once, also wh
 In a loop, each step pays the same viewer only once.
 Anyone who may use the command can start these steps, so let only moderators use it.
 
+### Steps for giveaways, greetings, sounds and saved values
+
+- **Close giveaway** stops the entries. You can still draw a winner. Leave **Giveaway ID** empty for the active giveaway.
+- **Redraw giveaway winner** replaces a winner who did not show up. Leave **Target** empty for the winner drawn last. The new name is in `{giveaway.winner}`. The same chat message or reward redemption draws only one new winner.
+- **Switch greeting** turns one kind of greeting on or off: the first message ever, a returning viewer, or a watch streak.
+- **Switch sound** turns one sound clip on or off.
+- **Set audio volume** changes the master volume, the speech volume, how far music dips during speech, or the mute. What you leave empty stays as it is. Open overlays follow at once.
+- **Set overlay color** sets the one theme color of all your overlays, written like `#ff8800`. Leave **Color** empty to give each overlay its own color back. Open overlays follow at once.
+- **Replay last activity** shows the newest activity again, like the replay button on the dashboard. Chat messages do not count. The same chat message or reward redemption replays only once.
+- **Change random response** adds one entry to a random response, or takes it out. The other entries stay, also when two viewers change it at once. Capital letters do not count.
+- **Clear data of one viewer** clears one saved value of one viewer. **Clear viewer data** clears it for everyone.
+
 ### Buy a store item
 
 **Buy store item** buys one item for the viewer who started the pipeline, with their own points.
