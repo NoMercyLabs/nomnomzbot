@@ -14,13 +14,13 @@ using FluentAssertions;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
+using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Identity.Enums;
-using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Chat;
 using NomNomzBot.Infrastructure.Chat.PipelineActions;
 using NomNomzBot.Infrastructure.Chat.Whispers;
 using NomNomzBot.Infrastructure.Identity.PipelineActions;
-using NomNomzBot.Infrastructure.Tests.Platform;
+using NomNomzBot.Infrastructure.Platform.Messaging;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Identity;

@@ -12,6 +12,7 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Commands.Builtin;
+using NomNomzBot.Application.Commands.Builtin.Personality;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Domain.Identity.Enums;
@@ -31,7 +32,7 @@ public sealed class UpdateUserInfoOtherPlatformTests : IAsyncLifetime
 {
     private const int Moderator = 10;
     private const string OwnUnknown =
-        "@Kick Person I can only read your name here. For the rest of your profile I need your Twitch account, and I don't know it.";
+        "@kick_person I can only read your name here. For the rest of your profile I need your Twitch account, and I don't know it.";
 
     private readonly ITwitchUsersApi _users = EveryNameTwitchDirectory.Create();
     private SharedPlatformIdFixture _people = null!;
@@ -119,7 +120,8 @@ public sealed class UpdateUserInfoOtherPlatformTests : IAsyncLifetime
 
         string reply = await UpdateAsync(string.Empty, level: 0, channelText);
 
-        reply.Should().Be("Connect Twitch first, Kick Person.");
+        // Chat addresses a shown name that is not the login by the login.
+        reply.Should().Be("Connect Twitch first, kick_person.");
         _users.ReceivedCalls().Should().BeEmpty();
         await _people.AssertTwitchPersonUnchangedAsync();
     }
