@@ -20,7 +20,7 @@ import DetailClose from '@/components/layout/DetailClose.vue';
 import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
-import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useCan } from '@/composables/useCan';
@@ -140,16 +140,14 @@ function remove(): void {
       </Field>
       <div class="grid gap-4 md:grid-cols-2">
         <Field>
-          <div class="flex items-center gap-1.5">
-            <FieldLabel for="quote-edit-said-by">{{ $t("dashboard.quotes.dialog.saidBy") }}</FieldLabel>
-            <FieldInfo>{{ $t("dashboard.quotes.dialog.saidByHelp") }}</FieldInfo>
-          </div>
+          <FieldLabel for="quote-edit-said-by">{{ $t("dashboard.quotes.dialog.saidBy") }}</FieldLabel>
           <Input id="quote-edit-said-by"
                  v-model="form.quotedDisplayName"
                  data-quote-said-by
                  autocomplete="off"
                  :readonly="!writable"
           />
+          <FieldDescription>{{ $t("dashboard.quotes.dialog.saidByHelp") }}</FieldDescription>
         </Field>
         <Field>
           <FieldLabel for="quote-edit-game">{{ $t("dashboard.quotes.dialog.game") }}</FieldLabel>
@@ -167,16 +165,14 @@ function remove(): void {
         </Field>
       </div>
       <Field>
-        <div class="flex items-center gap-1.5">
-          <FieldLabel for="quote-edit-said-at">{{ $t("dashboard.quotes.dialog.saidAt") }}</FieldLabel>
-          <FieldInfo>{{ $t("dashboard.quotes.dialog.saidAtHelp") }}</FieldInfo>
-        </div>
+        <FieldLabel for="quote-edit-said-at">{{ $t("dashboard.quotes.dialog.saidAt") }}</FieldLabel>
         <Input id="quote-edit-said-at"
                v-model="form.quotedAt"
                data-quote-said-at
                type="datetime-local"
                :readonly="!writable"
         />
+        <FieldDescription>{{ $t("dashboard.quotes.dialog.saidAtHelp") }}</FieldDescription>
       </Field>
       <InlineNotice v-if="failure" tone="error" compact>{{ failure }}</InlineNotice>
     </div>
