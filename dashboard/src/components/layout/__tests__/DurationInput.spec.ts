@@ -12,17 +12,22 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
-import { parseClock } from '../formatCountdown';
+import { i18n } from '@/i18n';
+import { parseLength } from '@/lib/time';
+
 import DurationInput from '../DurationInput.vue';
 
 // Stoney 2026-10-18: "Longest song, in seconds" needs to be minutes, don't make the user do math.
 function field(modelValue: number, extra: Record<string, unknown> = {}) {
-  return mount(DurationInput, { props: {
-    modelValue,
-    min: 10,
-    max: 3600,
-    ...extra,
-  } });
+  return mount(DurationInput, {
+    props: {
+      modelValue,
+      min: 10,
+      max: 3600,
+      ...extra,
+    },
+    global: { plugins: [i18n] },
+  });
 }
 
 describe('DurationInput', () => {
@@ -81,13 +86,29 @@ describe('DurationInput', () => {
   });
 });
 
-describe('parseClock', () => {
-  it('parses m:ss, bare minutes and rejects the rest', () => {
-    expect(parseClock('4:30')).toBe(270);
-    expect(parseClock(' 12:05 ')).toBe(725);
-    expect(parseClock('3')).toBe(180);
-    expect(Number.isNaN(parseClock('4:5'))).toBe(true);
-    expect(Number.isNaN(parseClock('abc'))).toBe(true);
-    expect(Number.isNaN(parseClock(''))).toBe(true);
+describe('a length of days', () => {
+  it('reads 1 day in place of 1440:00, and typing days sends seconds', async () => {
+    const wrapper = field(86_400, { max: 1_209_600 });
+    const input = wrapper.get('input');
+
+    expect(input.element.value).toBe('1 day');
+
+    await input.setValue('7 days');
+
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([604_800]);
+  });
+});
+
+describe('parseLength', () => {
+  it('parses clocks, days and bare minutes, and rejects the rest', () => {
+    expect(parseLength('4:30', 'en')).toBe(270);
+    expect(parseLength(' 12:05 ', 'en')).toBe(725);
+    expect(parseLength('25:00:00', 'en')).toBe(90_000);
+    expect(parseLength('1440:00', 'en')).toBe(86_400);
+    expect(parseLength('2 dagen', 'nl')).toBe(172_800);
+    expect(parseLength('3', 'en')).toBe(180);
+    expect(parseLength('4:5', 'en')).toBeNaN();
+    expect(parseLength('abc', 'en')).toBeNaN();
+    expect(parseLength('', 'en')).toBeNaN();
   });
 });

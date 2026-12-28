@@ -69,7 +69,7 @@ const display = useChatDisplay();
         :style="emoteVars(line, display)"
       >
         <span class="font-medium" :style="{ color: shownNameColor(line.color, display.nameColors) }">{{ line.displayName }}</span>
-        <time class="ms-2 text-xs text-muted-foreground tabular-nums" :datetime="line.timestamp">{{ display.timestamps === '12' ? clock.time12(line.timestamp) : clock.time24(line.timestamp) }}</time>
+        <time class="ms-2 text-xs text-muted-foreground tabular-nums" :datetime="line.timestamp">{{ clock.time(line.timestamp) }}</time>
         <span class="block wrap-break-word">
           <ChatFragments
             v-if="line.fragments.length > 0"

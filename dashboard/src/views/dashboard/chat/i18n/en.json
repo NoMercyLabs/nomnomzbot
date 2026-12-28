@@ -155,7 +155,7 @@
           "pronouns": "Pronouns",
           "platform": "Platform icons",
           "commands": "Show commands",
-          "timestamps": "Timestamps",
+          "timestamps": "Timestamps, the clock for every page",
           "nameColors": "Name colors",
           "alternating": "Alternating rows",
           "narrow": "Narrow lines",
@@ -187,6 +187,7 @@
           "previewImages": "The picture loads straight from the linked site."
         },
         "off": "Off",
+        "byLanguage": "By language",
         "hour24": "24-hour",
         "hour12": "12-hour",
         "asSent": "As sent",

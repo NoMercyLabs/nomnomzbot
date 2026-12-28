@@ -15,6 +15,7 @@
 import { computed } from 'vue';
 
 import { useFormattedTime } from '@/composables/useTime';
+import { DASH } from '@/lib/text';
 import { toMoment, type TimeValue, type TimeVariant } from '@/lib/time';
 
 const props = withDefaults(defineProps<{
@@ -29,7 +30,6 @@ const props = withDefaults(defineProps<{
 // The variant is read once, when the component is created.
 const text = useFormattedTime(() => props.value, props.variant, { live: props.live });
 const exact = useFormattedTime(() => props.value, 'dateTimeFull');
-const dash = '–';
 
 const isLength = computed<boolean>(() => props.variant === 'duration' || props.variant === 'durationClock');
 const machine = computed<string | undefined>(() => {
@@ -50,5 +50,5 @@ const title = computed<string | undefined>(() => {
 
 <template>
   <time v-if="text" :datetime="machine" :title="title">{{ text }}</time>
-  <span v-else>{{ dash }}</span>
+  <span v-else>{{ DASH }}</span>
 </template>

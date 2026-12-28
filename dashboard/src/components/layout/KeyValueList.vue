@@ -12,11 +12,10 @@
 // Facts as a label and a value (C11): a value with no source shows a dash and, when given, the reason.
 // The value slot lets a row show a StatusBadge or a link instead of plain text.
 import type { KeyValueItem } from '@/components/layout/keyValueItem';
+import { DASH } from '@/lib/text';
 
 // subgrid: the list takes its columns from the parent grid, so stacked lists share one label column.
 defineProps<{ items: readonly KeyValueItem[]; subgrid?: boolean }>();
-
-const missing: string = '-';
 </script>
 
 <template>
@@ -32,7 +31,7 @@ const missing: string = '-';
       <dd class="m-0 min-w-0 wrap-anywhere text-balance">
         <slot name="value" :item="item">
           <template v-if="item.value === undefined || item.value === null || item.value === ''">
-            {{ missing }}
+            {{ DASH }}
             <span v-if="item.reason" class="text-muted-foreground">{{ item.reason }}</span>
           </template>
           <template v-else>{{ item.value }}</template>

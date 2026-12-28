@@ -11,7 +11,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { addMonths, clockLength, clockTime, formatTime } from '@/lib/time';
+import { addMonths, clockHours, clockLength, clockTime, formatTime } from '@/lib/time';
 
 process.env.TZ = 'UTC';
 
@@ -36,8 +36,8 @@ describe('formatTime in the reader locale', () => {
     expect(formatTime(MOMENT, 'date', 'en')).toBe('Oct\u00A018,\u00A02026');
     expect(formatTime(MOMENT, 'dateTime', 'nl')).toBe('18\u00A0okt\u00A02026, 14:05');
     expect(formatTime(MOMENT, 'weekdayDate', 'en')).toBe('Sun,\u00A0Oct\u00A018');
-    expect(clockTime('2026-10-14T01:05:00Z', MOMENT, 'en')).toBe('Oct\u00A014, 01:05');
-    expect(clockTime('2025-10-14T01:05:00Z', MOMENT, 'en')).toBe('Oct\u00A014,\u00A02025, 01:05');
+    expect(clockTime('2026-10-14T01:05:00Z', MOMENT, 'en')).toMatch(/^Oct\u00A014, 1:05\sAM$/);
+    expect(clockTime('2025-10-14T01:05:00Z', MOMENT, 'en')).toMatch(/^Oct\u00A014,\u00A02025, 1:05\sAM$/);
   });
 
   it('gives the machine value for iso, whatever the locale', () => {
@@ -59,14 +59,25 @@ describe('formatTime in the reader locale', () => {
 
 describe('forced clocks and short month', () => {
   it('forces a 12 or 24 hour clock whatever the locale would pick', () => {
-    const afternoon: Date = new Date(Date.UTC(2026, 9, 18, 14, 5, 0));
+    try {
+      clockHours.value = '24';
 
-    expect(formatTime(afternoon, 'time12', 'nl')).toBe('02:05 p.m.');
-    expect(formatTime(afternoon, 'time24', 'en')).toBe('14:05');
+      expect(formatTime(MOMENT, 'time', 'en')).toBe('14:05');
+      expect(formatTime(MOMENT, 'dateTime', 'en')).toContain('14:05');
+      expect(formatTime(MOMENT, 'weekdayTime', 'en')).toContain('14:05');
+      expect(clockTime('2026-10-18T22:47:00Z', MOMENT, 'en')).toBe('22:47');
+
+      clockHours.value = '12';
+
+      expect(formatTime(MOMENT, 'time', 'nl')).toContain('2:05');
+      expect(formatTime(MOMENT, 'dateTime', 'nl')).not.toContain('14:05');
+    } finally {
+      clockHours.value = 'language';
+    }
   });
 
-  it('writes a weekday with a 24 hour time and a short month with its year', () => {
-    expect(formatTime(MOMENT, 'weekdayTime', 'en')).toBe('Sun 14:05');
+  it('writes a weekday with the time and a short month with its year', () => {
+    expect(formatTime(MOMENT, 'weekdayTime', 'en')).toMatch(/^Sun,?\s2:05\sPM$/);
     expect(formatTime(MOMENT, 'monthYearShort', 'en')).toBe('Oct\u00A02026');
   });
 });

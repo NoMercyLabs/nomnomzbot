@@ -26,54 +26,24 @@ export function toTenths(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
-// The currencies Stripe counts in whole units: 500 is ¥500. The digits of Intl are no guide here, because
-// Stripe counts some currencies without cents (ISK, UGX) in hundredths. https://docs.stripe.com/currencies
-const WHOLE_UNIT_CURRENCIES = new Set<string>([
-  'BIF',
-  'CLP',
-  'DJF',
-  'GNF',
-  'JPY',
-  'KMF',
-  'KRW',
-  'MGA',
-  'PYG',
-  'RWF',
-  'VND',
-  'VUV',
-  'XAF',
-  'XOF',
-  'XPF',
-]);
-
-function asMoney(amount: number, currency: string, locale: string): string {
-  return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount);
+// The whole number in the reader's language: "1,234" in English, "1.234" in Dutch. In a component, n() from
+// useI18n gives the same text.
+export function formatNumber(value: number, locale: string): string {
+  return new Intl.NumberFormat(locale).format(value);
 }
 
-// A billing amount in the smallest unit of its currency, as Stripe counts it (the API sends an int32 as a
-// number or a numeric string), as money in the reader's language: 1250 and "EUR" read "€12.50" in English.
-export function centsAsMoney(cents: number | string, currency: string, locale: string): string {
-  const amount = numberOrNull(cents) ?? 0;
-  const unitSize = WHOLE_UNIT_CURRENCIES.has(currency.toUpperCase())
-    ? 1
-    : 100;
+const COMPACT_FROM = 1000;
 
-  return asMoney(amount / unitSize, currency, locale);
-}
+// A count for a tight spot (a tile, an axis): exact under a thousand, short above it: 1234 reads "1.2k".
+// <CountText> shows it with the exact number on hover.
+export function formatCount(value: number, locale: string): string {
+  if (Math.abs(value) < COMPACT_FROM)
+    return formatNumber(value, locale);
 
-// A tip as money. The bot stores a tip in hundredths for every currency, so a tip of ¥500 is 50000.
-export function tipAsMoney(hundredths: number | string, currency: string, locale: string): string {
-  const amount = numberOrNull(hundredths) ?? 0;
+  const format = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
 
-  return asMoney(amount / 100, currency, locale);
-}
-
-// An amount in cents whose currency the provider does not name: 1250 reads "12.50" in English.
-export function centsAsNumber(cents: number | string, locale: string): string {
-  const amount = numberOrNull(cents) ?? 0;
-  const digits = { minimumFractionDigits: 2, maximumFractionDigits: 2 } as const;
-
-  return new Intl.NumberFormat(locale, digits).format(amount / 100);
+  // Intl writes a capital K, the sign for kelvin; a thousand is a small k.
+  return format.format(value).replace('K', 'k');
 }
 
 const BYTES_PER_STEP = 1024;

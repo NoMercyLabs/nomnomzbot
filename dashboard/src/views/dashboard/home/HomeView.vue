@@ -23,7 +23,7 @@ import { useStreamHistory } from '@/api/stream';
 import BoardCell from '@/components/layout/BoardCell.vue';
 import BoardGrid from '@/components/layout/BoardGrid.vue';
 import type { BoardPanel } from '@/components/layout/board';
-import { formatCountdown } from '@/components/layout/formatCountdown';
+import { clockLength } from '@/lib/time';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { Badge } from '@/components/ui/badge';
@@ -34,7 +34,6 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useKickChannel } from '@/composables/useKickChannel';
 import { useProviderName } from '@/composables/useProviderName';
 import { useTime } from '@/composables/useTime';
-import { formatDuration } from '@/views/dashboard/stream/formatDuration';
 
 import { activityTitleKey } from './components/activityTitleKey';
 import BotGuideCard from './components/BotGuideCard.vue';
@@ -91,7 +90,7 @@ const uptime = computed(() => {
   const elapsedMs = now.value.getTime() - statsQuery.dataUpdatedAt.value;
   const sinceFetch = Math.max(0, Math.floor(elapsedMs / 1000));
 
-  return formatCountdown(Number(stats.value?.uptime ?? 0) + sinceFetch);
+  return clockLength(Number(stats.value?.uptime ?? 0) + sinceFetch);
 });
 
 // A count the bot did not send stays empty.
@@ -135,7 +134,7 @@ const lastStreamLine = computed<string>(() => {
 
   return t('dashboard.home.lastStream', {
     date: time.weekdayTime(past.endedAt),
-    length: formatDuration(Number(past.durationSeconds)),
+    length: time.duration(Number(past.durationSeconds)),
   });
 });
 

@@ -14,12 +14,13 @@
 // is not a length sends NaN, which fails any range check in the parent. Once the person left the box it flags
 // itself when the value is NaN or outside min and max (seconds), and the Field around it names the rule.
 // Stoney 2026-10-18: Longest song, in seconds, needs to be minutes: don't make the user do math.
+// Whole days read "1 day", never "1440:00".
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { Input } from '@/components/ui/input';
 import { useFieldControl, type FieldProblem } from '@/composables/useTouched';
-
-import { formatClock, parseClock } from './formatCountdown';
+import { parseLength, typedLength } from '@/lib/time';
 
 const props = withDefaults(defineProps<{
   min?: number;
@@ -35,19 +36,25 @@ const props = withDefaults(defineProps<{
 });
 
 const seconds = defineModel<number>({ required: true });
+const { locale } = useI18n();
 const text = ref(shown(seconds.value));
 
 function shown(value: number): string {
   return Number.isNaN(value)
     ? ''
-    : formatClock(value);
+    : typedLength(value, locale.value);
 }
 
 function parsed(value: string): number {
-  return parseClock(value, props.bare === 'seconds'
+  return parseLength(value, locale.value, props.bare === 'seconds'
     ? 1
     : 60);
 }
+
+// The words for a day follow the language on screen.
+watch(locale, () => {
+  text.value = shown(seconds.value);
+});
 
 // The field keeps what the person is typing; a value that arrives from outside rewrites it.
 watch(seconds, (next: number) => {
@@ -75,14 +82,14 @@ useFieldControl((): FieldProblem | undefined => {
 
   if (Number.isNaN(seconds.value)) return { key: 'common.wrong.length' };
 
-  const min = formatClock(props.min);
+  const min = typedLength(props.min, locale.value);
 
   return Number.isFinite(props.max)
     ? {
         key: 'common.wrong.between',
         params: {
           min,
-          max: formatClock(props.max),
+          max: typedLength(props.max, locale.value),
         },
       }
     : {

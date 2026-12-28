@@ -264,8 +264,14 @@ describe('the stat tile', () => {
     expect(plain.find('[data-slot="stat-context"]').classes()).toContain('text-xs');
   });
 
-  it('groups the digits of a number the way the reader writes them', () => {
-    expect(mountTile({ label: 'Messages', value: 54431 }).find('b').text()).toBe('54,431');
+  it('shortens a large number and keeps the exact one for hover and a screen reader', () => {
+    const count = mountTile({ label: 'Messages', value: 54431 }).find('b');
+
+    expect(count.find('[aria-hidden="true"]').text()).toBe('54.4k');
+    expect(count.find('.sr-only').text()).toBe('54,431');
+    expect(count.find('[title]').attributes('title')).toBe('54,431');
+    expect(mountTile({ label: 'Channels', value: 26 }).find('b').text()).toBe('26');
+    expect(mountTile({ label: 'Memory', value: '' }).find('b').text()).toBe('–');
     expect(mountTile({ label: 'Uptime', value: '2:14:09' }).find('b').text()).toBe('2:14:09');
   });
 

@@ -32,7 +32,6 @@ import { provideUnsavedGuard } from '@/composables/useUnsavedGuard';
 import ClipsPanel from './ClipsPanel.vue';
 import CommercialPanel from './CommercialPanel.vue';
 import GoLiveChecklist from './GoLiveChecklist.vue';
-import { formatDuration } from './formatDuration';
 import PlatformRows from './PlatformRows.vue';
 import RaidNowPanel from './RaidNowPanel.vue';
 import RaidRulesPanel from './RaidRulesPanel.vue';
@@ -96,7 +95,7 @@ const meta = computed<string>(() => {
 
   if (current.isLive && current.startedAt)
     return t('dashboard.stream.liveMeta', {
-      time: formatDuration((now.value.getTime() - new Date(current.startedAt).getTime()) / 1000),
+      time: time.duration((now.value.getTime() - new Date(current.startedAt).getTime()) / 1000),
       category: current.gameName,
     });
 
@@ -106,7 +105,7 @@ const meta = computed<string>(() => {
   if (last?.endedAt && last.durationSeconds != null)
     return t('dashboard.stream.lastStream', {
       date: date(last.endedAt),
-      length: formatDuration(Number(last.durationSeconds)),
+      length: time.duration(Number(last.durationSeconds)),
     });
 
   const lastDate = last?.startedAt ?? current.lastStreamedAt;

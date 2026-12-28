@@ -155,7 +155,7 @@
           "pronouns": "Voornaamwoorden",
           "platform": "Platformpictogrammen",
           "commands": "Toon commando's",
-          "timestamps": "Tijdstempels",
+          "timestamps": "Tijdstempels, de klok voor elke pagina",
           "nameColors": "Naamkleuren",
           "alternating": "Afwisselende rijen",
           "narrow": "Smalle regels",
@@ -187,6 +187,7 @@
           "previewImages": "De afbeelding laadt rechtstreeks van de gelinkte site."
         },
         "off": "Uit",
+        "byLanguage": "Volgens taal",
         "hour24": "24-uurs",
         "hour12": "12-uurs",
         "asSent": "Zoals verzonden",

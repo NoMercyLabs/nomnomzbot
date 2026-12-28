@@ -11,8 +11,18 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { centsAsMoney, formatBytes, tipAsMoney, toTenths } from '@/lib/number';
+import { centsAsMoney, tipAsMoney } from '@/lib/money';
+import { formatBytes, formatCount, toTenths } from '@/lib/number';
 import { formatSpan } from '@/lib/time';
+
+describe('formatCount', () => {
+  it('is exact under a thousand and short above it, in the reader language', () => {
+    expect(formatCount(999, 'en')).toBe('999');
+    expect(formatCount(1234, 'en')).toBe('1.2k');
+    expect(formatCount(54_431, 'en')).toBe('54.4k');
+    expect(formatCount(1234, 'nl')).toMatch(/^1,2\sk$|^1,2k$/);
+  });
+});
 
 describe('money', () => {
   it('reads a billing amount in yen as whole yen and one in euros as cents', () => {

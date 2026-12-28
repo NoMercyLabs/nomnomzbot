@@ -16,7 +16,7 @@ import { useIntervalFn, useNow } from '@vueuse/core';
 import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { formatCountdown } from './formatCountdown';
+import { clockLength } from '@/lib/time';
 
 // The file is named Countdown (spec: frontend-vue-components.md:69); the rule needs a two-word component name.
 defineOptions({ name: 'CountdownTimer' });
@@ -79,7 +79,7 @@ watch(
       aria-hidden="true"
       class="tabular-nums"
       :class="remaining > 0 && remaining < 60 ? 'text-destructive' : ''"
-    >{{ formatCountdown(remaining) }}</span>
+    >{{ clockLength(remaining) }}</span>
     <span class="sr-only">{{ spoken }}</span>
   </span>
 </template>

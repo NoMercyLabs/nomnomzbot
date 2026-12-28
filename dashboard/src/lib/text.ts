@@ -9,6 +9,9 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+// What stands in the place of a value the bot does not have.
+export const DASH = '–';
+
 // A readable name from a key the bot sent without label words: "fontSize" -> "Font size",
 // "send_message" -> "Send message".
 export function humanize(key: string): string {

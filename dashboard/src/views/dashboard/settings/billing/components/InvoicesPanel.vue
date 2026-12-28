@@ -22,7 +22,7 @@ import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { Button } from '@/components/ui/button';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { centsAsMoney } from '@/lib/number';
+import { centsAsMoney } from '@/lib/money';
 
 const { t, te, d, locale } = useI18n();
 const { channelId } = useCurrentChannel();

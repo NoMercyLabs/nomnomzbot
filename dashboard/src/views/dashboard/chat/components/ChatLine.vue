@@ -112,10 +112,7 @@ const amountWords = useEventAmountWords();
 const access = useChannelAccess(() => props.channelId);
 
 const clock = useTime();
-const time = computed<string>(() =>
-  props.display.timestamps === '12'
-    ? clock.time12(props.line.timestamp)
-    : clock.time24(props.line.timestamp));
+const time = computed<string>(() => clock.time(props.line.timestamp));
 
 const nameColor = computed<string | undefined>(() =>
   shownNameColor(props.line.color, props.display.nameColors));

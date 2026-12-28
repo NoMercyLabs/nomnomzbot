@@ -48,6 +48,7 @@ const events = useChatEventDisplay();
 const segmentKeys = {
   timestamps: {
     off: 'off',
+    language: 'byLanguage',
     24: 'hour24',
     12: 'hour12',
   },

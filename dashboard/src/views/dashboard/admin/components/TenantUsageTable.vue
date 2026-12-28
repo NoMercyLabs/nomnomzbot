@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/table';
 import { useListSortControl } from '@/composables/useListSort';
 import { useTime } from '@/composables/useTime';
-import { centsAsMoney } from '@/lib/number';
+import { centsAsMoney } from '@/lib/money';
 
 type UsageSort = 'channel' | 'period' | 'tts';
 

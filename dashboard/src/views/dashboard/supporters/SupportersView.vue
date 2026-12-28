@@ -33,7 +33,7 @@ import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { useShowMore } from '@/composables/useShowMore';
 import { useTime } from '@/composables/useTime';
-import { centsAsNumber, tipAsMoney } from '@/lib/number';
+import { centsAsNumber, tipAsMoney } from '@/lib/money';
 import { sortedByText } from '@/lib/order';
 
 import Diamond from '~icons/nnz/diamond';
@@ -51,7 +51,7 @@ import {
   type SubscriptionRow,
 } from './supporterRows';
 
-const { t, n, locale } = useI18n();
+const { t, locale } = useI18n();
 const time = useTime();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
@@ -256,7 +256,7 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
       <StatTile
         class="max-sm:p-3!"
         :label="t('dashboard.supporters.stats.bits')"
-        :value="n(cheers.reduce((sum, row) => sum + row.bits, 0))"
+        :value="cheers.reduce((sum, row) => sum + row.bits, 0)"
         :context="t('dashboard.supporters.stats.recent')"
       />
     </StatStrip>

@@ -288,12 +288,12 @@ describe('attentionWords', () => {
         parameters: { until: until.toISOString() },
       });
 
-    expect(attentionWords(spotify(sameDay), translator('en'), now).title).toBe(
-      'Spotify paused your music until 22:47',
+    expect(attentionWords(spotify(sameDay), translator('en'), now).title).toMatch(
+      /^Spotify paused your music until 10:47\sPM$/,
     );
 
-    expect(attentionWords(spotify(nextDay), translator('en'), now).title).toBe(
-      'Spotify paused your music until Oct\u00A014, 01:05',
+    expect(attentionWords(spotify(nextDay), translator('en'), now).title).toMatch(
+      /^Spotify paused your music until Oct\u00A014, 1:05\sAM$/,
     );
 
     expect(attentionWords(spotify(nextDay), translator('nl'), now).title).toContain('14\u00A0okt');
