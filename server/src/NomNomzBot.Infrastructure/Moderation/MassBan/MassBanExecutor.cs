@@ -36,9 +36,6 @@ public sealed class MassBanExecutor
 {
     private const int MaxErrorLength = 500;
 
-    // Twitch suspicious-user status: the account's messages are hidden from chat until a moderator acts.
-    internal const string Restricted = "RESTRICTED";
-
     private const string MissingGrantReason =
         $"Missing required scope '{TwitchScopes.ModeratorManageSuspiciousUsers}'.";
 
@@ -106,6 +103,12 @@ public sealed class MassBanExecutor
             return 0;
         }
 
+        KnownAccounts known = bansHere switch
+        {
+            true => new([], []),
+            false => await LoadKnownAccountsAsync(batch, slice, ct),
+        };
+
         // The worker has no HTTP request to inherit a sanction from; the moderator who asked for the batch
         // through moderation:ban is the basis, so every ban carries their id to the outbound guard.
         using (
@@ -114,7 +117,10 @@ public sealed class MassBanExecutor
         {
             foreach (MassBanBatchTarget target in slice)
             {
-                await BanAsync(batch, target, bansHere, ct);
+                if (known.LiftedByHand.Contains(target.TwitchUserId))
+                    LeaveFree(target);
+                else
+                    await BanAsync(batch, target, bansHere, known, ct);
                 await _db.SaveChangesAsync(ct);
             }
         }
@@ -124,6 +130,30 @@ public sealed class MassBanExecutor
 
         return slice.Count;
     }
+
+    private async Task<KnownAccounts> LoadKnownAccountsAsync(
+        MassBanBatch batch,
+        List<MassBanBatchTarget> slice,
+        CancellationToken ct
+    )
+    {
+        List<string> userIds = [.. slice.Select(target => target.TwitchUserId)];
+        return new(
+            await MassBanAccountFacts.LiftedByHandAsync(_db, batch.ChannelTwitchId, userIds, ct),
+            await MassBanAccountFacts.RestrictedNowAsync(_db, batch.ChannelId, userIds, ct)
+        );
+    }
+
+    // A moderator of this channel gave the account a second chance; the list does not take that back.
+    private void LeaveFree(MassBanBatchTarget target)
+    {
+        target.Error = MassBanTargetMark.LiftedByHand;
+        target.NextAttemptAt = null;
+        target.ProcessedAt = _clock.GetUtcNow().UtcDateTime;
+    }
+
+    /// <summary>What was known in the channel before the list came.</summary>
+    private sealed record KnownAccounts(HashSet<string> LiftedByHand, HashSet<string> Restricted);
 
     // A target waiting out its retry backoff is not due yet.
     private static bool IsDue(MassBanBatchTarget target, DateTime now) =>
@@ -258,6 +288,7 @@ public sealed class MassBanExecutor
         MassBanBatch batch,
         MassBanBatchTarget target,
         bool bansHere,
+        KnownAccounts known,
         CancellationToken ct
     )
     {
@@ -268,10 +299,16 @@ public sealed class MassBanExecutor
         };
         DateTime now = _clock.GetUtcNow().UtcDateTime;
         target.Attempts++;
-        if (ban.IsSuccess || IsAlreadyBanned(ban.ErrorMessage) || IsAlreadyBanned(ban.ErrorDetail))
+        bool alreadyBanned = IsAlreadyBanned(ban.ErrorMessage) || IsAlreadyBanned(ban.ErrorDetail);
+        if (ban.IsSuccess || alreadyBanned)
         {
             target.Banned = true;
-            target.Error = null;
+            // Someone else's ban or restriction: taking this list back must leave it in place.
+            target.Error = (alreadyBanned || known.Restricted.Contains(target.TwitchUserId)) switch
+            {
+                true => MassBanTargetMark.HeldBefore,
+                false => null,
+            };
             target.NextAttemptAt = null;
             target.ProcessedAt = now;
             return;
@@ -345,11 +382,11 @@ public sealed class MassBanExecutor
     {
         try
         {
-            return await _moderation.AddSuspiciousStatusAsOperatorAsync(
+            return await _moderation.RestrictAsOperatorUnlessProtectedAsync(
+                _db,
                 batch.OperatorUserId,
                 batch.ChannelTwitchId,
                 target.TwitchUserId,
-                Restricted,
                 ct
             );
         }

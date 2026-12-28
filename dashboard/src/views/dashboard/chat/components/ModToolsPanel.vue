@@ -30,6 +30,7 @@ import { useShieldMode } from '@/api/shield';
 import { channelIdWhen } from '@/composables/useCan';
 import LockdownSection from './LockdownSection.vue';
 import MassBanChannelsSection from './MassBanChannelsSection.vue';
+import MassBanListsSection from './MassBanListsSection.vue';
 import ProtectionStatusSection from './ProtectionStatusSection.vue';
 import SpamEverywhereSwitch from '@/components/spam/SpamEverywhereSwitch.vue';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
@@ -394,6 +395,7 @@ async function confirm(): Promise<void> {
         >
           {{ $t('dashboard.chat.modTools.massBan') }}
         </Button>
+        <MassBanListsSection v-if="canMassBan && canBan" :channel-id="channelId" />
       </section>
       <section v-if="canClear" class="grid gap-2">
         <h3 class="text-sm font-semibold">{{ $t('dashboard.chat.modTools.cleanup') }}</h3>

@@ -89,7 +89,10 @@ public class MassBanBatchTarget
 
     public string TwitchUserId { get; set; } = string.Empty;
 
-    /// <summary>The ban reason Twitch shows, e.g. the channel and moment the account followed.</summary>
+    /// <summary>
+    /// The ban reason Twitch shows, e.g. the channel and moment the account followed. Only the moderator's own
+    /// channel keeps it; it is empty everywhere else.
+    /// </summary>
     public string Reason { get; set; } = string.Empty;
 
     /// <summary>
@@ -100,12 +103,18 @@ public class MassBanBatchTarget
 
     public bool Banned { get; set; }
 
-    /// <summary>The last failure: the reason of a refusal, or why the latest attempt is being retried.</summary>
+    /// <summary>
+    /// The last failure (the reason of a refusal, or why the latest attempt is being retried), or one of the fixed
+    /// notes of <see cref="MassBanTargetMark"/>.
+    /// </summary>
     public string? Error { get; set; }
 
-    /// <summary>How many times the ban call was made for this account.</summary>
+    /// <summary>How many times the ban call, or the call that takes it back, was made for this account.</summary>
     public int Attempts { get; set; }
 
-    /// <summary>When a transient failure (429, 5xx, network) is tried again; null when nothing waits.</summary>
+    /// <summary>
+    /// When a transient failure (429, 5xx, network) is tried again; null when nothing waits. On a
+    /// <see cref="Banned"/> account it says when the list is taken back there.
+    /// </summary>
     public DateTime? NextAttemptAt { get; set; }
 }

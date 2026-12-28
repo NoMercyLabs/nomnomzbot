@@ -313,6 +313,9 @@ internal sealed class MassBanTestWorld
             NullLogger<MassBanExecutor>.Instance
         );
 
+    public MassBanTakeBackService TakeBack() =>
+        new(Db, Moderation, Access, Sanctions, Clock, NullLogger<MassBanTakeBackService>.Instance);
+
     /// <summary>The network nuke, with the operator SuperMod everywhere so only opt-in decides the restrict leg.</summary>
     public NetworkNukeService Nuke()
     {

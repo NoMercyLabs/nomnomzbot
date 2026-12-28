@@ -204,9 +204,12 @@ public sealed class MassBanConsentServiceTests
         streamerList.Should().ContainSingle();
         streamerList[0].ChannelLogin.Should().Be("their_channel");
         streamerList[0].RequestedBy.Should().Be("Stoney");
+        // The page offers the take-back only on a list the reader started.
+        streamerList[0].StartedByYou.Should().BeFalse();
         otherModList.Should().ContainSingle();
         otherModList[0].ChannelLogin.Should().Be("elsewhere");
         otherModList[0].RequestedBy.Should().Be("OtherMod");
+        otherModList[0].StartedByYou.Should().BeTrue();
     }
 
     [Fact]

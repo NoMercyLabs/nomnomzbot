@@ -64,6 +64,7 @@ public sealed class MassBanExecutionWorkerTests
         services.AddSingleton<ITwitchRateLimiter>(limiter);
         services.AddSingleton(world.Executor());
         services.AddSingleton<IMassBanConsentService>(world.Consent());
+        services.AddSingleton<IMassBanTakeBackService>(world.TakeBack());
         return new(
             services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
             world.Clock,

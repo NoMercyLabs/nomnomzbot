@@ -16,6 +16,7 @@ import { useOptimisticSave } from '@/composables/useOptimisticSave';
 
 import { channelQuery, failed, refusal } from './channelQuery';
 import { client } from './client';
+import { massBanListsKey } from './massBanLists';
 import type { components } from './schema';
 import type { KeyParts } from '@/lib/array';
 
@@ -168,6 +169,8 @@ export type MassBanRequest = {
 export function useMassBanRaiders(
   channelId: MaybeRefOrGetter<string | null>,
 ) {
+  const queries = useQueryClient();
+
   return useMutation({
     mutationFn: async ({ ids, confirmedCount }: MassBanRequest): Promise<void> => {
       const { error, response } = await client.POST(massBanPath, {
@@ -180,6 +183,9 @@ export function useMassBanRaiders(
 
       if (error !== undefined)
         throw failed('mass ban', response.status, error);
+    },
+    onSuccess: async (): Promise<void> => {
+      await queries.invalidateQueries({ queryKey: massBanListsKey(toValue(channelId)) });
     },
   });
 }

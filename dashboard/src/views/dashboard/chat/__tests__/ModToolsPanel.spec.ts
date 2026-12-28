@@ -16,6 +16,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 
+import type { MassBanBatch } from '@/api/massBanLists';
 import type { MassBanChannel } from '@/api/massBanOptIn';
 import type { ChatSettings } from '@/api/modTools';
 import globalEn from '@/i18n/locales/en.json';
@@ -72,6 +73,23 @@ let removal = { enabled: false, applies: false };
 let everywhere = false;
 let lockdown: unknown[] = [];
 let protection: unknown[] = [];
+let massBanBatches: MassBanBatch[] = [];
+
+const massBanBatch = (batchId: string, extra: Partial<MassBanBatch>) => ({
+  batchId,
+  channelLogin: 'mine',
+  requestedBy: 'stern_mod',
+  startedByYou: true,
+  requestedAt: '2026-12-27T20:00:00Z',
+  completedAt: '2026-12-27T20:01:00Z',
+  total: 3,
+  banned: 3,
+  failed: 0,
+  retrying: 0,
+  waiting: 0,
+  targets: [],
+  ...extra,
+});
 
 const massBanChannel = (broadcasterLogin: string, extra: Partial<MassBanChannel>) => ({
   broadcasterId: `id-${broadcasterLogin}`,
@@ -100,6 +118,12 @@ const massBanChannels = [
 function answerFor(path: string): unknown {
   if (path.includes('mass-ban/channels'))
     return massBanChannels;
+
+  if (path.includes('mass-ban/batches'))
+    return massBanBatches;
+
+  if (path.includes('auth/me'))
+    return { username: 'stern_mod', displayName: 'Stern_Mod' };
 
   if (path.includes('users/me/own-name-spam-removal'))
     return { enabled: everywhere };
@@ -152,6 +176,7 @@ beforeEach(() => {
   held.denied.clear();
   lockdown = [];
   protection = [];
+  massBanBatches = [];
 
   http.GET.mockImplementation(async (path) => ({ data: { data: answerFor(path) }, response: ok }));
 
@@ -363,6 +388,102 @@ describe('Mod tools', () => {
     ]);
 
     expect(rows.some((row) => row.find('button').exists())).toBe(false);
+
+    wrapper.unmount();
+  });
+
+  it('takes a whole mass ban back after one confirm, and says per account what the platform refused', async () => {
+    massBanBatches = [
+      massBanBatch('batch-mine', {}),
+      massBanBatch('batch-zoe', { channelLogin: 'zoe' }),
+    ];
+    http.POST.mockImplementation(async () => {
+      massBanBatches = [
+        massBanBatch('batch-mine', {
+          banned: 0,
+          targets: [{
+            twitchUserId: '456',
+            status: 'free',
+            attempts: 1,
+            error: 'taken_back',
+          }],
+        }),
+        massBanBatch('batch-zoe', {
+          channelLogin: 'zoe',
+          banned: 1,
+          targets: [{
+            twitchUserId: '123',
+            status: 'take_back_failed',
+            attempts: 1,
+            error: 'The moderator lost the permission.',
+          }],
+        }),
+      ];
+
+      const answer = {
+        channels: 2,
+        lifting: 6,
+        stopped: 0,
+        kept: 0,
+      };
+
+      return { data: { data: answer }, response: ok };
+    });
+
+    const { wrapper } = setup();
+
+    await flushPromises();
+    await wrapper.find('[data-mass-ban-lists-trigger]').trigger('click');
+    await flushPromises();
+
+    // Two channels, one list.
+    expect(wrapper.findAll('[data-mass-ban-list]')).toHaveLength(1);
+
+    await wrapper.find('[data-take-back]').trigger('click');
+    await flushPromises();
+
+    expect(http.POST).not.toHaveBeenCalled();
+
+    document.querySelector<HTMLButtonElement>('[data-confirm-action]')?.click();
+    await flushPromises();
+
+    expect(http.POST).toHaveBeenCalledExactlyOnceWith(
+      '/api/v{version}/channels/{channelId}/moderation/actions/mass-ban/batches/{batchId}/revert',
+      {
+        params: {
+          path: {
+            version: '1',
+            channelId: 'channel',
+            batchId: 'batch-mine',
+          },
+        },
+      },
+    );
+
+    expect(wrapper.find('[data-mass-ban-list]').attributes('data-state')).toBe('takeBackFailed');
+
+    const refusals = wrapper.findAll('[data-mass-ban-refusal]').map((refusal) => refusal.text());
+
+    expect(refusals).toEqual([
+      expect.stringMatching(/Raider in zoe: not lifted.*The moderator lost the permission\./s),
+    ]);
+
+    wrapper.unmount();
+  });
+
+  it('offers no way back for a list another moderator started, because the bot refuses it', async () => {
+    const others = { requestedBy: 'other_mod', startedByYou: false };
+
+    massBanBatches = [massBanBatch('batch-other', others)];
+
+    const { wrapper } = setup();
+
+    await flushPromises();
+    await wrapper.find('[data-mass-ban-lists-trigger]').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.find('[data-mass-ban-list]').text()).toContain('Only other_mod can take this list back.');
+    expect(wrapper.find('[data-take-back]').exists()).toBe(false);
 
     wrapper.unmount();
   });

@@ -1,0 +1,80 @@
+// -----------------------------------------------------------------------------
+//  Copyright (c) NoMercy Labs.
+//
+//  This file is part of NomNomzBot. You may use, change and share it for free,
+//  for any noncommercial purpose, under the PolyForm Noncommercial License
+//  1.0.0. You may not earn money with it. Distributed WITHOUT ANY WARRANTY.
+//  See LICENSE for details, and TRADEMARKS.md for the name and logo.
+//
+//  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// -----------------------------------------------------------------------------
+
+using Microsoft.EntityFrameworkCore;
+using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Domain.Identity.Enums;
+using NomNomzBot.Domain.Moderation.Entities;
+
+namespace NomNomzBot.Infrastructure.Moderation.MassBan;
+
+/// <summary>
+/// What the bot already knows about the accounts of a list in one channel. Every read crosses channels by nature,
+/// so the ambient tenant filter is lifted.
+/// </summary>
+internal static class MassBanAccountFacts
+{
+    /// <summary>The accounts whose restriction a moderator of this channel lifted by hand.</summary>
+    public static async Task<HashSet<string>> LiftedByHandAsync(
+        IApplicationDbContext db,
+        string channelTwitchId,
+        IReadOnlyCollection<string> twitchUserIds,
+        CancellationToken ct
+    ) =>
+        await db
+            .MassBanBatches.AsNoTracking()
+            .Where(batch => batch.ChannelTwitchId == channelTwitchId)
+            .SelectMany(batch => batch.Targets)
+            .Where(target =>
+                target.Error == MassBanTargetMark.LiftedByHand
+                && twitchUserIds.Contains(target.TwitchUserId)
+            )
+            .Select(target => target.TwitchUserId)
+            .ToHashSetAsync(ct);
+
+    /// <summary>The accounts that are restricted in this channel now, as far as the bot was told.</summary>
+    public static async Task<HashSet<string>> RestrictedNowAsync(
+        IApplicationDbContext db,
+        Guid? channelId,
+        IReadOnlyCollection<string> twitchUserIds,
+        CancellationToken ct
+    ) =>
+        await db
+            .ChannelLowTrustStatuses.IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(flag =>
+                flag.BroadcasterId == channelId
+                && flag.Status == LowTrustStatuses.Restricted
+                && twitchUserIds.Contains(flag.TwitchUserId)
+            )
+            .Select(flag => flag.TwitchUserId)
+            .ToHashSetAsync(ct);
+
+    /// <summary>When each account was last banned in this channel, by anyone, as far as the bot was told.</summary>
+    public static async Task<Dictionary<string, DateTime>> LastBannedAtAsync(
+        IApplicationDbContext db,
+        Guid? channelId,
+        IReadOnlyCollection<string> twitchUserIds,
+        CancellationToken ct
+    ) =>
+        await db
+            .ModerationHistoryEntries.IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(entry =>
+                entry.BroadcasterId == channelId
+                && entry.Provider == AuthEnums.Platform.Twitch
+                && entry.ActionType == ModerationHistoryEntryKinds.Ban
+                && twitchUserIds.Contains(entry.SubjectTwitchUserId)
+            )
+            .GroupBy(entry => entry.SubjectTwitchUserId)
+            .Select(bans => new { UserId = bans.Key, At = bans.Max(entry => entry.OccurredAt) })
+            .ToDictionaryAsync(ban => ban.UserId, ban => ban.At, ct);
+}

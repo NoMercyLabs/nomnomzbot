@@ -47,7 +47,7 @@ export function channelQuery<T>(
   channelId: MaybeRefOrGetter<string | null>,
   key: (channelId: string | null) => KeyParts,
   fetch: (channelId: string) => Promise<T>,
-  refetchInterval?: number,
+  refetchInterval?: MaybeRefOrGetter<number | undefined>,
 ): UseQueryReturnType<T, Error> {
   return useQuery(computed(() => {
     const id = toValue(channelId);
@@ -56,7 +56,7 @@ export function channelQuery<T>(
       queryKey: key(id),
       queryFn: () => fetch(id as string),
       enabled: id !== null,
-      refetchInterval,
+      refetchInterval: toValue(refetchInterval),
     };
   }));
 }

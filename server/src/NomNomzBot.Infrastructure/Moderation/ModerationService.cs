@@ -1618,6 +1618,17 @@ public class ModerationService : IModerationService
         if (broadcaster.IsFailure)
             return broadcaster.WithValue<SuspiciousStatusDto>(default!);
 
+        Result allowed = await ProtectedAccounts.EnsureNotProtectedAsync(
+            _db,
+            tenantId,
+            AuthEnums.Platform.Twitch,
+            targetUserId,
+            "restricted or monitored",
+            cancellationToken
+        );
+        if (allowed.IsFailure)
+            return allowed.WithValue<SuspiciousStatusDto>(default!);
+
         // Flag the user on Twitch as the OPERATOR (moderator_id = operator), so it is attributed to them and works
         // on any channel they moderate.
         Result<TwitchSuspiciousUserStatus> applied =

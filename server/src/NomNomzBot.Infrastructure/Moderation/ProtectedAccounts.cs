@@ -12,6 +12,7 @@
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Domain.Identity.Enums;
 
 namespace NomNomzBot.Infrastructure.Moderation;
 
@@ -48,16 +49,48 @@ public static class ProtectedAccounts
     ) =>
         await ClassifyAsync(db, tenantId, provider, userId, cancellationToken) switch
         {
-            ProtectedAccount.Streamer => Result.Failure(
-                $"The broadcaster can't be {done}. The channel owner's own accounts are protected from moderation.",
-                BroadcasterRefusalCode
-            ),
+            ProtectedAccount.Streamer => StreamerRefusal(done),
             ProtectedAccount.Bot => Result.Failure(
                 $"The bot can't be {done}. It is protected from moderation.",
                 BotRefusalCode
             ),
             _ => Result.Success(),
         };
+
+    /// <summary>
+    /// The same check for a channel known by its Twitch id, also when the bot does not serve it: its own id is
+    /// always the streamer's.
+    /// </summary>
+    public static async Task<Result> EnsureNotProtectedInTwitchChannelAsync(
+        IApplicationDbContext db,
+        string broadcasterTwitchId,
+        string userId,
+        string done,
+        CancellationToken cancellationToken
+    )
+    {
+        if (broadcasterTwitchId == userId)
+            return StreamerRefusal(done);
+
+        Guid tenantId = await db
+            .Channels.Where(channel => channel.TwitchChannelId == broadcasterTwitchId)
+            .Select(channel => channel.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        return await EnsureNotProtectedAsync(
+            db,
+            tenantId,
+            AuthEnums.Platform.Twitch,
+            userId,
+            done,
+            cancellationToken
+        );
+    }
+
+    private static Result StreamerRefusal(string done) =>
+        Result.Failure(
+            $"The broadcaster can't be {done}. The channel owner's own accounts are protected from moderation.",
+            BroadcasterRefusalCode
+        );
 
     public static async Task<ProtectedAccount> ClassifyAsync(
         IApplicationDbContext db,

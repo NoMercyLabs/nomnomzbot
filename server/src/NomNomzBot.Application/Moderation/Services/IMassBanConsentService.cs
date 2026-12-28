@@ -208,6 +208,7 @@ public sealed record MassBanBatchReport(
     Guid BatchId,
     string ChannelLogin,
     string RequestedBy,
+    bool StartedByYou,
     DateTime RequestedAt,
     DateTime? CompletedAt,
     int Total,
@@ -238,6 +239,18 @@ public static class MassBanTargetStatus
 
     /// <summary>Not tried yet.</summary>
     public const string Waiting = "waiting";
+
+    /// <summary>Banned or restricted, as asked; counted, never listed.</summary>
+    public const string Banned = "banned";
+
+    /// <summary>The list is being taken back; this account is not lifted yet.</summary>
+    public const string TakingBack = "taking_back";
+
+    /// <summary>The list was taken back, but Twitch refused to lift this account; the error says why.</summary>
+    public const string TakeBackFailed = "take_back_failed";
+
+    /// <summary>The list does not hold the account (any more): lifted by hand, or taken back.</summary>
+    public const string Free = "free";
 }
 
 /// <summary>A streamer's permission as recorded by the moderator, for a channel that may never have joined the bot.</summary>

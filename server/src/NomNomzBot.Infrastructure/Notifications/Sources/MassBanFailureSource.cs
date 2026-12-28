@@ -14,6 +14,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Notifications.Dtos;
 using NomNomzBot.Application.Notifications.Services;
+using NomNomzBot.Domain.Moderation.Entities;
 
 namespace NomNomzBot.Infrastructure.Notifications.Sources;
 
@@ -53,14 +54,18 @@ public sealed class MassBanFailureSource(IApplicationDbContext db) : IActionRequ
             .Where(b =>
                 b.CompletedAt != null
                 && (b.ChannelId == channelId || b.OperatorUserId == ownerUserId)
-                && b.Targets.Any(t => !t.Banned)
+                && b.Targets.Any(t =>
+                    !t.Banned && t.Error != null && !MassBanTargetMark.Released.Contains(t.Error)
+                )
             )
             .Select(b => new BatchRow(
                 b.Id,
                 b.ChannelLogin,
                 b.CompletedAt!.Value,
                 b.Targets.Count,
-                b.Targets.Count(t => !t.Banned)
+                b.Targets.Count(t =>
+                    !t.Banned && t.Error != null && !MassBanTargetMark.Released.Contains(t.Error)
+                )
             ))
             .ToListAsync(cancellationToken);
 

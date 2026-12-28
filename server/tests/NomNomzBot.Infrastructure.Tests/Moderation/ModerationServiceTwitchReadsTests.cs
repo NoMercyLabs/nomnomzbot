@@ -912,6 +912,40 @@ public sealed class ModerationServiceTwitchReadsTests
             );
     }
 
+    [Theory]
+    [InlineData(BroadcasterTwitchId, "CANNOT_MODERATE_BROADCASTER")]
+    [InlineData("1002", "CANNOT_MODERATE_BOT")]
+    public async Task SetSuspiciousStatusAsync_RefusesTheStreamerAndTheBot_WithoutCallingTwitch(
+        string protectedUserId,
+        string refusalCode
+    )
+    {
+        ITwitchModerationApi moderation = Substitute.For<ITwitchModerationApi>();
+        (ModerationService service, ModerationServiceTestDbContext db) =
+            await NewServiceWithChannelAsync(moderation);
+        db.BotAccounts.Add(
+            new()
+            {
+                IdentityType = "platform",
+                Platform = "twitch",
+                BotUserId = "1002",
+                BotUsername = "nomnomz",
+            }
+        );
+        await db.SaveChangesAsync();
+
+        Result<SuspiciousStatusDto> result = await service.SetSuspiciousStatusAsync(
+            BroadcasterId,
+            Operator,
+            protectedUserId,
+            "restricted"
+        );
+
+        result.IsFailure.Should().BeTrue();
+        result.ErrorCode.Should().Be(refusalCode);
+        moderation.ReceivedCalls().Should().BeEmpty();
+    }
+
     [Fact]
     public async Task ClearSuspiciousStatusAsync_ClearsOnTwitch_AndMapsTheResult()
     {

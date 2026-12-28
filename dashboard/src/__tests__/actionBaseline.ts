@@ -144,9 +144,6 @@ export const actionBaseline: Record<string, readonly string[]> = {
   'marketplace/submissions': ['GET /channels/{channelId}/marketplace/submissions/{submissionId}'],
   'media-share/next': ['GET /media-share/next'],
   'moderation/actions': ['GET /channels/{channelId}/moderation/actions'],
-  'moderation/actions/mass-ban/batches': [
-    'GET /channels/{channelId}/moderation/actions/mass-ban/batches',
-  ],
   'moderation/actions/mass-ban/opt-ins': [
     'GET /channels/{channelId}/moderation/actions/mass-ban/opt-ins',
   ],
