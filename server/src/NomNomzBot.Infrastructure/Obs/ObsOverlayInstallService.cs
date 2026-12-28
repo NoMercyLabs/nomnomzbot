@@ -24,7 +24,6 @@ public sealed class ObsOverlayInstallService(IObsControlService obs, IWidgetServ
     : IObsOverlayInstallService
 {
     private const string SourcePrefix = "NomNomzBot - ";
-    private const string BrowserSourceKind = "browser_source";
 
     public async Task<Result<ObsOverlayInstallResult>> InstallAsync(
         Guid broadcasterId,

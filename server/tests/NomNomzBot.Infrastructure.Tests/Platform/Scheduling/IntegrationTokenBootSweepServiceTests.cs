@@ -35,9 +35,6 @@ namespace NomNomzBot.Infrastructure.Tests.Platform.Scheduling;
 /// </summary>
 public sealed class IntegrationTokenBootSweepServiceTests
 {
-    private static readonly Guid TwitchBroadcaster = Guid.Parse(
-        "0199e000-0000-7000-8000-0000000000d1"
-    );
     private static readonly Guid KickBroadcaster = Guid.Parse(
         "0199e000-0000-7000-8000-0000000000d2"
     );

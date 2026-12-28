@@ -36,7 +36,6 @@ public sealed class DiscordGuildService : IDiscordGuildService
 {
     private const string Provider = "discord";
     private const string Approved = "approved";
-    private const string Pending = "pending";
     private const string Revoked = "revoked";
 
     private readonly IApplicationDbContext _db;

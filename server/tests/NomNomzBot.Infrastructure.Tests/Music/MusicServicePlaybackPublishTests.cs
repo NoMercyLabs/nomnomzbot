@@ -14,7 +14,6 @@ using System.Text;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
-using NomNomzBot.Application.Common.Interfaces.Crypto;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Economy.Services;
 using NomNomzBot.Application.Identity.Services;
@@ -719,23 +718,6 @@ public sealed class MusicServicePlaybackPublishTests
         """
             {"item":{"name":"__NAME__","uri":"spotify:track:x","duration_ms":200000,"artists":[{"name":"Artist"}],"album":{"name":"Album","images":[]}},"is_playing":__PLAYING__,"progress_ms":1000}
             """.Replace("__NAME__", name).Replace("__PLAYING__", isPlaying ? "true" : "false");
-
-    /// <summary>Round-trips plaintext unchanged — the mutation-publish tests exercise MusicService/SpotifyMusicProvider,
-    /// not the envelope-encryption stack, which has its own dedicated tests elsewhere.</summary>
-    private sealed class PassthroughTokenProtector : ITokenProtector
-    {
-        public Task<string> ProtectAsync(
-            string plaintext,
-            TokenProtectionContext context,
-            CancellationToken cancellationToken = default
-        ) => Task.FromResult(plaintext);
-
-        public Task<string?> TryUnprotectAsync(
-            string? sealedEnvelope,
-            TokenProtectionContext context,
-            CancellationToken cancellationToken = default
-        ) => Task.FromResult(sealedEnvelope);
-    }
 
     private sealed class SingleClientFactory(HttpMessageHandler handler) : IHttpClientFactory
     {

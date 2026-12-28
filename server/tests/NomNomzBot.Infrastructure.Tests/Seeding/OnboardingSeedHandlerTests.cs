@@ -20,7 +20,6 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Community.Services;
 using NomNomzBot.Application.Contracts.Authorization;
 using NomNomzBot.Application.Contracts.Twitch;
-using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Rewards.Services;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Identity.Entities;
@@ -1083,19 +1082,6 @@ public sealed class OnboardingSeedHandlerTests
 
     // ── shared test scaffolding ────────────────────────────────────────────────
 
-    private static Result<UserDto> UserResult(Guid id, string username, string displayName) =>
-        Result.Success(
-            new UserDto(
-                id.ToString(),
-                username,
-                displayName,
-                null,
-                null,
-                DateTime.UtcNow,
-                DateTime.UtcNow
-            )
-        );
-
     /// <summary>Config pinning which single bot identity this deployment may auto-grant.</summary>
     private static IConfiguration SaasBotConfig(string? userId = null, string? username = null)
     {
@@ -1313,13 +1299,5 @@ public sealed class OnboardingSeedHandlerTests
 
             public void Dispose() { }
         }
-    }
-
-    /// <summary>Simulates the DB being unavailable, so a handler's own-scope creation fails — proving the
-    /// catch-and-log contract without needing to corrupt a real context.</summary>
-    private sealed class ThrowingScopeFactory : IServiceScopeFactory
-    {
-        public IServiceScope CreateScope() =>
-            throw new InvalidOperationException("scope unavailable");
     }
 }

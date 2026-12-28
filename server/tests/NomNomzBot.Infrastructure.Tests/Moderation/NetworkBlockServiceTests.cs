@@ -63,7 +63,6 @@ public sealed class NetworkBlockServiceTests : IDisposable
     private const string Why = "Ticket #9001 — coordinated cross-channel raid harassment.";
 
     private readonly SqliteConnection _connection;
-    private readonly FakeTimeProvider _time = new(Now);
 
     public NetworkBlockServiceTests()
     {

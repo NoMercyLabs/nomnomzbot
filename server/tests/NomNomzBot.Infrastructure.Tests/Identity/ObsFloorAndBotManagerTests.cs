@@ -38,14 +38,6 @@ public sealed class ObsFloorAndBotManagerTests
     private static readonly Guid Owner = Guid.Parse("0192b000-0000-7000-8000-0000000000e5");
     private static readonly DateTimeOffset Now = new(2026, 10, 19, 12, 0, 0, TimeSpan.Zero);
 
-    // The write keys of ObsController: every POST, plus the three config writes and the broadcast bundle.
-    private static readonly string[] ObsWriteKeys =
-    [
-        "obs:control",
-        "obs:control:broadcast",
-        "obs:config:write",
-    ];
-
     private static readonly string[] BundleSpecList =
     [
         "commands:*",
