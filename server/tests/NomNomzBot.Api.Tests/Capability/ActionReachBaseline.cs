@@ -19,7 +19,7 @@ namespace NomNomzBot.Api.Tests.Capability;
 public static class ActionReachBaseline
 {
     /// <summary>The number of missing steps. Lower it with each step that is built; never raise it.</summary>
-    public const int MissingStepCeiling = 67;
+    public const int MissingStepCeiling = 59;
 
     private static readonly ActionReach Setup = ActionReach.Without(NoStepReason.AccountSetup);
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
@@ -323,13 +323,12 @@ public static class ActionReachBaseline
             { "POST restore", Setup },
             { "POST rewards", Content },
             { "POST rewards/import", Content },
-            { "POST rewards/redemption-timers/{}/cancel", Missing208 },
-            { "POST rewards/redemption-timers/{}/complete", Missing208 },
-            { "POST rewards/redemption-timers/{}/pause", Missing208 },
-            { "POST rewards/redemption-timers/{}/resume", Missing208 },
-            // redemption_fulfill and redemption_refund take only the redemption that started the pipeline.
-            { "POST rewards/redemptions/{}/fulfill", Missing208 },
-            { "POST rewards/redemptions/{}/refund", Missing208 },
+            { "POST rewards/redemption-timers/{}/cancel", By("redemption_timer") },
+            { "POST rewards/redemption-timers/{}/complete", By("redemption_timer") },
+            { "POST rewards/redemption-timers/{}/pause", By("redemption_timer") },
+            { "POST rewards/redemption-timers/{}/resume", By("redemption_timer") },
+            { "POST rewards/redemptions/{}/fulfill", By("redemption_fulfill") },
+            { "POST rewards/redemptions/{}/refund", By("redemption_refund") },
             { "POST rewards/sync", Content },
             { "DELETE rewards/{}", Content },
             { "PATCH rewards/{}", By("reward_update") },
@@ -370,8 +369,8 @@ public static class ActionReachBaseline
             { "POST tts/playback/pause", By("tts_playback") },
             { "POST tts/playback/resume", By("tts_playback") },
             { "POST tts/playback/skip", By("tts_playback") },
-            { "POST tts/queue/{}/approve", Missing208 },
-            { "POST tts/queue/{}/reject", Missing208 },
+            { "POST tts/queue/{}/approve", By("tts_review") },
+            { "POST tts/queue/{}/reject", By("tts_review") },
             { "POST tts/test", By("tts_synthesize") },
             { "DELETE tts/users/{}/voice", By("tts_clear_voice") },
             { "PUT tts/users/{}/voice", By("tts_set_voice") },

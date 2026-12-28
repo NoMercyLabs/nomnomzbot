@@ -135,6 +135,7 @@ On a tie or without votes, `{chat_poll.winner}` is empty.
 - **Play a queued song next** puts a song at the front.
 - **Put removed songs back** undoes the last removal of the past two minutes. Leave **Song** empty to bring back everything that removal took out. The songs of a banned viewer stay away.
 - **TTS: pause, skip or clear** controls the speech on stream. **Clear** stops the line that plays, drops the lines that wait, and gives back the points of paid lines that did not play. The step fails when the TTS Caption page is not open in OBS.
+- **TTS: approve or reject a waiting line** decides on a speech line that waits for a moderator. Pick a **Viewer** when more than one line waits. **Reject** gives back the points of a paid line.
 
 To name a song, use its code or the number `!queue` shows. **Put removed songs back** takes only the code.
 A paid song that was refunded comes back free, so let only moderators use **Put removed songs back**.
@@ -414,6 +415,12 @@ A command that a timer, reward or trigger still uses cannot go off, so the step 
 **Change reward**, under **Rewards**, does the same for a channel point reward.
 It can also pause the reward, resume it, or give it a new price.
 It works only for a reward the bot made.
+
+**Complete redemption** and **Refund redemption** take the redemption that started the pipeline.
+Pick a **Viewer**, or type `{args.1}`, to take the newest redemption of that viewer that still waits.
+
+**Control redemption timer** pauses, resumes, completes or stops the countdown of a redemption.
+**Complete** also marks the redemption as done on Twitch. **Stop** leaves the redemption open and gives no points back.
 
 ## Work faster
 

@@ -526,6 +526,7 @@
             "announce": "highlight, announcement, shout in chat",
             "play_tts": "speak, read aloud, tts, voice",
             "tts_playback": "stop speech, stop tts, mute tts, resume tts, skip speech",
+            "tts_review": "allow tts, deny tts, accept speech, refuse speech, moderate tts, tts queue",
             "shoutout": "shout, so, promote, give a shoutout",
             "start_poll": "poll, vote, question",
             "end_poll": "poll, stop vote, result, winner",
@@ -571,7 +572,10 @@
             "switch_chat_trigger": "turn on trigger, turn off trigger, enable, disable",
             "switch_builtin": "turn on built-in, turn off built-in, enable, disable",
             "switch_feature": "turn on feature, turn off feature, emotes, link preview",
-            "reward_update": "turn on reward, turn off reward, pause reward, price, cost, channel points"
+            "reward_update": "turn on reward, turn off reward, pause reward, price, cost, channel points",
+            "redemption_fulfill": "finish redemption, mark as done, accept, channel points",
+            "redemption_refund": "give points back, cancel redemption, channel points",
+            "redemption_timer": "countdown, pause timer, resume timer, cancel timer, finish timer, channel points"
           }
         },
         "draft": {

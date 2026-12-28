@@ -11,24 +11,22 @@
 
 using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
-using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Rewards.Services;
 
 namespace NomNomzBot.Infrastructure.Rewards.PipelineActions;
 
 /// <summary>
-/// Pipeline action that marks the TRIGGERING channel-point redemption FULFILLED on Twitch — the happy-path
-/// closer for a reward pipeline that delivered what the viewer paid for. Routes through the SAME
-/// <see cref="IRewardService.SetRedemptionStatusAsync"/> path the dashboard's fulfill button uses, so the Helix
-/// status change and the local queue read model stay in lockstep. Takes no parameters: the redemption id comes
-/// off the execution context (seeded by <c>RewardRedeemedHandler</c> as both <c>ctx.RedemptionId</c> and the
-/// <c>{redemption.id}</c> variable). Typed failures: the pipeline was not triggered by a redemption, or the
-/// redemption is no longer pending (already fulfilled/refunded — the service refuses).
+/// Pipeline action that marks a channel-point redemption FULFILLED on Twitch, through the same
+/// <see cref="IRewardService.SetRedemptionStatusAsync"/> path as the dashboard's button. With nothing filled in it
+/// takes the redemption that started the pipeline; see <see cref="RedemptionStep"/> for the other ways to name one.
 ///
-/// Usage example:
+/// Usage examples:
 ///   { "type": "redemption_fulfill" }
+///   { "type": "redemption_fulfill", "viewer": "{args.1}" }
 /// </summary>
-public sealed class RedemptionFulfillAction(IRewardService rewards) : ICommandAction
+public sealed class RedemptionFulfillAction(IRewardService rewards, IPipelinePersonService people)
+    : ICommandAction
 {
     public string ActionType => "redemption_fulfill";
 
@@ -36,30 +34,14 @@ public sealed class RedemptionFulfillAction(IRewardService rewards) : ICommandAc
 
     public LocalizedText Description => new("pipeline.redemption_fulfill.description");
 
-    public async Task<ActionResult> ExecuteAsync(
-        PipelineExecutionContext ctx,
-        ActionDefinition action
-    )
-    {
-        string? redemptionId = RedemptionContext.ResolveRedemptionId(ctx);
-        if (redemptionId is null)
-            return ActionResult.Failure(
-                "redemption_fulfill requires a redemption-triggered pipeline (no redemption id in context)"
-            );
+    public IReadOnlyList<string> OutputVariables => RedemptionStep.OutputVariables;
 
-        Result result = await rewards.SetRedemptionStatusAsync(
-            ctx.BroadcasterId.ToString(),
-            redemptionId,
-            "FULFILLED",
-            RedemptionContext.ResolveRewardId(ctx),
-            ctx.CancellationToken
+    public IReadOnlyList<PipelineActionFieldDescriptor> Fields =>
+        RedemptionStep.Fields(
+            new("pipeline.redemption_fulfill.viewer.help"),
+            new("pipeline.redemption_fulfill.redemption_id.help")
         );
-        return result.IsSuccess switch
-        {
-            true => ActionResult.Success($"redemption {redemptionId} fulfilled"),
-            false => ActionResult.Failure(
-                result.ErrorMessage ?? $"redemption {redemptionId} could not be fulfilled"
-            ),
-        };
-    }
+
+    public Task<ActionResult> ExecuteAsync(PipelineExecutionContext ctx, ActionDefinition action) =>
+        RedemptionStep.SettleAsync(new(rewards, people), ctx, action, "FULFILLED", "fulfilled");
 }

@@ -93,4 +93,10 @@ internal sealed class RecordingTtsDispatch(ITtsDispatchService inner) : ITtsDisp
         int pageSize,
         CancellationToken ct = default
     ) => inner.GetPendingQueueAsync(broadcasterId, page, pageSize, ct);
+
+    public Task<Result<TtsHeldLine>> FindHeldLineAsync(
+        Guid broadcasterId,
+        TtsHeldLineQuery wanted,
+        CancellationToken ct = default
+    ) => inner.FindHeldLineAsync(broadcasterId, wanted, ct);
 }

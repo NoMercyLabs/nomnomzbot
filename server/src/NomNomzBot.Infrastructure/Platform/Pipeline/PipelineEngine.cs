@@ -1108,6 +1108,7 @@ public sealed class PipelineEngine : IPipelineEngine
                     ErrorMessage = actionResult.ErrorMessage,
                     FailureShape = actionResult.FailureShape,
                     HostCalls = actionResult.HostCalls,
+                    SettledRedemptionId = actionResult.SettledRedemptionId,
                 }
             );
             TraceStep();
@@ -1979,6 +1980,7 @@ public sealed class PipelineEngine : IPipelineEngine
                 ErrorMessage = actionResult.ErrorMessage,
                 FailureShape = actionResult.FailureShape,
                 HostCalls = actionResult.HostCalls,
+                SettledRedemptionId = actionResult.SettledRedemptionId,
             }
         );
 

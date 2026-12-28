@@ -11,24 +11,23 @@
 
 using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
-using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Application.Rewards.Services;
 
 namespace NomNomzBot.Infrastructure.Rewards.PipelineActions;
 
 /// <summary>
-/// Pipeline action that refunds the TRIGGERING channel-point redemption (CANCELED on Twitch — the viewer's
-/// points come back). The legacy-parity failure path: a song reward whose track failed to queue, a TTS reward
-/// with empty input. Routes through the SAME <see cref="IRewardService.SetRedemptionStatusAsync"/> path the
-/// dashboard's refund button uses. Takes no parameters: the redemption id comes off the execution context
-/// (seeded by <c>RewardRedeemedHandler</c> as both <c>ctx.RedemptionId</c> and the <c>{redemption.id}</c>
-/// variable). Typed failures: the pipeline was not triggered by a redemption, or the redemption is no longer
-/// pending (already fulfilled/refunded — the service refuses).
+/// Pipeline action that refunds a channel-point redemption (CANCELED on Twitch: the viewer's points come back),
+/// through the same <see cref="IRewardService.SetRedemptionStatusAsync"/> path as the dashboard's button. With
+/// nothing filled in it takes the redemption that started the pipeline, for example when a song could not be
+/// queued; see <see cref="RedemptionStep"/> for the other ways to name one.
 ///
-/// Usage example:
+/// Usage examples:
 ///   { "type": "redemption_refund" }
+///   { "type": "redemption_refund", "viewer": "{args.1}" }
 /// </summary>
-public sealed class RedemptionRefundAction(IRewardService rewards) : ICommandAction
+public sealed class RedemptionRefundAction(IRewardService rewards, IPipelinePersonService people)
+    : ICommandAction
 {
     public string ActionType => "redemption_refund";
 
@@ -36,30 +35,14 @@ public sealed class RedemptionRefundAction(IRewardService rewards) : ICommandAct
 
     public LocalizedText Description => new("pipeline.redemption_refund.description");
 
-    public async Task<ActionResult> ExecuteAsync(
-        PipelineExecutionContext ctx,
-        ActionDefinition action
-    )
-    {
-        string? redemptionId = RedemptionContext.ResolveRedemptionId(ctx);
-        if (redemptionId is null)
-            return ActionResult.Failure(
-                "redemption_refund requires a redemption-triggered pipeline (no redemption id in context)"
-            );
+    public IReadOnlyList<string> OutputVariables => RedemptionStep.OutputVariables;
 
-        Result result = await rewards.SetRedemptionStatusAsync(
-            ctx.BroadcasterId.ToString(),
-            redemptionId,
-            "CANCELED",
-            RedemptionContext.ResolveRewardId(ctx),
-            ctx.CancellationToken
+    public IReadOnlyList<PipelineActionFieldDescriptor> Fields =>
+        RedemptionStep.Fields(
+            new("pipeline.redemption_refund.viewer.help"),
+            new("pipeline.redemption_refund.redemption_id.help")
         );
-        return result.IsSuccess switch
-        {
-            true => ActionResult.Success($"redemption {redemptionId} refunded"),
-            false => ActionResult.Failure(
-                result.ErrorMessage ?? $"redemption {redemptionId} could not be refunded"
-            ),
-        };
-    }
+
+    public Task<ActionResult> ExecuteAsync(PipelineExecutionContext ctx, ActionDefinition action) =>
+        RedemptionStep.SettleAsync(new(rewards, people), ctx, action, "CANCELED", "refunded");
 }

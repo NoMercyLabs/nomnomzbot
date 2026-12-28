@@ -86,6 +86,17 @@ public interface IRewardService
     );
 
     /// <summary>
+    /// The newest redemption of one viewer that still waits. <paramref name="userId"/> is the viewer's id on
+    /// <paramref name="platform"/>. <c>NOT_FOUND</c> when none of theirs waits.
+    /// </summary>
+    Task<Result<WaitingRedemption>> FindWaitingRedemptionAsync(
+        Guid broadcasterId,
+        string userId,
+        string platform,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     /// Fulfil or refund a queued redemption via Helix (<paramref name="twitchStatus"/> = <c>FULFILLED</c> or
     /// <c>CANCELED</c>), then reflect the new status in the local queue read model. Addressed by the redemption id;
     /// the reward id Helix requires is resolved from the read model. A caller that already knows the reward (a

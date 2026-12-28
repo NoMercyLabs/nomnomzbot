@@ -2108,6 +2108,42 @@ public sealed partial class TtsDispatchServiceTests
         result.Value.Items[0].Id.Should().Be(newer.Id);
     }
 
+    [Fact]
+    public async Task A_held_line_is_never_guessed_and_a_named_viewer_gets_their_own_oldest_line()
+    {
+        Harness h = Build();
+        DateTime baseTime = new(2026, 7, 12, 0, 0, 0, DateTimeKind.Utc);
+        TtsApprovalQueueEntry ofAnother = SeedPending(h, "first", null, "v", createdAt: baseTime);
+        ofAnother.RequestedByTwitchUserId = "viewer-456";
+        // The same id on another platform is another person.
+        TtsApprovalQueueEntry onKick = SeedPending(
+            h,
+            "kick",
+            null,
+            "v",
+            createdAt: baseTime.AddMinutes(1)
+        );
+        onKick.RequesterPlatform = "kick";
+        TtsApprovalQueueEntry oldest = SeedPending(
+            h,
+            "second",
+            null,
+            "v",
+            createdAt: baseTime.AddMinutes(2)
+        );
+        SeedPending(h, "third", null, "v", createdAt: baseTime.AddMinutes(3));
+        await h.Db.SaveChangesAsync();
+
+        Result<TtsHeldLine> unnamed = await h.Service.FindHeldLineAsync(Tenant, new());
+        Result<TtsHeldLine> named = await h.Service.FindHeldLineAsync(
+            Tenant,
+            new(RequesterId: Viewer)
+        );
+
+        unnamed.ErrorCode.Should().Be("CONFLICT");
+        named.Value.Id.Should().Be(oldest.Id);
+    }
+
     private static TtsApprovalQueueEntry SeedPending(
         Harness h,
         string original,

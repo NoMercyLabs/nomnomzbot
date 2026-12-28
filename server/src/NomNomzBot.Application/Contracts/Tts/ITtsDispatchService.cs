@@ -95,7 +95,27 @@ public interface ITtsDispatchService
         int pageSize,
         CancellationToken ct = default
     );
+
+    /// <summary>
+    /// The oldest held line that fits <paramref name="wanted"/>. <c>NOT_FOUND</c> when none waits. With nothing
+    /// named it is <c>CONFLICT</c> when more than one waits, so nobody approves a line they did not read.
+    /// </summary>
+    Task<Result<TtsHeldLine>> FindHeldLineAsync(
+        Guid broadcasterId,
+        TtsHeldLineQuery wanted,
+        CancellationToken ct = default
+    );
 }
+
+/// <summary>Which held line to find: the one with this id, else one of this requester, else the only one.</summary>
+public sealed record TtsHeldLineQuery(
+    Guid? LineId = null,
+    string? RequesterId = null,
+    string RequesterPlatform = AuthEnums.Platform.Twitch
+);
+
+/// <summary>A line that waits for a moderator, with the name of the viewer who asked for it.</summary>
+public sealed record TtsHeldLine(Guid Id, string RequestedBy);
 
 /// <summary>A pending TTS utterance awaiting moderator review (tts.md P.1a), shaped for the moderator queue UI.</summary>
 public sealed record TtsQueueEntryDto(

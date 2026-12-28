@@ -243,4 +243,7 @@ public class StepExecutionLog
 
     /// <summary>The host calls the step made, in order, with their durations.</summary>
     public IReadOnlyList<HostCallRecord> HostCalls { get; init; } = [];
+
+    /// <inheritdoc cref="ActionResult.SettledRedemptionId"/>
+    public string? SettledRedemptionId { get; init; }
 }

@@ -526,6 +526,7 @@
             "announce": "aankondiging, uitlichten, roep in chat",
             "play_tts": "spreek, voorlezen, tts, stem",
             "tts_playback": "spraak stoppen, tts stoppen, tts dempen, tts hervatten, spraak overslaan",
+            "tts_review": "tts toestaan, tts weigeren, spraak accepteren, spraak weigeren, tts modereren, tts-wachtrij",
             "shoutout": "shout, so, promoot, geef een shoutout",
             "start_poll": "poll, stemmen, vraag",
             "end_poll": "poll, stemmen stoppen, uitslag, winnaar",
@@ -571,7 +572,10 @@
             "switch_chat_trigger": "trigger aanzetten, trigger uitzetten, inschakelen, uitschakelen",
             "switch_builtin": "ingebouwd aanzetten, ingebouwd uitzetten, inschakelen, uitschakelen",
             "switch_feature": "functie aanzetten, functie uitzetten, emotes, linkvoorbeeld",
-            "reward_update": "beloning aanzetten, beloning uitzetten, beloning pauzeren, prijs, kosten, kanaalpunten"
+            "reward_update": "beloning aanzetten, beloning uitzetten, beloning pauzeren, prijs, kosten, kanaalpunten",
+            "redemption_fulfill": "inwisseling voltooien, markeren als gedaan, accepteren, kanaalpunten",
+            "redemption_refund": "punten teruggeven, inwisseling annuleren, kanaalpunten",
+            "redemption_timer": "aftellen, timer pauzeren, timer hervatten, timer annuleren, timer afronden, kanaalpunten"
           }
         },
         "draft": {

@@ -9,9 +9,13 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.Json;
 using FluentAssertions;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Moderation.Dtos;
+using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Application.Rewards.Dtos;
 using NomNomzBot.Application.Rewards.Services;
 using NomNomzBot.Infrastructure.Rewards.PipelineActions;
 using NSubstitute;
@@ -55,6 +59,48 @@ public sealed class RedemptionStatusActionsTests
 
     private static ActionDefinition Definition(string type) => new() { Type = type };
 
+    private static readonly IPipelinePersonService People = FindsAlice();
+
+    private static IPipelinePersonService FindsAlice()
+    {
+        IPipelinePersonService people = Substitute.For<IPipelinePersonService>();
+        people
+            .FindAsync(Arg.Any<PipelineExecutionContext>(), "@alice", Arg.Any<CancellationToken>())
+            .Returns(Result.Success(new PipelinePerson("5005", "Alice", "twitch")));
+        return people;
+    }
+
+    [Fact]
+    public async Task Refund_with_a_named_viewer_takes_their_redemption_and_not_the_one_that_started_the_run()
+    {
+        IRewardService rewards = Substitute.For<IRewardService>();
+        rewards
+            .FindWaitingRedemptionAsync(Channel, "5005", "twitch", Arg.Any<CancellationToken>())
+            .Returns(Result.Success(new WaitingRedemption("redemption-alice", "reward-3")));
+        rewards
+            .SetRedemptionStatusAsync(
+                Channel.ToString(),
+                "redemption-alice",
+                "CANCELED",
+                "reward-3",
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success());
+        ActionDefinition step = new()
+        {
+            Type = "redemption_refund",
+            Parameters = new() { ["viewer"] = JsonSerializer.SerializeToElement("@alice") },
+        };
+
+        ActionResult result = await new RedemptionRefundAction(rewards, People).ExecuteAsync(
+            Ctx(redemptionId: "redemption-9", rewardId: "reward-7"),
+            step
+        );
+
+        result.Succeeded.Should().BeTrue();
+        result.SettledRedemptionId.Should().Be("redemption-alice");
+    }
+
     [Fact]
     public async Task Fulfill_marks_the_triggering_redemption_fulfilled_through_the_service()
     {
@@ -69,7 +115,7 @@ public sealed class RedemptionStatusActionsTests
             )
             .Returns(Result.Success());
 
-        ActionResult result = await new RedemptionFulfillAction(rewards).ExecuteAsync(
+        ActionResult result = await new RedemptionFulfillAction(rewards, People).ExecuteAsync(
             Ctx(redemptionId: "redemption-9"),
             Definition("redemption_fulfill")
         );
@@ -100,7 +146,7 @@ public sealed class RedemptionStatusActionsTests
             )
             .Returns(Result.Success());
 
-        ActionResult result = await new RedemptionRefundAction(rewards).ExecuteAsync(
+        ActionResult result = await new RedemptionRefundAction(rewards, People).ExecuteAsync(
             Ctx(redemptionId: "redemption-9"),
             Definition("redemption_refund")
         );
@@ -133,7 +179,7 @@ public sealed class RedemptionStatusActionsTests
             )
             .Returns(Result.Success());
 
-        ActionResult result = await new RedemptionRefundAction(rewards).ExecuteAsync(
+        ActionResult result = await new RedemptionRefundAction(rewards, People).ExecuteAsync(
             Ctx(redemptionId: null, seededVariable: "redemption-var-3"),
             Definition("redemption_refund")
         );
@@ -155,11 +201,11 @@ public sealed class RedemptionStatusActionsTests
     {
         IRewardService rewards = Substitute.For<IRewardService>();
 
-        ActionResult fulfill = await new RedemptionFulfillAction(rewards).ExecuteAsync(
+        ActionResult fulfill = await new RedemptionFulfillAction(rewards, People).ExecuteAsync(
             Ctx(),
             Definition("redemption_fulfill")
         );
-        ActionResult refund = await new RedemptionRefundAction(rewards).ExecuteAsync(
+        ActionResult refund = await new RedemptionRefundAction(rewards, People).ExecuteAsync(
             Ctx(),
             Definition("redemption_refund")
         );
@@ -192,7 +238,7 @@ public sealed class RedemptionStatusActionsTests
                 )
             );
 
-        ActionResult result = await new RedemptionFulfillAction(rewards).ExecuteAsync(
+        ActionResult result = await new RedemptionFulfillAction(rewards, People).ExecuteAsync(
             Ctx(redemptionId: "redemption-9"),
             Definition("redemption_fulfill")
         );
@@ -221,8 +267,8 @@ public sealed class RedemptionStatusActionsTests
             .Returns(Result.Success());
         ICommandAction action = (type == "redemption_fulfill") switch
         {
-            true => new RedemptionFulfillAction(rewards),
-            false => new RedemptionRefundAction(rewards),
+            true => new RedemptionFulfillAction(rewards, People),
+            false => new RedemptionRefundAction(rewards, People),
         };
 
         ActionResult result = await action.ExecuteAsync(
@@ -256,7 +302,7 @@ public sealed class RedemptionStatusActionsTests
             )
             .Returns(Result.Success());
 
-        ActionResult result = await new RedemptionFulfillAction(rewards).ExecuteAsync(
+        ActionResult result = await new RedemptionFulfillAction(rewards, People).ExecuteAsync(
             Ctx(redemptionId: "redemption-9", seededRewardVariable: "reward-var-2"),
             Definition("redemption_fulfill")
         );

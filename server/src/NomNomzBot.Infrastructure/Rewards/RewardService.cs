@@ -680,6 +680,37 @@ public class RewardService : IRewardService
         );
     }
 
+    public async Task<Result<WaitingRedemption>> FindWaitingRedemptionAsync(
+        Guid broadcasterId,
+        string userId,
+        string platform,
+        CancellationToken cancellationToken = default
+    )
+    {
+        WaitingRedemption? newest = await _db
+            .Redemptions.AsNoTracking()
+            .Where(redemption =>
+                redemption.BroadcasterId == broadcasterId
+                && redemption.UserId == userId
+                && redemption.Provider == platform
+                && redemption.Status == "unfulfilled"
+            )
+            .OrderByDescending(redemption => redemption.RedeemedAt)
+            .Select(redemption => new WaitingRedemption(
+                redemption.RedemptionId,
+                redemption.RewardId
+            ))
+            .FirstOrDefaultAsync(cancellationToken);
+        return newest switch
+        {
+            null => Result.Failure<WaitingRedemption>(
+                "This viewer has no redemption that waits.",
+                "NOT_FOUND"
+            ),
+            _ => Result.Success(newest),
+        };
+    }
+
     public async Task<Result> SetRedemptionStatusAsync(
         string broadcasterId,
         string redemptionId,
