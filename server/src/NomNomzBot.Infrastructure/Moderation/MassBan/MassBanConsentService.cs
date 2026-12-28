@@ -462,7 +462,8 @@ public sealed class MassBanConsentService : IMassBanConsentService
                 .. targets.Select(t => new MassBanBatchTarget
                 {
                     TwitchUserId = t.TwitchUserId,
-                    Reason = t.Reason,
+                    // A reason can accuse someone, so it never leaves the moderator's own channel.
+                    Reason = channel.IsOwnChannel ? t.Reason : string.Empty,
                 }),
             ],
         };

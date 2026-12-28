@@ -96,6 +96,14 @@ public sealed class MassBanCrossChannelRestrictTests
         batches.SelectMany(b => b.Targets).Should().OnlyContain(t => t.Error == null);
         batches.Single(b => b.ChannelTwitchId == "own1").Action.Should().Be(MassBanAction.Ban);
         batches.Single(b => b.ChannelTwitchId == "o1").Action.Should().Be(MassBanAction.Restrict);
+        batches
+            .Single(b => b.ChannelTwitchId == "own1")
+            .Targets.Should()
+            .OnlyContain(t => t.Reason == "storm");
+        batches
+            .Single(b => b.ChannelTwitchId == "o1")
+            .Targets.Should()
+            .OnlyContain(t => t.Reason == "", "only the own channel keeps the reason");
     }
 
     [Fact]
