@@ -13,7 +13,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
@@ -61,26 +60,26 @@ namespace NomNomzBot.Api.Tests.Authentication;
 /// A TestServer running the dashboard's REAL identity path end to end: the production JwtBearer setup
 /// (<see cref="DashboardJwtBearer"/>, incl. the revoked-session and closed-grant checks), tenant resolution,
 /// the Gate-2 and Plane-C authorization handlers, the real auth / channels / roles / notifications /
-/// platform-admin controllers and the dashboard hub, over the real <see cref="AppDbContext"/> on in-memory
-/// SQLite. Real services wherever the answer depends on WHO is calling (users, channels, sessions, roles,
+/// platform-admin controllers and the dashboard hub, over the real <see cref="AppDbContext"/> on a SQLite file
+/// of its own, where two requests at once wait for each other as they do on a self-hosted bot. Real services wherever the answer depends on WHO is calling (users, channels, sessions, roles,
 /// action authorization, impersonation); substitutes only for the outside world (Twitch, chat, event bus)
 /// and for the IAM permission store, which is not what these tests are about.
 /// </summary>
 internal sealed class ActAsTestHost : IAsyncDisposable
 {
     private readonly IHost _host;
-    private readonly SqliteConnection _connection;
+    private readonly string _databasePath;
 
     private ActAsTestHost(
         IHost host,
-        SqliteConnection connection,
+        string databasePath,
         IEventBus eventBus,
         ITwitchModeratorsApi moderators,
         IOwnerActionService ownerActions
     )
     {
         _host = host;
-        _connection = connection;
+        _databasePath = databasePath;
         EventBus = eventBus;
         Moderators = moderators;
         OwnerActions = ownerActions;
@@ -109,8 +108,7 @@ internal sealed class ActAsTestHost : IAsyncDisposable
         Action<IEndpointRouteBuilder>? mapEndpoints = null
     )
     {
-        SqliteConnection connection = new("Data Source=:memory:");
-        connection.Open();
+        string databasePath = Path.Combine(Path.GetTempPath(), $"nnz-api-{Guid.NewGuid():N}.db");
 
         IConfiguration config = new ConfigurationBuilder()
             .AddInMemoryCollection(
@@ -144,7 +142,7 @@ internal sealed class ActAsTestHost : IAsyncDisposable
             web.UseTestServer()
                 .ConfigureServices(services =>
                 {
-                    Register(services, config, jwt, eventBus, adminUserId, connection);
+                    Register(services, config, jwt, eventBus, adminUserId, databasePath);
                     configureServices?.Invoke(services);
                     services.AddSingleton(moderators);
                     services.AddSingleton(ownerActions);
@@ -170,7 +168,7 @@ internal sealed class ActAsTestHost : IAsyncDisposable
                 .ServiceProvider.GetRequiredService<AppDbContext>()
                 .Database.EnsureCreatedAsync();
 
-        ActAsTestHost testHost = new(host, connection, eventBus, moderators, ownerActions);
+        ActAsTestHost testHost = new(host, databasePath, eventBus, moderators, ownerActions);
         testHost.Client = host.GetTestClient();
         return testHost;
     }
@@ -213,7 +211,8 @@ internal sealed class ActAsTestHost : IAsyncDisposable
         Client.Dispose();
         await _host.StopAsync();
         _host.Dispose();
-        await _connection.DisposeAsync();
+        foreach (string suffix in new[] { "", "-wal", "-shm" })
+            File.Delete(_databasePath + suffix);
     }
 
     private static void Register(
@@ -222,7 +221,7 @@ internal sealed class ActAsTestHost : IAsyncDisposable
         JwtTokenService jwt,
         IEventBus eventBus,
         Guid adminUserId,
-        SqliteConnection connection
+        string databasePath
     )
     {
         services.AddRouting();
@@ -253,8 +252,11 @@ internal sealed class ActAsTestHost : IAsyncDisposable
         services.AddDbContext<AppDbContext>(
             (provider, options) =>
                 options
-                    .UseSqlite(connection)
-                    .AddInterceptors(provider.GetRequiredService<AccessChangeInterceptor>())
+                    .UseSqlite($"Data Source={databasePath};Pooling=False")
+                    .AddInterceptors(
+                        provider.GetRequiredService<AccessChangeInterceptor>(),
+                        new SqliteResilienceInterceptor()
+                    )
         );
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<AppDbContext>());
 
