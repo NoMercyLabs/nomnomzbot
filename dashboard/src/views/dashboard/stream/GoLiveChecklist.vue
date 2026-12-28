@@ -173,7 +173,7 @@ const checks = computed<Check[]>(() => {
         v-for="check in checks"
         :key="check.key"
         :data-check="check.key"
-        class="flex min-h-11 items-center px-3 py-2"
+        class="flex min-h-11 items-center px-(--row-pad-x) py-2"
       >
         <StatusBadge :tone="check.tone" :label="check.label" class="min-w-0 whitespace-normal!" />
       </div>

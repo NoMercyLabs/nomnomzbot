@@ -130,7 +130,7 @@ function choose(value: AcceptableValue): void {
         <!-- list-order: an own bot first, then the ready one, then no bot at all -->
         <div v-for="choice in choices" :key="choice.value" :data-choice="choice.value">
           <FieldLabel
-            class="min-h-11 w-full items-start gap-3 rounded-lg p-3 font-normal"
+            class="min-h-11 w-full items-start gap-3 rounded-(--row-radius) px-(--row-pad-x) py-3 font-normal"
             :class="choice.refusal ? 'cursor-default' : 'cursor-pointer hover:bg-foreground/5'"
           >
             <RadioGroupItem
@@ -158,7 +158,7 @@ function choose(value: AcceptableValue): void {
           <div
             v-if="choice.refusal"
             data-slot="choice-refusal"
-            class="flex flex-wrap items-center gap-x-4 gap-y-2 pr-3 pb-3 pl-10"
+            class="flex flex-wrap items-center gap-x-4 gap-y-2 pr-(--row-pad-x) pb-3 pl-[calc(var(--row-pad-x)+(--spacing(7)))]"
           >
             <p class="min-w-0 flex-1 basis-56 text-sm text-balance">{{ choice.refusal }}</p>
             <Button v-if="choice.value === 'own'" as-child variant="outline">
@@ -168,7 +168,7 @@ function choose(value: AcceptableValue): void {
             </Button>
           </div>
           <!-- Right under the pick, so nobody reaches Next on a phone without seeing it. -->
-          <div v-else-if="choice.value === 'shared' && selected === 'shared' && !onKick" class="p-3">
+          <div v-else-if="choice.value === 'shared' && selected === 'shared' && !onKick" class="px-(--row-pad-x) py-3">
             <InlineNotice
               tone="info"
               role="status"

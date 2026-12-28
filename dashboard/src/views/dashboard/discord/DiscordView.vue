@@ -185,7 +185,7 @@ function ruleSummary(rule: DiscordRule | null): string {
   <div class="flex min-h-0 flex-1 flex-col">
     <PageHeader :title="t('dashboard.discord.title')" :crumb="t('frame.group.settings.connections')" />
 
-    <PageBody>
+    <PageBody column>
       <PanelCard
         v-if="installError !== null"
         data-install-error

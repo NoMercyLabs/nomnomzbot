@@ -95,7 +95,7 @@ const state = computed<PanelState>(() => {
         v-for="entry in rows"
         :key="entry.id"
         data-history-row
-        class="min-w-0 rounded-lg px-3 py-2"
+        class="min-w-0 rounded-(--row-radius) px-(--row-pad-x) py-2"
       >
         <p
           data-history-text

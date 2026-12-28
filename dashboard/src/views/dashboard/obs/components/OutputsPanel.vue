@@ -200,7 +200,7 @@ async function stopStream(): Promise<void> {
       <p
         v-if="!canBroadcast"
         data-obs-needs-broadcast
-        class="px-3 py-1.5 text-xs text-muted-foreground"
+        class="px-(--row-pad-x) py-1.5 text-xs text-muted-foreground"
       >
         {{ $t("dashboard.obs.needsBroadcast") }}
       </p>

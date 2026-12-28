@@ -79,7 +79,7 @@ const detail = (clip: ChannelClip): string =>
     :error="clips.error.value"
     @retry="clips.refetch()"
   >
-    <p v-if="uploaded" data-clip-uploaded role="status" class="px-3 pb-3 text-sm text-foreground">
+    <p v-if="uploaded" data-clip-uploaded role="status" class="px-(--row-pad-x) pb-3 text-sm text-foreground">
       {{ t(`${page}.uploaded`) }}
       <a
         v-if="uploaded.url"

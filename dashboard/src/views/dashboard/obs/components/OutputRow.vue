@@ -21,7 +21,7 @@ defineProps<{
 </script>
 
 <template>
-  <div data-output-row class="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-1.5">
+  <div data-output-row class="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1.5 px-(--row-pad-x) py-1.5">
     <div class="min-w-0 flex-1 basis-32">
       <p class="truncate text-sm font-medium">{{ name }}</p>
       <p class="flex gap-1.5 text-xs">

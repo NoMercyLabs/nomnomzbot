@@ -47,7 +47,7 @@ if (props.description) {
       v-if="description"
       :id="descriptionId"
       data-row-description
-      class="block text-sm text-balance text-muted-foreground"
+      class="block max-w-prose text-sm text-balance text-muted-foreground"
     >{{ description }}</span>
     <span v-if="hint" data-row-hint class="block text-xs text-muted-foreground">{{ hint }}</span>
   </span>

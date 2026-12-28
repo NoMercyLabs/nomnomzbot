@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest';
 // inside a RowGroup. A view never writes the row class string (min-h-11 items-center, the 8px px-3 py-2 body, or a
 // divide-y list) by hand: components/layout owns it. A file below keeps its hand rows for one stated reason. The
 // list only shrinks: a clean file must leave it. The 8px corner is written rounded-[8px] or, canonically, rounded-lg.
-const handRow = /min-h-11[^"]*\bitems-center\b|rounded-(?:\[8px\]|lg)[^"]*\bpx-3 py-2\b|\bdivide-y\b/;
+const handRow = /min-h-11[^"]*\bitems-center\b|rounded-(?:\[8px\]|lg|\(--row-radius\))[^"]*\bpx-(?:3|\(--row-pad-x\)) py-2\b|\bdivide-y\b/;
 
 const domainRow = 'a domain row that owns behavior (links, selection, its own actions)';
 const formRow = 'a form row with an inline error or a field next to its label';
@@ -84,6 +84,7 @@ describe('row vocabulary', () => {
     expect(handRow.test('<div class="flex min-h-11 flex-wrap items-center gap-3 px-3 py-2">')).toBe(true);
     expect(handRow.test('<div class="rounded-[8px] px-3 py-2">')).toBe(true);
     expect(handRow.test('<div class="rounded-lg px-3 py-2">')).toBe(true);
+    expect(handRow.test('<div class="rounded-(--row-radius) px-(--row-pad-x) py-2">')).toBe(true);
     expect(handRow.test('<ul class="divide-y divide-border">')).toBe(true);
     expect(handRow.test('<ActionRow :title="name"><Button /></ActionRow>')).toBe(false);
   });

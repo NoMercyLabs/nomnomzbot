@@ -24,7 +24,7 @@ defineProps<{
 </script>
 
 <template>
-  <div data-slot="action-row" class="flex min-h-(--row-h) flex-wrap items-center gap-x-4 gap-y-1.5 px-3 py-(--row-pad-y)">
+  <div data-slot="action-row" class="flex min-h-(--row-h) flex-wrap items-center gap-x-4 gap-y-1.5 px-(--row-pad-x) py-(--row-pad-y)">
     <div data-slot="action-row-text" class="min-w-0 flex-1 basis-56">
       <slot name="text">
         <RowText :title="title" :description="description" :hint="hint" />

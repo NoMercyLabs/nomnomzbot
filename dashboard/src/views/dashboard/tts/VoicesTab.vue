@@ -330,7 +330,7 @@ const panels = computed(
           />
           <VirtualList
             v-else
-            class="min-h-80 flex-1 transition-opacity max-md:h-[60dvh] max-md:flex-none"
+            class="-mx-2 min-h-80 flex-1 transition-opacity max-md:h-[60dvh] max-md:flex-none"
             :class="refreshing ? 'opacity-60' : ''"
             :aria-busy="refreshing || undefined"
             :items="items"
@@ -342,7 +342,7 @@ const panels = computed(
               <div
                 v-if="item.kind === 'heading'"
                 data-voice-group
-                class="px-3 pt-4 pb-1 text-xs font-medium text-muted-foreground"
+                class="px-(--row-pad-x) pt-4 pb-1 text-xs font-medium text-muted-foreground"
               >
                 {{ item.label }}
               </div>

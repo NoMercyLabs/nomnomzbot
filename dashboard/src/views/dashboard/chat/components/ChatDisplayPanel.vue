@@ -220,7 +220,7 @@ function reset(): void {
         </Button>
       </div>
       <section v-for="section in sections" :key="section.key" class="grid gap-1">
-        <h3 class="px-1 text-sm font-medium text-muted-foreground">
+        <h3 class="text-sm font-medium text-muted-foreground">
           {{ $t(`dashboard.chat.display.section.${section.key}`) }}
         </h3>
         <RowGroup>
@@ -239,7 +239,7 @@ function reset(): void {
             v-for="name in section.segments"
             :key="name"
             :data-option="name"
-            class="flex min-h-11 gap-2 px-3 py-2"
+            class="flex min-h-11 gap-2 px-(--row-pad-x) py-2"
             :class="segmentRowClass(name)"
           >
             <span class="min-w-0 text-sm font-medium" :class="{ 'flex-1': !stacked(name) }">{{

@@ -208,6 +208,10 @@
   --seg-h: 28px;
   --row-h: 44px;
   --row-pad-y: 8px;
+  /* A row in a RowGroup box: 12px to its text, and the box radius less the 4px around the rows. A PanelCard sets
+     both for the rows in it, so their text starts under the panel's title. */
+  --row-pad-x: 12px;
+  --row-radius: calc(var(--radius-xl) - 4px);
   --th-h: 40px;
   --pop-row-h: 40px;
 }

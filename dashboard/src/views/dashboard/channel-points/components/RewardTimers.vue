@@ -57,7 +57,7 @@ function stopOpen(open: boolean): void {
     class="flex max-h-48 flex-none flex-col gap-1 overflow-y-auto border-b pb-3"
     :aria-label="$t('dashboard.channelPoints.timers.title')"
   >
-    <h3 class="px-3 text-sm font-medium">
+    <h3 class="px-(--row-pad-x) text-sm font-medium">
       {{ $t('dashboard.channelPoints.timers.title') }}
     </h3>
     <!-- list-order: the bot lists running timers first, in the order they started -->
@@ -66,7 +66,7 @@ function stopOpen(open: boolean): void {
         v-for="timer in timers.data.value"
         :key="timer.id"
         :data-reward-timer="timer.id"
-        class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2"
+        class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-(--row-radius) px-(--row-pad-x) py-2"
       >
         <div class="min-w-0 flex-1">
           <p class="truncate text-sm font-medium">

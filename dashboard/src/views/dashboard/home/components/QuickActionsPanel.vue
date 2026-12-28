@@ -173,7 +173,7 @@ const musicLinked = computed<boolean>(() => router.hasRoute('dashboard-music'));
 
 <template>
   <PanelCard :title="t('dashboard.home.quick.title')">
-    <p v-if="broadcasterOnly" data-broadcaster-only class="text-sm text-muted-foreground">
+    <p v-if="broadcasterOnly" data-broadcaster-only class="px-(--row-pad-x) text-sm text-muted-foreground">
       {{ t('dashboard.home.quick.broadcasterOnly') }}
     </p>
     <RowGroup>
@@ -195,7 +195,7 @@ const musicLinked = computed<boolean>(() => router.hasRoute('dashboard-music'));
           tone="error"
           :error="adQuery.error.value"
           compact
-          class="px-3 py-2"
+          class="px-(--row-pad-x) py-2"
           @retry="adQuery.refetch()"
         >
           {{ t('dashboard.home.quick.adError') }}
@@ -239,7 +239,7 @@ const musicLinked = computed<boolean>(() => router.hasRoute('dashboard-music'));
           tone="error"
           :error="queueQuery.error.value"
           compact
-          class="px-3 py-2"
+          class="px-(--row-pad-x) py-2"
           @retry="queueQuery.refetch()"
         >
           {{ t('dashboard.home.quick.musicError') }}
@@ -267,7 +267,7 @@ const musicLinked = computed<boolean>(() => router.hasRoute('dashboard-music'));
           tone="error"
           :error="timersQuery.error.value"
           compact
-          class="px-3 py-2"
+          class="px-(--row-pad-x) py-2"
           @retry="timersQuery.refetch()"
         >
           {{ t('dashboard.home.quick.timersError') }}

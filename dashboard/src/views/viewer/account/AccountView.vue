@@ -59,6 +59,7 @@ const shown = computed<string>(() => channel.data.value?.channelName ?? channelN
       <div class="flex flex-col gap-6">
         <ChannelVoicePanel :channel-id="channelId" />
         <PanelCard
+          pad
           :title="$t('viewer.account.data.title')"
           :description="$t('viewer.account.data.description')"
           data-viewer-data

@@ -74,7 +74,7 @@ function drop(term: string): void {
 </script>
 
 <template>
-  <SettingsPageFrame :crumb="$t('dashboard.settings.blockedTerms.crumb')" data-page-body>
+  <SettingsPageFrame wide :crumb="$t('dashboard.settings.blockedTerms.crumb')" data-page-body>
     <p class="text-sm text-muted-foreground">{{ $t("dashboard.settings.blockedTerms.explain") }}</p>
     <PanelCard
       v-if="canEdit"

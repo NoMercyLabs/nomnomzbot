@@ -72,7 +72,7 @@ const { can } = useCan();
       tone="error"
       :error="error"
       compact
-      class="px-3 py-2"
+      class="px-(--row-pad-x) py-2"
       @retry="emit('retry')"
     >
       {{ t('dashboard.home.quick.pollError') }}

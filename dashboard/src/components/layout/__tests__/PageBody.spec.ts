@@ -35,6 +35,16 @@ describe('the page body', () => {
     expect(classes).toContain('pr-[calc(1.5rem-var(--scrollbar-width))]');
   });
 
+  // WP-UI-61: on a wide screen a setting's control stood a whole window away from its title.
+  it('stops the children of a column page at 800px, and leaves any other page at full width', () => {
+    const column = mount(PageBody, { props: { column: true } }).classes();
+    const full = mount(PageBody).classes();
+
+    expect(column).toContain('*:max-w-200');
+    expect(column).toContain('overflow-y-auto');
+    expect(full).not.toContain('*:max-w-200');
+  });
+
   // A list page's lead panel fills the height and scrolls inside itself, so the dense body has no scroll of its own.
   it('keeps a dense body at gap-3 with no scroll and no shrink guard', () => {
     const body = mount(PageBody, { props: { dense: true } });

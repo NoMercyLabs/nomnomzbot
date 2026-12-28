@@ -73,7 +73,7 @@ function unban(ban: BannedUser): void {
 </script>
 
 <template>
-  <SettingsPageFrame :crumb="$t('dashboard.settings.banned.crumb')">
+  <SettingsPageFrame wide :crumb="$t('dashboard.settings.banned.crumb')">
     <template v-if="current && can('moderation:ban')" #actions>
       <PageCreateButton data-ban-open :label="$t('dashboard.settings.banned.ban.title')" @create="banning = true" />
     </template>

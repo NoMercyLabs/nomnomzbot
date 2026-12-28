@@ -121,7 +121,7 @@ const inboundSort = useListSortControl<InboundSort>('inbound-webhooks', () => [
       :sort="inboundSort"
       :sort-in-head="!tablet"
     />
-    <PageBody v-else-if="can('egress:allowlist:read')">
+    <PageBody v-else-if="can('egress:allowlist:read')" column>
       <EgressAllowlistCard />
     </PageBody>
   </SettingsPageFrame>

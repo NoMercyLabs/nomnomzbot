@@ -423,7 +423,7 @@ const span = layout.span;
             v-if="queueQuery.data.value?.blockedReason === 'noSpotifyDevice'"
             data-queue-blocked
             role="status"
-            class="mb-3 flex items-center gap-2 text-sm text-muted-foreground"
+            class="mb-3 flex items-center gap-2 px-(--row-pad-x) text-sm text-muted-foreground"
           >
             <IconWarning class="size-5 flex-none" aria-hidden="true" />
             {{ $t("dashboard.music.queue.noSpotifyDevice") }}

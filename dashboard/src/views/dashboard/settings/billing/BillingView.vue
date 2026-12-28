@@ -22,7 +22,7 @@ import TiersPanel from './components/TiersPanel.vue';
 </script>
 
 <template>
-  <SettingsPageFrame :crumb="$t('dashboard.settings.billing.crumb')">
+  <SettingsPageFrame wide :crumb="$t('dashboard.settings.billing.crumb')">
     <div data-view="billing" class="grid gap-4">
       <PlanPanel />
       <LimitsPanel tier="quiet" />

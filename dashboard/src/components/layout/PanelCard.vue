@@ -131,13 +131,33 @@ const bodyPad = computed<string>(() => {
     : 'p-2';
 });
 
+// How far the body stands from the panel's edge, for a RowGroup in it. No title above it: nothing to line up with.
+const panelRows = computed<'list' | 'pad' | undefined>(() => {
+  if (props.bare || props.headless)
+    return undefined;
+
+  return props.pad
+    ? 'pad'
+    : 'list';
+});
+
+// A row's hover fill stands 8px from the panel's edge and its text 8px further: 16px, the title's px-4. Its corner
+// is the panel's radius less those 8px.
+const rowTokens = '[--row-pad-x:8px] [--row-radius:calc(var(--radius-lg)-8px)]';
+
 const bodyClass = computed<string | string[]>(() => {
   if (props.bare)
     return '';
 
-  return [props.still
-    ? 'overflow-hidden'
-    : 'overflow-y-auto', bodyPad.value];
+  return [
+    props.still
+      ? 'overflow-hidden'
+      : 'overflow-y-auto',
+    bodyPad.value,
+    props.headless
+      ? ''
+      : rowTokens,
+  ];
 });
 
 const footerClass = computed<string | string[]>(() => {
@@ -205,11 +225,15 @@ const dimmed = useDelayedBusy(() => props.refreshing && props.state === 'ready')
           <Cross class="size-5" aria-hidden="true" />
         </Button>
       </div>
-      <p v-if="description" class="basis-full text-sm text-balance text-muted-foreground">{{ description }}</p>
+      <!-- The line keeps its own row; only its text stops at a readable width, or it would move up beside the title. -->
+      <p v-if="description" class="basis-full text-sm text-balance text-muted-foreground">
+        <span class="block max-w-prose">{{ description }}</span>
+      </p>
     </header>
     <div
       v-if="bodyShown()"
       data-slot="panel-body"
+      :data-panel-rows="panelRows"
       class="min-h-0 flex-1 transition-opacity"
       :class="[bodyClass, dimmed ? 'opacity-60' : '']"
       :aria-busy="dimmed || undefined"

@@ -90,7 +90,7 @@ function settle(): void {
 </script>
 
 <template>
-  <SettingsPageFrame :crumb="$t('dashboard.settings.unbanRequests.crumb')">
+  <SettingsPageFrame wide :crumb="$t('dashboard.settings.unbanRequests.crumb')">
     <p class="text-sm text-muted-foreground">{{ $t("dashboard.settings.unbanRequests.explain") }}</p>
     <PanelCard
       tier="lead"
@@ -113,7 +113,7 @@ function settle(): void {
           :detail="detailOf(request)"
         >
           <template v-if="can('moderation:unbanrequest:resolve')" #trailing>
-            <div class="w-64 max-sm:w-full max-sm:pl-3">
+            <div class="w-64 max-sm:w-full max-sm:pl-(--row-pad-x)">
               <Input
                 v-model="reasons[request.id]"
                 class="bg-background"

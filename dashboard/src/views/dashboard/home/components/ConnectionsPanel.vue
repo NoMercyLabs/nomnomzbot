@@ -204,7 +204,7 @@ function connectsHere(provider: string): boolean {
       </RowGroup>
 
       <div v-if="showsServiceRows || can('integration:write')" class="flex flex-col gap-2">
-        <h3 class="px-1 text-sm font-medium text-muted-foreground">
+        <h3 class="px-(--row-pad-x) text-sm font-medium text-muted-foreground">
           {{ t('dashboard.home.connections.services') }}
         </h3>
         <RowGroup v-if="showsServiceRows" data-connections-group="services">

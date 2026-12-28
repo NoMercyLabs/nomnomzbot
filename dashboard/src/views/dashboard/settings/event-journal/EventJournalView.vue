@@ -36,7 +36,7 @@ const { tabs, view } = useTabbedPage(VIEWS, specs);
 </script>
 
 <template>
-  <SettingsPageFrame>
+  <SettingsPageFrame :wide="view === 'events'">
     <template #tabs>
       <PageTabs :tabs="tabs" />
     </template>

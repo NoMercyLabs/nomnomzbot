@@ -10,7 +10,7 @@
 -->
 <script setup lang="ts">
 // A setting: title and help on the left, a Switch on the right. The whole row is one label,
-// so a press anywhere on it toggles the switch. Radius 8 fits a RowGroup (12 - 4).
+// so a press anywhere on it toggles the switch.
 // A readonly row (the person may see the setting, not change it) shows the state as a badge.
 import { useId } from 'vue';
 
@@ -45,7 +45,7 @@ const titleId = useId();
   <div
     v-if="readonly"
     data-slot="setting-row"
-    class="flex min-h-(--row-h) items-center gap-3 rounded-lg px-3 py-(--row-pad-y)"
+    class="flex min-h-(--row-h) items-center gap-3 rounded-(--row-radius) px-(--row-pad-x) py-(--row-pad-y)"
   >
     <span class="min-w-0 flex-1">
       <RowText
@@ -61,7 +61,7 @@ const titleId = useId();
   <label
     v-else
     data-slot="setting-row"
-    class="flex min-h-(--row-h) items-center gap-3 rounded-lg px-3 py-(--row-pad-y)"
+    class="flex min-h-(--row-h) items-center gap-3 rounded-(--row-radius) px-(--row-pad-x) py-(--row-pad-y)"
     :class="disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:bg-foreground/5'"
   >
     <span class="min-w-0 flex-1">

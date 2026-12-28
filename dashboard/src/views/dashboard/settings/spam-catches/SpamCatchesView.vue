@@ -36,7 +36,7 @@ const tabs = computed<PageTab<CatchView>[]>(() => [
 </script>
 
 <template>
-  <SettingsPageFrame :crumb="$t('dashboard.settings.spamCatches.crumb')">
+  <SettingsPageFrame wide :crumb="$t('dashboard.settings.spamCatches.crumb')">
     <template #tabs>
       <PageTabs :tabs="tabs" />
     </template>

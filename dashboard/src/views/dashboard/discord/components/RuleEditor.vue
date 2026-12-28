@@ -31,6 +31,7 @@ import {
 } from '@/api/discord';
 import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import RowGroup from '@/components/layout/RowGroup.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
 import { Button } from '@/components/ui/button';
@@ -270,13 +271,13 @@ function removeField(index: number): void {
   <form class="flex flex-col gap-3" data-rule-editor @submit.prevent="saveRule">
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
       <div class="flex flex-col gap-5">
-        <div class="rounded-lg border border-border p-1">
+        <RowGroup>
           <SettingRow
             v-model="draft.enabled"
             :title="t('dashboard.discord.editor.enabled')"
             :description="t('dashboard.discord.editor.enabledHelp')"
           />
-        </div>
+        </RowGroup>
 
         <Field>
           <FieldLabel>{{ t('dashboard.discord.editor.channel') }}</FieldLabel>

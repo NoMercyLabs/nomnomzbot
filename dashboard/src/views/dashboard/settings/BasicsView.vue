@@ -310,7 +310,7 @@ async function send(form: Draft): Promise<void> {
       />
     </RowGroup>
     <section class="mt-4 flex flex-col gap-2" aria-labelledby="activity-levels-title">
-      <div class="px-1">
+      <div>
         <h3 id="activity-levels-title" class="text-sm font-medium">
           {{ $t('dashboard.settings.basics.activity.title') }}
         </h3>

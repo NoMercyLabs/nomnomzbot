@@ -319,7 +319,7 @@ async function submit(): Promise<void> {
         class="grid gap-2 not-first:mt-4"
         :data-kind-group="group.kind"
       >
-        <h3 class="text-xs font-medium text-muted-foreground">{{ kindName(group.kind) }}</h3>
+        <h3 class="px-(--row-pad-x) text-xs font-medium text-muted-foreground">{{ kindName(group.kind) }}</h3>
         <RowGroup>
           <SummaryRow
             v-for="row in group.rows"
@@ -357,7 +357,7 @@ async function submit(): Promise<void> {
       :error-text="$t('dashboard.admin.content.error')"
       @retry="detail.refetch()"
     >
-      <p v-if="installs" class="mb-2 text-sm text-muted-foreground" data-installs>
+      <p v-if="installs" class="mb-2 px-(--row-pad-x) text-sm text-muted-foreground" data-installs>
         {{
           $t("dashboard.admin.content.detail.installs", {
             installed: Number(installs.installedCount),
@@ -391,7 +391,7 @@ async function submit(): Promise<void> {
       </RowGroup>
       <AdminContentPublishPanel
         v-if="publishable && pickedId && pickedVersionId && can('content:publish')"
-        class="mt-4"
+        class="mt-4 px-(--row-pad-x) pb-2"
         :definition-id="pickedId"
         :version-id="pickedVersionId"
       />

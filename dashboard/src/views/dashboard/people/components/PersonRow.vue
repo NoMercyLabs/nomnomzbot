@@ -40,7 +40,7 @@ const initials = computed<string>(() => props.person.displayName.slice(0, 2).toU
 </script>
 
 <template>
-  <div data-person-row :data-gifted="person.gifted" class="px-1 py-0.5">
+  <div data-person-row :data-gifted="person.gifted" class="py-0.5">
     <SummaryRow
       pick
       truncate

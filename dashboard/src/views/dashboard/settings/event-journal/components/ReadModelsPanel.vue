@@ -113,13 +113,13 @@ async function runRebuild(): Promise<void> {
         </Button>
       </ActionRow>
     </RowGroup>
-    <p v-if="replayed !== null" data-replay-result class="p-3 text-sm text-muted-foreground">
+    <p v-if="replayed !== null" data-replay-result class="px-(--row-pad-x) py-3 text-sm text-muted-foreground">
       {{ $t('dashboard.settings.eventJournal.readModels.replayed', { count: replayed }) }}
     </p>
-    <div v-if="rebuilt" class="flex justify-end px-3 pt-3">
+    <div v-if="rebuilt" class="flex justify-end px-(--row-pad-x) pt-3">
       <ListSort v-bind="sort.control.value" />
     </div>
-    <ul v-if="rebuilt" data-rebuild-result class="p-3 text-sm text-muted-foreground">
+    <ul v-if="rebuilt" data-rebuild-result class="px-(--row-pad-x) py-3 text-sm text-muted-foreground">
       <li v-for="row in rebuiltRows" :key="row.projectionName">
         {{
           $t('dashboard.settings.eventJournal.readModels.rebuilt', {
@@ -129,7 +129,7 @@ async function runRebuild(): Promise<void> {
         }}
       </li>
     </ul>
-    <InlineNotice v-if="failure" tone="error" compact class="p-3">{{ failure }}</InlineNotice>
+    <InlineNotice v-if="failure" tone="error" compact class="px-(--row-pad-x) py-3">{{ failure }}</InlineNotice>
   </PanelCard>
   <ConfirmDialog
     v-model:open="confirmOpen"

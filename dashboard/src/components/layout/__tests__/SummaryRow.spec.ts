@@ -63,7 +63,7 @@ describe('summary row visual balance', () => {
   it('gives text with no icon and no button the same 12px inset on both sides', () => {
     const wrapper = mountRow();
 
-    expect(pill(wrapper)).toContain('px-3');
+    expect(pill(wrapper)).toContain('px-(--row-pad-x)');
     expect(wrapper.find('[data-slot="summary-row-trailing"]').exists()).toBe(false);
   });
 
@@ -71,7 +71,7 @@ describe('summary row visual balance', () => {
     const wrapper = mountRow({ leading: '<svg data-test="icon" />' });
     const body = wrapper.find('[data-slot="summary-row-body"]');
 
-    expect(pill(wrapper)).toContain('px-3');
+    expect(pill(wrapper)).toContain('px-(--row-pad-x)');
     expect(body.element.firstElementChild?.getAttribute('data-test')).toBe('icon');
   });
 
@@ -79,7 +79,7 @@ describe('summary row visual balance', () => {
     const wrapper = mountRow({ end: '<svg data-test="icon" />' });
     const body = wrapper.find('[data-slot="summary-row-body"]');
 
-    expect(pill(wrapper)).toContain('px-3');
+    expect(pill(wrapper)).toContain('px-(--row-pad-x)');
     expect(body.element.lastElementChild?.getAttribute('data-test')).toBe('icon');
   });
 
@@ -99,7 +99,7 @@ describe('summary row visual balance', () => {
     const wrapper = mountRow({ trailing: '<button data-variant="ghost">Go</button>' });
     const trailing = wrapper.find('[data-slot="summary-row-trailing"]');
 
-    expect(trailing.classes()).toContain('pr-3');
+    expect(trailing.classes()).toContain('pr-(--row-pad-x)');
     expect(trailing.classes()).toContain(endGhost);
   });
 

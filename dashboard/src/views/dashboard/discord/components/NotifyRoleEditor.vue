@@ -26,6 +26,7 @@ import {
   type NotifyRole,
 } from '@/api/discord';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import RowGroup from '@/components/layout/RowGroup.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
@@ -154,7 +155,7 @@ async function postRoleButton(): Promise<void> {
       <Input v-model="roleName" data-field="role-name" />
     </Field>
 
-    <div class="rounded-lg border border-border p-1">
+    <RowGroup>
       <SettingRow
         v-model="selfAssignEnabled"
         data-field="self-assign"
@@ -167,7 +168,7 @@ async function postRoleButton(): Promise<void> {
         :title="t('dashboard.discord.roles.dm')"
         :description="t('dashboard.discord.roles.dmHelp')"
       />
-    </div>
+    </RowGroup>
 
     <Field v-if="role !== null">
       <FieldLabel>{{ t('dashboard.discord.roles.buttonChannel') }}</FieldLabel>

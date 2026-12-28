@@ -85,18 +85,18 @@ defineProps<{
         <slot name="actions" />
       </template>
     </SummaryRow>
-    <!-- The row padding (12) + the logo box + the gap (12): the lines start under the name. -->
+    <!-- The row padding + the logo box + the gap (12): the lines start under the name. -->
     <div
       v-if="$slots.credential"
       data-slot="connection-credential"
-      class="pr-3 pb-2 pl-[calc(var(--connection-logo)+(--spacing(6)))]"
+      class="pr-(--row-pad-x) pb-2 pl-[calc(var(--row-pad-x)+var(--connection-logo)+(--spacing(3)))]"
     >
       <slot name="credential" />
     </div>
     <div
       v-if="$slots.detail"
       data-slot="connection-detail"
-      class="pr-3 pb-2 pl-[calc(var(--connection-logo)+(--spacing(6)))]"
+      class="pr-(--row-pad-x) pb-2 pl-[calc(var(--row-pad-x)+var(--connection-logo)+(--spacing(3)))]"
     >
       <slot name="detail" />
     </div>

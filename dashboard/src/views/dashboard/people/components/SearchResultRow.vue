@@ -38,7 +38,7 @@ const detail = computed<string>(() =>
 </script>
 
 <template>
-  <div data-search-result class="px-1 py-0.5">
+  <div data-search-result class="py-0.5">
     <SummaryRow
       pick
       :selected="selected"
