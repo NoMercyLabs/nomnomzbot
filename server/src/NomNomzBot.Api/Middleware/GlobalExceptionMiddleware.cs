@@ -51,6 +51,13 @@ public class GlobalExceptionMiddleware
                 context.Request.Path
             );
 
+            // A sent status cannot change; a broken connection is the only way left to say that the body is not whole.
+            if (context.Response.HasStarted)
+            {
+                context.Abort();
+                return;
+            }
+
             context.Response.StatusCode = 500;
             context.Response.ContentType = "application/json";
 
