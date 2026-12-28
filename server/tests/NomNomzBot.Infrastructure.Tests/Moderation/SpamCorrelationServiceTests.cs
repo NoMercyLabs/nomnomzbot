@@ -333,6 +333,7 @@ public class SpamCorrelationServiceTests : IDisposable
                     ChannelTwitchId = "9001",
                     ChannelLogin = "chan",
                     ChannelId = Channel,
+                    Action = MassBanAction.Ban,
                     RequestedAt = _time.GetUtcNow().UtcDateTime,
                     CompletedAt = _time.GetUtcNow().UtcDateTime,
                     Targets =

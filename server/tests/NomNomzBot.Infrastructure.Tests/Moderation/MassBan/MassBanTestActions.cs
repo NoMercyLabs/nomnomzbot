@@ -137,7 +137,8 @@ internal static class MassBanTestActions
         Guid moderator,
         Guid ownChannelId,
         bool isNuke,
-        string account
+        string account,
+        params string[] alsoOnTheList
     )
     {
         if (isNuke)
@@ -151,7 +152,7 @@ internal static class MassBanTestActions
             world.Db.ChangeTracker.Clear();
             return nuked.Value.Id;
         }
-        await world.RunListAsAsync(moderator, account);
+        await world.RunListAsAsync(moderator, [account, .. alsoOnTheList]);
         return await world
             .Db.MassBanBatches.Where(batch =>
                 batch.OperatorUserId == moderator && batch.ChannelId == ownChannelId

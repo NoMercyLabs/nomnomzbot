@@ -38,6 +38,7 @@ public sealed class OwnBanUndoTests : IDisposable
 {
     private const string Contested = "9001";
     private const string Target = "1001";
+    private const string StillFree = "1002";
 
     private static readonly Guid Banner = MassBanTestWorld.Operator;
     private static readonly Guid Restricter = Guid.NewGuid();
@@ -338,8 +339,9 @@ public sealed class OwnBanUndoTests : IDisposable
             _freed++;
     }
 
+    // A list skips a channel where all its accounts are banned already, so it names one that is still free.
     private Task<Guid> PlaceBanRequestAsync(bool isNuke) =>
-        _world.PlaceRequestAsync(Banner, _contestedId, isNuke, Target);
+        _world.PlaceRequestAsync(Banner, _contestedId, isNuke, Target, StillFree);
 
     /// <summary>The bot bans the account by itself, and Twitch reports it. Returns what to undo.</summary>
     private async Task<Guid> PlaceOwnBanAsync(Place place)
