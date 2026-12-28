@@ -161,6 +161,56 @@ public sealed class SharedBanListRetentionTests
         (await RememberedAsync(world)).Should().ContainSingle();
     }
 
+    [Theory]
+    [InlineData("none")]
+    [InlineData("active_monitoring")]
+    public async Task An_account_freed_after_its_list_is_gone_stays_free_as_well(string lowered)
+    {
+        const string restrictedByHand = "1003";
+        MassBanTestWorld world = new();
+        world.OwnChannel("9001", "stoney");
+        Guid channelId = world.ServedChannel(Channel, "opted_in");
+        await RunListAsync(world);
+        LowTrustStatusService flags = Flags(world);
+        foreach (string userId in new[] { Lifted, restrictedByHand })
+            await flags.ApplyAsync(channelId, userId, "restricted", banEvasionEvaluation: null);
+
+        world.Clock.Advance(TimeSpan.FromDays(91));
+        await TrimAsync(world);
+        (await FromAListAsync(world)).Should().Equal(Lifted);
+        foreach (string userId in new[] { Lifted, restrictedByHand })
+            await flags.ApplyAsync(channelId, userId, lowered, banEvasionEvaluation: null);
+
+        (await FromAListAsync(world)).Should().BeEmpty();
+        (await RememberedAsync(world))
+            .Select(record => (record.BroadcasterId, record.UserId))
+            .Should()
+            .Equal((channelId, Lifted));
+        world.Moderation.ClearReceivedCalls();
+        await RunListAsync(world);
+        await RestrictCallsAsync(world, Lifted, times: 0);
+        await RestrictCallsAsync(world, Other, times: 1);
+    }
+
+    [Fact]
+    public async Task A_restriction_that_a_younger_list_still_holds_is_marked_only_when_that_list_goes()
+    {
+        MassBanTestWorld world = new();
+        Guid channelId = world.ServedChannel(Channel, "opted_in");
+        await Flags(world).ApplyAsync(channelId, Other, "restricted", banEvasionEvaluation: null);
+        await AddListAsync(world, completed: true, processed: true);
+        world.Clock.Advance(TimeSpan.FromDays(50));
+        await AddListAsync(world, completed: true, processed: true);
+
+        world.Clock.Advance(TimeSpan.FromDays(41));
+        (await TrimAsync(world)).Should().Be(1);
+        (await FromAListAsync(world)).Should().BeEmpty();
+
+        world.Clock.Advance(TimeSpan.FromDays(50));
+        (await TrimAsync(world)).Should().Be(1);
+        (await FromAListAsync(world)).Should().Equal(Other);
+    }
+
     [Fact]
     public async Task A_nuke_goes_with_its_restrict_legs_and_the_origin_channel_keeps_its_own_ban_record()
     {
@@ -272,6 +322,16 @@ public sealed class SharedBanListRetentionTests
         world
             .Db.Records.AsNoTracking()
             .Where(record => record.RecordType == MassBanLiftedAccounts.RecordType)
+            .ToListAsync();
+
+    private static LowTrustStatusService Flags(MassBanTestWorld world) =>
+        new(world.Db, new RecordingEventBus(), world.Clock);
+
+    private static Task<List<string>> FromAListAsync(MassBanTestWorld world) =>
+        world
+            .Db.ChannelLowTrustStatuses.AsNoTracking()
+            .Where(flag => flag.PlacedBySharedList)
+            .Select(flag => flag.TwitchUserId)
             .ToListAsync();
 
     private static NetworkNukeBatch AddNuke(MassBanTestWorld world, Guid origin, DateTime at)

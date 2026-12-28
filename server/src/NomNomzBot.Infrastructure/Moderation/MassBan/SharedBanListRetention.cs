@@ -96,6 +96,44 @@ internal static class SharedBanListRetention
             ],
             ct
         );
+        if (batch.Action == MassBanAction.Restrict)
+            await MarkStandingRestrictionsAsync(db, batch, knownChannelId, ct);
+    }
+
+    // The restriction outlives its list, so the flag itself has to say where it came from. Another list that holds
+    // the account still sees a lift; its own end sets the mark.
+    private static async Task MarkStandingRestrictionsAsync(
+        IApplicationDbContext db,
+        MassBanBatch batch,
+        Guid channelId,
+        CancellationToken ct
+    )
+    {
+        List<string> held =
+        [
+            .. batch.Targets.Where(target => target.Banned).Select(target => target.TwitchUserId),
+        ];
+        List<string> heldElsewhere = await db
+            .MassBanBatches.Where(other =>
+                other.Id != batch.Id
+                && other.ChannelTwitchId == batch.ChannelTwitchId
+                && other.Action == MassBanAction.Restrict
+            )
+            .SelectMany(other => other.Targets)
+            .Where(target => target.Banned && held.Contains(target.TwitchUserId))
+            .Select(target => target.TwitchUserId)
+            .ToListAsync(ct);
+        List<string> last = [.. held.Except(heldElsewhere)];
+        List<ChannelLowTrustStatus> standing = await db
+            .ChannelLowTrustStatuses.IgnoreQueryFilters()
+            .Where(flag =>
+                flag.BroadcasterId == channelId
+                && flag.Status == LowTrustStatuses.Restricted
+                && last.Contains(flag.TwitchUserId)
+            )
+            .ToListAsync(ct);
+        foreach (ChannelLowTrustStatus flag in standing)
+            flag.PlacedBySharedList = true;
     }
 
     private static async Task<int> TrimNukesAsync(

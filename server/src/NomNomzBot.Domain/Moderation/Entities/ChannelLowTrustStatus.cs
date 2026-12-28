@@ -36,6 +36,12 @@ public class ChannelLowTrustStatus : ITenantScoped
     [MaxLength(20)]
     public string? BanEvasionEvaluation { get; set; }
 
+    /// <summary>
+    /// A shared ban list held this restriction and the list itself is gone (<see cref="MassBanBatch"/> is kept 90
+    /// days), so a lift from now on is still known as a second chance by hand.
+    /// </summary>
+    public bool PlacedBySharedList { get; set; }
+
     public DateTime UpdatedAt { get; set; }
 }
 
