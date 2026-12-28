@@ -13,8 +13,17 @@ import type { JsonObject, JsonValue } from "@elgato/utils";
 import type { StepFieldPayload } from "@nomnomzbot/streamdeck-shared";
 import { fieldLabel, optionLabel, textOf } from "./stepWords.js";
 
-/** `lines` is a list with one item per line, `pairs` is one "name: value" per line, `choices` is any number of options. */
-export type ControlKind = "text" | "number" | "switch" | "choice" | "choices" | "lines" | "pairs";
+/** `lines` is a list with one item per line, `pairs` is one "name: value" per line, `choices` is
+ * any number of options, `pick` is one thing from a list the bot holds. */
+export type ControlKind =
+  | "text"
+  | "number"
+  | "switch"
+  | "choice"
+  | "choices"
+  | "lines"
+  | "pairs"
+  | "pick";
 
 export interface FormControl extends JsonObject {
   name: string;
@@ -24,11 +33,16 @@ export interface FormControl extends JsonObject {
   placeholder: string;
   required: boolean;
   options: { value: string; label: string }[];
+  /** A pick list only: the name to ask the choices by. */
+  optionsFrom?: string;
+  /** A pick list only: a template such as `{user}` can be typed instead. */
+  templated?: boolean;
 }
 
 function kindOf(field: StepFieldPayload): ControlKind {
   const hasOptions = (field.options ?? []).length > 0;
   if (field.repeatable) return hasOptions ? "choices" : "lines";
+  if (field.optionsFrom) return "pick";
   switch (field.kind) {
     case "number":
       return "number";
@@ -45,8 +59,8 @@ function kindOf(field: StepFieldPayload): ControlKind {
   }
 }
 
-export function formOf(fields: StepFieldPayload[]): FormControl[] {
-  return fields.map((field) => ({
+function controlOf(field: StepFieldPayload): FormControl {
+  const control: FormControl = {
     name: field.name,
     kind: kindOf(field),
     label: fieldLabel(field.name),
@@ -54,7 +68,13 @@ export function formOf(fields: StepFieldPayload[]): FormControl[] {
     placeholder: textOf(field.placeholder),
     required: field.required,
     options: (field.options ?? []).map((value) => ({ value, label: optionLabel(value) })),
-  }));
+  };
+  if (control.kind !== "pick" || !field.optionsFrom) return control;
+  return { ...control, optionsFrom: field.optionsFrom, templated: field.templated === true };
+}
+
+export function formOf(fields: StepFieldPayload[]): FormControl[] {
+  return fields.map(controlOf);
 }
 
 function isBlank(value: JsonValue): boolean {

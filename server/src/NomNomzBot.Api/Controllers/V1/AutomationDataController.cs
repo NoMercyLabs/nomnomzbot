@@ -19,6 +19,7 @@ using NomNomzBot.Application.AutomationApi.Dtos;
 using NomNomzBot.Application.AutomationApi.Services;
 using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Pipeline;
 
 namespace NomNomzBot.Api.Controllers.V1;
 
@@ -34,6 +35,7 @@ namespace NomNomzBot.Api.Controllers.V1;
 [Tags("Automation data plane")]
 public class AutomationDataController(
     IAutomationCommandService commands,
+    IAutomationStepOptionService stepOptions,
     IAutomationPairingService pairing,
     IAutomationApiTokenService tokens,
     IAutomationHistoryService history,
@@ -134,6 +136,33 @@ public class AutomationDataController(
         return WithRetryAfter(await commands.ListStepsAsync(principal, ct));
     }
 
+    /// <summary>
+    /// The choices of a step field (scope <c>read</c>): <c>kind</c> is the field's <c>optionsFrom</c>. Only for a
+    /// step this key can run right now, and always from the streamer's main channel. Search, paging,
+    /// <c>value</c> and <c>context</c> work as in <see cref="PipelineOptionsController.GetOptions"/>.
+    /// </summary>
+    [HttpGet("steps/options/{kind}")]
+    [ProducesResponseType<StatusResponseDto<PipelineOptionListResult>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ListStepOptions(
+        string kind,
+        [FromQuery] PageRequestDto request,
+        [FromQuery] string? value,
+        [FromQuery] List<string>? context,
+        CancellationToken ct
+    )
+    {
+        if (Principal is not { } principal)
+            return UnauthenticatedResponse();
+        return WithRetryAfter(
+            await stepOptions.ListAsync(
+                principal,
+                kind,
+                PipelineOptionRequest.Read(Request, request, value, context),
+                ct
+            )
+        );
+    }
+
     /// <summary>The channel's enabled chat commands (scope <c>read</c>).</summary>
     [HttpGet("commands")]
     [ProducesResponseType<StatusResponseDto<IReadOnlyList<AutomationCommandRef>>>(
@@ -162,7 +191,10 @@ public class AutomationDataController(
         return WithRetryAfter(await history.ReadAsync(principal, from, to, cursor, pageSize, ct));
     }
 
-    /// <summary>Run a pipeline fire-and-forget (scope <c>invoke</c> + allowlist).</summary>
+    /// <summary>
+    /// Start a pipeline, command or step (scope <c>invoke</c> + allowlist). It answers at once; with
+    /// <c>waitForOutcome</c> it waits up to 5 seconds and says how the run ended.
+    /// </summary>
     [HttpPost("invoke")]
     [ProducesResponseType<StatusResponseDto<AutomationInvokeResult>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Invoke(

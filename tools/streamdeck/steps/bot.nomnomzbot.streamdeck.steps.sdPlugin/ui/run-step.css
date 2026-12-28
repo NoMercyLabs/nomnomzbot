@@ -26,6 +26,11 @@ p {
   margin-top: 12px;
 }
 
+.field > p + input,
+.field > input + select {
+  margin-top: 4px;
+}
+
 label,
 legend {
   display: block;
@@ -45,6 +50,16 @@ textarea {
   box-sizing: border-box;
   width: 100%;
   padding: 5px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--control);
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  margin: 4px 4px 0 0;
+  padding: 4px 10px;
   border: 1px solid var(--line);
   border-radius: 4px;
   background: var(--control);

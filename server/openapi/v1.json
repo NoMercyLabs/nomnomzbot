@@ -15244,6 +15244,171 @@
         }
       }
     },
+    "/automation/v1/steps/options/{kind}": {
+      "get": {
+        "tags": [
+          "Automation data plane"
+        ],
+        "summary": "The choices of a step field (scope `read`): `kind` is the field's `optionsFrom`. Only for a\nstep this key can run right now, and always from the streamer's main channel. Search, paging,\n`value` and `context` work as in Task&lt;IActionResult&gt; PipelineOptionsController.GetOptions(string kind, PageRequestDto request, string? value, List&lt;string&gt;? context, CancellationToken ct).",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Take",
+            "in": "query",
+            "description": "Rows per page. Bound from EITHER `Take` (the historical name) OR `pageSize` — the REST-\nconvention name every frontend caller actually sends. Before this alias, `?pageSize=100` bound to\nnothing and silently fell back to 25, so every dashboard list was capped at 25 rows and the rest of the\ndata was invisible. Both query keys now populate the same value.",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "PageSize",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Order",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "value",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "context",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfObject"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseOfPipelineOptionListResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/automation/v1/commands": {
       "get": {
         "tags": [
@@ -15467,7 +15632,7 @@
         "tags": [
           "Automation data plane"
         ],
-        "summary": "Run a pipeline fire-and-forget (scope `invoke` + allowlist).",
+        "summary": "Start a pipeline, command or step (scope `invoke` + allowlist). It answers at once; with\n`waitForOutcome` it waits up to 5 seconds and says how the run ended.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -122304,6 +122469,10 @@
               "object"
             ],
             "additionalProperties": { }
+          },
+          "waitForOutcome": {
+            "type": "boolean",
+            "description": "Waits up to 5 seconds for the end of the run, so the answer can say how it ended."
           }
         },
         "description": "Data-plane invocation. Name the target with string? AutomationInvokeRequest.Kind + string? AutomationInvokeRequest.Id (+ string? AutomationInvokeRequest.ActionType and\nIReadOnlyDictionary&lt;string, JsonElement&gt;? AutomationInvokeRequest.Params for an action), or the older way: a pipeline by id or by (unique) name."
@@ -122345,9 +122514,23 @@
               "string"
             ],
             "description": "The command or pipeline id, or the action type."
+          },
+          "outcome": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "`done | failed | running`; null when the request did not ask to wait."
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why the run failed, in plain words; null for every other outcome."
           }
         },
-        "description": "The invoke outcome. Execution is fire-and-forget (automation-api.md D5): bool AutomationInvokeResult.Accepted\nmeans enqueued, and Guid AutomationInvokeResult.ExecutionId is the correlation id minted at enqueue time (also\nvisible to the pipeline as `{{automation.correlation_id}}`) — not a promise of completion."
+        "description": "The invoke outcome. The target runs in the background (automation-api.md D5): bool AutomationInvokeResult.Accepted\nmeans enqueued, and Guid AutomationInvokeResult.ExecutionId is the correlation id minted at enqueue time (also\nvisible to the pipeline as `{{automation.correlation_id}}`) — not a promise of completion."
       },
       "AutomationNowPlaying": {
         "required": [
@@ -145658,9 +145841,15 @@
                 "$ref": "#/components/schemas/LocalizedText"
               }
             ]
+          },
+          "optionsFrom": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
-        "description": "One configuration field of a pipeline action block — drives which typed control the builder's step form\nrenders (S045) instead of a free-text box. `Kind` is the serialized name of a\nPipelineActionFieldKind value (e.g. `\"number\"`,\n`\"enum\"`, `\"discord_channel\"`). `Options` is populated only for `\"enum\"` fields."
+        "description": "One configuration field of a pipeline action block — drives which typed control the builder's step form\nrenders (S045) instead of a free-text box. `Kind` is the serialized name of a\nPipelineActionFieldKind value (e.g. `\"number\"`,\n`\"enum\"`, `\"discord_channel\"`). `Options` is populated only for `\"enum\"` fields.\n`OptionsFrom` is the name to ask the choices by, for a field whose value is picked from a list; else null."
       },
       "PipelineBlastRadius": {
         "required": [

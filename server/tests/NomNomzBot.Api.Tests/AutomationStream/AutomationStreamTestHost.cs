@@ -22,6 +22,7 @@ using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Music;
+using NomNomzBot.Application.Contracts.Pipeline;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Music.Services;
@@ -37,6 +38,7 @@ using NomNomzBot.Infrastructure.AutomationApi.Events;
 using NomNomzBot.Infrastructure.AutomationApi.Stream;
 using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Platform.Persistence;
+using NomNomzBot.Infrastructure.Platform.Pipeline;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.AutomationStream;
@@ -187,6 +189,7 @@ internal sealed class AutomationStreamTestHost : IAsyncDisposable
         services.AddScoped<AutomationStepAccess>();
         services.AddScoped<IAutomationApiTokenService, AutomationApiTokenService>();
         services.AddScoped<IAutomationCommandService, AutomationCommandService>();
+        services.AddScoped<IPipelineOptionRegistry, PipelineOptionRegistry>();
         services.AddSingleton(Substitute.For<IAutomationPairingService>());
         services.AddSingleton(Substitute.For<IAutomationHistoryService>());
 

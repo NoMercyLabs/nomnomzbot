@@ -48,10 +48,11 @@ internal sealed record CommandInvokerRig(
         IApplicationDbContext db,
         IPipelineEngine engine,
         Guid channel,
-        IChannelRegistry? channels = null
+        IChannelRegistry? channels = null,
+        IOwnerActionService? ownerActions = null
     )
     {
-        IOwnerActionService actions = Substitute.For<IOwnerActionService>();
+        IOwnerActionService actions = ownerActions ?? Substitute.For<IOwnerActionService>();
         IChannelTwitchBotResolver bots = Substitute.For<IChannelTwitchBotResolver>();
         bots.ResolveAsync(channel, Arg.Any<CancellationToken>())
             .Returns(new ChannelTwitchBot("bot-9", "NomNomzBotLive"));

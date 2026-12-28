@@ -12944,6 +12944,117 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/automation/v1/steps/options/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The choices of a step field (scope `read`): `kind` is the field's `optionsFrom`. Only for a
+         *     step this key can run right now, and always from the streamer's main channel. Search, paging,
+         *     `value` and `context` work as in Task&lt;IActionResult&gt; PipelineOptionsController.GetOptions(string kind, PageRequestDto request, string? value, List&lt;string&gt;? context, CancellationToken ct).
+         */
+        get: {
+            parameters: {
+                query?: {
+                    Page?: number | string;
+                    /**
+                     * @description Rows per page. Bound from EITHER `Take` (the historical name) OR `pageSize` — the REST-
+                     *     convention name every frontend caller actually sends. Before this alias, `?pageSize=100` bound to
+                     *     nothing and silently fell back to 25, so every dashboard list was capped at 25 rows and the rest of the
+                     *     data was invisible. Both query keys now populate the same value.
+                     */
+                    Take?: number | string;
+                    PageSize?: number | string;
+                    Sort?: string;
+                    Order?: string;
+                    Search?: string;
+                    value?: string;
+                    context?: string[];
+                };
+                header?: never;
+                path: {
+                    kind: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfPipelineOptionListResult"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Too Many Requests */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+                /** @description Internal Server Error */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StatusResponseOfObject"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/automation/v1/commands": {
         parameters: {
             query?: never;
@@ -13143,7 +13254,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Run a pipeline fire-and-forget (scope `invoke` + allowlist). */
+        /**
+         * Start a pipeline, command or step (scope `invoke` + allowlist). It answers at once; with
+         *     `waitForOutcome` it waits up to 5 seconds and says how the run ended.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -100593,9 +100707,11 @@ export interface components {
             inputs?: null | {
                 [key: string]: unknown;
             };
+            /** @description Waits up to 5 seconds for the end of the run, so the answer can say how it ended. */
+            waitForOutcome?: boolean;
         };
         /**
-         * @description The invoke outcome. Execution is fire-and-forget (automation-api.md D5): bool AutomationInvokeResult.Accepted
+         * @description The invoke outcome. The target runs in the background (automation-api.md D5): bool AutomationInvokeResult.Accepted
          *     means enqueued, and Guid AutomationInvokeResult.ExecutionId is the correlation id minted at enqueue time (also
          *     visible to the pipeline as `{{automation.correlation_id}}`) — not a promise of completion.
          */
@@ -100616,6 +100732,10 @@ export interface components {
             kind?: null | string;
             /** @description The command or pipeline id, or the action type. */
             targetId?: null | string;
+            /** @description `done | failed | running`; null when the request did not ask to wait. */
+            outcome?: null | string;
+            /** @description Why the run failed, in plain words; null for every other outcome. */
+            reason?: null | string;
         };
         /**
          * @description Current playback state (music-automation-controls.md §3.2/§3.3) — the position-anchor shape a
@@ -108307,6 +108427,7 @@ export interface components {
          *     renders (S045) instead of a free-text box. `Kind` is the serialized name of a
          *     PipelineActionFieldKind value (e.g. `"number"`,
          *     `"enum"`, `"discord_channel"`). `Options` is populated only for `"enum"` fields.
+         *     `OptionsFrom` is the name to ask the choices by, for a field whose value is picked from a list; else null.
          */
         PipelineActionField: {
             name: string;
@@ -108324,6 +108445,7 @@ export interface components {
             maxItems?: null | number | string;
             group?: null | string;
             placeholder?: null | components["schemas"]["LocalizedText"];
+            optionsFrom?: null | string;
         };
         /**
          * @description The real, counted set of rows that reference a pipeline right now — surfaced in the delete

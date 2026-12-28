@@ -22,7 +22,10 @@ namespace NomNomzBot.Application.AutomationApi.Services;
 /// </summary>
 public interface IAutomationCommandService
 {
-    /// <summary>Fire-and-forget pipeline run attributed to the token (scope <c>invoke</c> + allowlist).</summary>
+    /// <summary>
+    /// Starts one run in the background, attributed to the token (scope <c>invoke</c> + allowlist). The answer
+    /// comes at once, or with <see cref="AutomationInvokeRequest.WaitForOutcome"/> when the run or the wait ends.
+    /// </summary>
     Task<Result<AutomationInvokeResult>> InvokePipelineAsync(
         AutomationPrincipal principal,
         AutomationInvokeRequest request,
