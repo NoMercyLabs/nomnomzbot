@@ -32,13 +32,27 @@ public sealed record AutomationPrincipal(
     /// <summary>Which secret signed this caller in, so a replaced secret can be told apart later.</summary>
     public AutomationCredentialStamp? Credential { get; init; }
 
+    /// <summary>The steps picked for this key. Null = no list was picked: <see cref="AllowedTargets"/> decides alone.</summary>
+    public IReadOnlyList<string>? AllowedSteps { get; init; }
+
     /// <summary>
-    /// Whether this token may invoke <paramref name="target"/>. No pinned list (null or empty) allows every target;
-    /// otherwise the kind must match and so must the id (an action: its action type), ignoring case.
+    /// Whether this token may invoke <paramref name="target"/>. With picked steps, an action must be one of them or
+    /// be pinned by name. Everything else: no pinned list (null or empty) allows every target.
     /// </summary>
-    public bool Allows(BindingTarget target) =>
-        AllowedTargets is not { Count: > 0 } allowed
-        || allowed.Any(a =>
+    public bool Allows(BindingTarget target)
+    {
+        if (target.Kind == BindingTargetKind.Action && AllowedSteps is { } steps)
+            return IsPinned(target)
+                || steps.Any(step =>
+                    string.Equals(step, target.ActionType, StringComparison.OrdinalIgnoreCase)
+                );
+        return AllowedTargets is not { Count: > 0 } || IsPinned(target);
+    }
+
+    /// <summary>The kind must match and so must the id (an action: its action type), ignoring case.</summary>
+    private bool IsPinned(BindingTarget target) =>
+        AllowedTargets is { } allowed
+        && allowed.Any(a =>
             a.Kind == target.Kind
             && string.Equals(
                 a.Kind == BindingTargetKind.Action ? a.ActionType : a.Id,

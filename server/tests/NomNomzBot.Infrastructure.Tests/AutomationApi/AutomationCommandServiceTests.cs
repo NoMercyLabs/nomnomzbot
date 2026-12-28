@@ -235,7 +235,7 @@ public sealed class AutomationCommandServiceTests
             bots,
             music,
             musicManageApi,
-            actionAuthz,
+            new AutomationStepAccess(scopeFactory, actionAuthz),
             obs,
             new OutboundSanctionAccessor(),
             TimeProvider.System,

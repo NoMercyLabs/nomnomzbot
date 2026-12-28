@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Application.AutomationApi.Dtos;
+using NomNomzBot.Application.Commands.Dtos;
 using NomNomzBot.Application.Common.Models;
 
 namespace NomNomzBot.Application.AutomationApi.Services;
@@ -30,6 +31,12 @@ public interface IAutomationCommandService
 
     /// <summary>The pipelines the token may see (scope <c>read</c>) — enabled ones, honoring the allowlist.</summary>
     Task<Result<IReadOnlyList<AutomationPipelineRef>>> ListPipelinesAsync(
+        AutomationPrincipal principal,
+        CancellationToken ct = default
+    );
+
+    /// <summary>The steps this key can run right now, with their fields (scope <c>read</c>). Empty without <c>invoke</c>.</summary>
+    Task<Result<IReadOnlyList<PipelineActionDescriptorDto>>> ListStepsAsync(
         AutomationPrincipal principal,
         CancellationToken ct = default
     );

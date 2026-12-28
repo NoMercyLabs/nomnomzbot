@@ -65,7 +65,7 @@ public class AutomationCommandService : IAutomationCommandService
     private readonly IChannelTwitchBotResolver _bots;
     private readonly IMusicService _music;
     private readonly IMusicProviderManageApi _musicManageApi;
-    private readonly IActionAuthorizationService _actionAuthz;
+    private readonly AutomationStepAccess _steps;
     private readonly IObsControlService _obs;
     private readonly IOutboundSanctionAccessor _sanctions;
     private readonly TimeProvider _timeProvider;
@@ -80,7 +80,7 @@ public class AutomationCommandService : IAutomationCommandService
         IChannelTwitchBotResolver bots,
         IMusicService music,
         IMusicProviderManageApi musicManageApi,
-        IActionAuthorizationService actionAuthz,
+        AutomationStepAccess steps,
         IObsControlService obs,
         IOutboundSanctionAccessor sanctions,
         TimeProvider timeProvider,
@@ -95,7 +95,7 @@ public class AutomationCommandService : IAutomationCommandService
         _bots = bots;
         _music = music;
         _musicManageApi = musicManageApi;
-        _actionAuthz = actionAuthz;
+        _steps = steps;
         _obs = obs;
         _sanctions = sanctions;
         _timeProvider = timeProvider;
@@ -120,12 +120,10 @@ public class AutomationCommandService : IAutomationCommandService
             );
 
         BindingTarget target = resolved.Value.Target;
-        if (!principal.Allows(target))
-            return Result.Failure<AutomationInvokeResult>(
-                "This token is not allowed to invoke that target.",
-                "FORBIDDEN"
-            );
         Guid? creatorUserId = await FindTokenCreatorAsync(principal, ct);
+        Result allowed = await CheckAllowedAsync(principal, target, creatorUserId, ct);
+        if (allowed.IsFailure)
+            return allowed.ToTyped<AutomationInvokeResult>();
         bool needsMusicControl = await NeedsMusicControlAsync(resolved.Value, ct);
         if (
             needsMusicControl
@@ -248,20 +246,137 @@ public class AutomationCommandService : IAutomationCommandService
         );
     }
 
-    private BindingTarget? FindActionTarget(string? actionName)
+    public async Task<Result<IReadOnlyList<PipelineActionDescriptorDto>>> ListStepsAsync(
+        AutomationPrincipal principal,
+        CancellationToken ct = default
+    )
     {
-        if (
-            string.IsNullOrWhiteSpace(actionName)
-            || !StreamDeckActions.IsStreamDeckAction(actionName)
-        )
+        if (!principal.Scopes.Contains("read"))
+            return Forbidden<IReadOnlyList<PipelineActionDescriptorDto>>("read");
+        Result limited = await AcquireAsync(principal, "read", ReadsPerMinute, ct);
+        if (limited.IsFailure)
+            return limited.ToTyped<IReadOnlyList<PipelineActionDescriptorDto>>();
+        if (!principal.Scopes.Contains("invoke"))
+            return Result.Success<IReadOnlyList<PipelineActionDescriptorDto>>([]);
+
+        List<ICommandAction> allowed =
+        [
+            .. _steps
+                .All()
+                .Where(action =>
+                    principal.Allows(new(BindingTargetKind.Action, ActionType: action.ActionType))
+                ),
+        ];
+        IReadOnlySet<string> runnable = await RunnableNowAsync(
+            principal,
+            [.. allowed.Select(action => action.ActionType)],
+            ct
+        );
+        return Result.Success(
+            PipelineActionCatalogue.Describe(
+                allowed.Where(action => runnable.Contains(action.ActionType))
+            )
+        );
+    }
+
+    /// <summary>The steps a press would get past the same checks as <see cref="InvokePipelineAsync"/>.</summary>
+    private async Task<IReadOnlySet<string>> RunnableNowAsync(
+        AutomationPrincipal principal,
+        IReadOnlyCollection<string> steps,
+        CancellationToken ct
+    )
+    {
+        Guid? creator = await FindTokenCreatorAsync(principal, ct);
+        bool music = await CreatorHoldsAsync(MusicControlActionKey, creator, principal, ct);
+        bool broadcast = await CreatorHoldsAsync(
+            ObsBroadcastRequests.ActionKey,
+            creator,
+            principal,
+            ct
+        );
+        List<string> open =
+        [
+            .. steps
+                .Where(step => music || !IsMusicStep(step))
+                .Where(step =>
+                    broadcast
+                    || !ObsBroadcastSteps.AlwaysTypes.Contains(
+                        step,
+                        StringComparer.OrdinalIgnoreCase
+                    )
+                ),
+        ];
+        return principal.AllowedSteps switch
+        {
+            null => open.ToHashSet(StringComparer.OrdinalIgnoreCase),
+            _ => await _steps.RunnableAsync(principal.BroadcasterId, creator, open, ct),
+        };
+    }
+
+    /// <summary>
+    /// What the key itself allows and, for a key with picked steps, what its maker may still run. A key without a
+    /// list has no check on its maker here: it keeps the reach it always had.
+    /// </summary>
+    private async Task<Result> CheckAllowedAsync(
+        AutomationPrincipal principal,
+        BindingTarget target,
+        Guid? creatorUserId,
+        CancellationToken ct
+    )
+    {
+        string? pickedStep = (principal.AllowedSteps, target.Kind) switch
+        {
+            ({ }, BindingTargetKind.Action) => target.ActionType,
+            _ => null,
+        };
+        if (!principal.Allows(target))
+            return Result.Failure(
+                pickedStep switch
+                {
+                    null => "This token is not allowed to invoke that target.",
+                    _ =>
+                        $"This key may not run the step '{pickedStep}'. Add the step to the key on the API devices page.",
+                },
+                "FORBIDDEN"
+            );
+        if (pickedStep is null)
+            return Result.Success();
+
+        IReadOnlySet<string> runnable = await _steps.RunnableAsync(
+            principal.BroadcasterId,
+            creatorUserId,
+            [pickedStep],
+            ct
+        );
+        return runnable.Contains(pickedStep) switch
+        {
+            true => Result.Success(),
+            false => Result.Failure(
+                $"The person who made this key may no longer run the step '{pickedStep}'. Ask the streamer to make a new key.",
+                "FORBIDDEN"
+            ),
+        };
+    }
+
+    // A key without picked steps finds only the Stream Deck families by name, as before.
+    private BindingTarget? FindActionTarget(
+        AutomationPrincipal principal,
+        AutomationInvokeRequest request
+    )
+    {
+        if (request.PipelineName is not { } name || string.IsNullOrWhiteSpace(name))
+            return null;
+        if (principal.AllowedSteps is null && !StreamDeckActions.IsStreamDeckAction(name))
             return null;
 
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        ICommandAction? action = scope
-            .ServiceProvider.GetServices<ICommandAction>()
-            .FirstOrDefault(a => string.Equals(a.ActionType, actionName, StringComparison.Ordinal));
-        return action is null ? null : StreamDeckActions.TargetFor(action);
+        ICommandAction? action = _steps
+            .All()
+            .FirstOrDefault(a => string.Equals(a.ActionType, name, StringComparison.Ordinal));
+        return action is null ? null : StreamDeckActions.TargetFor(action, request.Variables);
     }
+
+    private static bool IsMusicStep(string actionType) =>
+        actionType.StartsWith(StreamDeckActions.MusicPrefix, StringComparison.Ordinal);
 
     private static Dictionary<string, string> BuildRunVariables(
         AutomationInvokeRequest request,
@@ -784,10 +899,7 @@ public class AutomationCommandService : IAutomationCommandService
     {
         if (
             resolved.Target.Kind == BindingTargetKind.Action
-            && resolved.Target.ActionType!.StartsWith(
-                StreamDeckActions.MusicPrefix,
-                StringComparison.Ordinal
-            )
+            && IsMusicStep(resolved.Target.ActionType!)
         )
             return true;
 
@@ -877,24 +989,12 @@ public class AutomationCommandService : IAutomationCommandService
             .Select(t => (Guid?)t.CreatedByUserId)
             .FirstOrDefaultAsync(ct);
 
-    private async Task<bool> CreatorHoldsAsync(
+    private Task<bool> CreatorHoldsAsync(
         string actionKey,
         Guid? creatorUserId,
         AutomationPrincipal principal,
         CancellationToken ct
-    )
-    {
-        if (creatorUserId is null)
-            return false;
-
-        Result<bool> authorized = await _actionAuthz.AuthorizeActionAsync(
-            creatorUserId.Value,
-            principal.BroadcasterId,
-            actionKey,
-            ct
-        );
-        return authorized is { IsSuccess: true, Value: true };
-    }
+    ) => _steps.HoldsAsync(principal.BroadcasterId, creatorUserId, actionKey, ct);
 
     /// <summary>A request's target after the existence check; <see cref="Pipeline"/> is the pipeline it will run (for the music gate).</summary>
     private sealed record ResolvedTarget(BindingTarget Target, PipelineEntity? Pipeline);
@@ -908,7 +1008,7 @@ public class AutomationCommandService : IAutomationCommandService
         if (string.IsNullOrWhiteSpace(request.Kind))
         {
             PipelineEntity? legacy = await ResolvePipelineAsync(principal, request, ct);
-            if (legacy is null && FindActionTarget(request.PipelineName) is { } named)
+            if (legacy is null && FindActionTarget(principal, request) is { } named)
                 return Result.Success(new ResolvedTarget(named, null));
             if (legacy is null)
                 return Errors.NotFound<ResolvedTarget>(
