@@ -347,13 +347,6 @@ a:not([data-slot]) {
 a:not([data-slot]):hover {
   text-decoration-color: var(--foreground);
 }
-/* A person's name (UserName) is a link in text: it opens the profile, so it wears the line of a link. Not in a chat
-   line, where every line starts with a name and a line under each would drown the messages. */
-[data-slot='user-name']:not([data-line-id] *, [data-line-frame] *) {
-  text-decoration: underline;
-  text-decoration-color: color-mix(in oklab, var(--foreground) 48%, transparent);
-  text-underline-offset: 4px;
-}
 
 /* On a phone the screen edge is the only frame, as in the Twitch app: a page body keeps no side margin and its
    panels run edge to edge, so the text sits one panel padding from the edge instead of two (owner 2026-10-14:

@@ -31,10 +31,14 @@
   }
 }
 
-/* A row that is itself the button shows its edge before a pointer comes near it (owner 2026-10-12: "this must be
-   obvious to me"). --input reaches 3:1 on every surface in both themes; drawn inside, so no row changes size. */
-@utility pressable-edge {
-  box-shadow: inset 0 0 0 1px var(--input);
+/* A row that is itself the button stands out before a pointer comes near it (owner 2026-10-12: "this must be
+   obvious to me"). A soft fill and no line: a line around every row made a list a stack of boxes (2026-12-28). */
+@utility pressable-row {
+  background-color: color-mix(in oklab, var(--foreground) 5%, transparent);
+
+  &:hover {
+    background-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+  }
 }
 
 /* A small inline target (a name, a badge, an emote) keeps its look and its line height; on a touch screen an

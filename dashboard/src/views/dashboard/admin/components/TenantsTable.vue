@@ -135,7 +135,7 @@ function startActAs({ channel }: AdminTenant): void {
               v-else
               type="button"
               :aria-pressed="row.userId === selectedId"
-              class="pressable-edge -mx-2 flex min-h-11 min-w-0 items-center gap-3 rounded-md px-2 text-left"
+              class="pressable-row -mx-2 flex min-h-11 min-w-0 items-center gap-3 rounded-md px-2 text-left"
               @click.stop="$emit('open', row)"
             >
               <TenantIdentity :display-name="row.displayName" :login="row.login" />
