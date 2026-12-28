@@ -41,40 +41,56 @@ internal static class MassBanHandOver
         CancellationToken ct
     )
     {
-        MassBanBatchTarget? list = await HeldByOtherLists(
-                db,
-                hold.RequestId,
-                hold.ChannelTwitchId,
-                hold.Action
-            )
-            .Where(held => held.TwitchUserId == hold.TwitchUserId && held.NextAttemptAt == null)
-            .FirstOrDefaultAsync(
-                held =>
-                    held.Error == null
-                    || (
-                        held.Error == MassBanTargetMark.HeldBefore
-                        && held.ProcessedAt >= hold.PlacedAt
-                    ),
-                ct
-            );
+        MassBanBatchTarget? list = await StandingOnLists(db, hold, hold.Action)
+            .FirstOrDefaultAsync(ct);
         if (list is not null)
         {
             list.TakeOver(hold.PlacedAt);
             return true;
         }
 
+        List<NetworkNukeLeg> nuked = await StandingOnNukesAsync(db, hold, hold.Action, ct);
+        if (nuked.Count == 0)
+            return false;
+        nuked[0].TakeOver(hold.PlacedAt);
+        return true;
+    }
+
+    /// <summary>
+    /// This account on every other list that still stands and does <paramref name="action"/> in the channel of the
+    /// hold.
+    /// </summary>
+    public static IQueryable<MassBanBatchTarget> StandingOnLists(
+        IApplicationDbContext db,
+        PlacedHold hold,
+        string action
+    ) =>
+        HeldByOtherLists(db, hold.RequestId, hold.ChannelTwitchId, [action])
+            .Where(held => held.TwitchUserId == hold.TwitchUserId && held.NextAttemptAt == null)
+            .Where(held =>
+                held.Error == null
+                || (held.Error == MassBanTargetMark.HeldBefore && held.ProcessedAt >= hold.PlacedAt)
+            );
+
+    /// <summary>The same for the other nukes.</summary>
+    public static async Task<List<NetworkNukeLeg>> StandingOnNukesAsync(
+        IApplicationDbContext db,
+        PlacedHold hold,
+        string action,
+        CancellationToken ct
+    )
+    {
         List<NetworkNukeLeg> nuked = await NetworkNukeLegs.FindAsync(
             db,
             hold.ChannelTwitchId,
-            hold.Action,
+            action,
             [hold.TwitchUserId],
             ct
         );
-        NetworkNukeLeg? leg = nuked.Find(other =>
-            other.Nuke.Id != hold.RequestId && other.CanTakeOver(hold.PlacedAt)
-        );
-        leg?.TakeOver(hold.PlacedAt);
-        return leg is not null;
+        return
+        [
+            .. nuked.Where(leg => leg.Nuke.Id != hold.RequestId && leg.CanTakeOver(hold.PlacedAt)),
+        ];
     }
 
     /// <summary>
@@ -85,12 +101,13 @@ internal static class MassBanHandOver
     {
         target.Banned = true;
         target.Error = MassBanTargetMark.HeldBefore;
+        target.NextAttemptAt = null;
         target.ProcessedAt = at;
     }
 
     /// <summary>
-    /// Which of these accounts a list or nuke other than <paramref name="requestId"/> banned or restricted in the
-    /// channel. A null id leaves none out.
+    /// Which of these accounts a list or nuke other than <paramref name="requestId"/> holds in the channel for a
+    /// request with that action: a ban holds an account for a restriction too. A null id leaves none out.
     /// </summary>
     public static async Task<HashSet<string>> FindPlacedByOthersAsync(
         IApplicationDbContext db,
@@ -100,40 +117,63 @@ internal static class MassBanHandOver
         CancellationToken ct
     )
     {
-        HashSet<string> placed = await HeldByOtherLists(
-                db,
-                requestId,
-                channel.TwitchId,
-                channel.Action
-            )
+        List<string> holding = (channel.Action == MassBanAction.Restrict) switch
+        {
+            true => [MassBanAction.Restrict, MassBanAction.Ban],
+            false => [channel.Action],
+        };
+        HashSet<string> placed = await HeldByOtherLists(db, requestId, channel.TwitchId, holding)
             .Where(held =>
                 twitchUserIds.Contains(held.TwitchUserId)
                 && (held.Error == null || held.Error != MassBanTargetMark.HeldBefore)
             )
             .Select(held => held.TwitchUserId)
             .ToHashSetAsync(ct);
-        List<NetworkNukeLeg> nuked = await NetworkNukeLegs.FindAsync(
+        foreach (string action in holding)
+        {
+            List<NetworkNukeLeg> nuked = await NetworkNukeLegs.FindAsync(
+                db,
+                channel.TwitchId,
+                action,
+                twitchUserIds,
+                ct
+            );
+            foreach (NetworkNukeLeg leg in nuked.Where(leg => leg.StillHolds))
+                if (!await IsUnbannedSinceAsync(db, leg, ct))
+                    placed.Add(leg.Data.TargetUserId);
+        }
+        return placed;
+    }
+
+    // An unban by hand clears the mark on a list; the ban of a nuke has only the history to tell.
+    private static async Task<bool> IsUnbannedSinceAsync(
+        IApplicationDbContext db,
+        NetworkNukeLeg leg,
+        CancellationToken ct
+    )
+    {
+        if (leg.Action != MassBanAction.Ban)
+            return false;
+        Dictionary<string, DateTime> unbannedAt = await MassBanAccountFacts.LastUnbannedAtAsync(
             db,
-            channel.TwitchId,
-            channel.Action,
-            twitchUserIds,
+            leg.Nuke.OriginBroadcasterId,
+            [leg.Data.TargetUserId],
             ct
         );
-        placed.UnionWith(nuked.Where(leg => leg.StillHolds).Select(leg => leg.Data.TargetUserId));
-        return placed;
+        return unbannedAt.TryGetValue(leg.Data.TargetUserId, out DateTime at) && at > leg.PlacedAt;
     }
 
     private static IQueryable<MassBanBatchTarget> HeldByOtherLists(
         IApplicationDbContext db,
         Guid? requestId,
         string channelTwitchId,
-        string action
+        List<string> actions
     ) =>
         db
             .MassBanBatches.Where(other =>
                 other.Id != requestId
                 && other.ChannelTwitchId == channelTwitchId
-                && other.Action == action
+                && actions.Contains(other.Action)
             )
             .SelectMany(other => other.Targets)
             .Where(target => target.Banned);

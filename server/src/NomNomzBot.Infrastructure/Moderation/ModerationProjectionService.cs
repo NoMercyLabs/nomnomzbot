@@ -289,11 +289,9 @@ public sealed class ModerationProjectionService(
         await db.SaveChangesAsync(ct);
 
         List<Domain.Platform.Entities.Record> records = await db
-            .Records.Where(r =>
-                r.BroadcasterId == broadcasterId
-                && r.RecordType == ModerationActionRecord.RecordType
-            )
-            .OrderBy(r => r.CreatedAt)
+            .Records.Where(record => record.BroadcasterId == broadcasterId)
+            .RealActions()
+            .OrderBy(record => record.CreatedAt)
             .ToListAsync(ct);
 
         // Refill against a LOCAL identity map — mid-batch store queries cannot see unsaved adds.

@@ -35,7 +35,6 @@ namespace NomNomzBot.Infrastructure.Moderation;
 public class ModerationService : IModerationService
 {
     private const string RuleRecordType = StaffRecordTypes.Rule;
-    private const string ActionRecordType = ModerationActionRecord.RecordType;
     private const string RuleAuditRecordType = StaffRecordTypes.RuleAction;
     private const string NoteRecordType = StaffRecordTypes.Note;
     private const int NoteMaxLength = 2000;
@@ -434,7 +433,7 @@ public class ModerationService : IModerationService
         // Record the deletion to the channel's audit trail BEFORE the row is removed — mirrors
         // CommandService.DeleteAsync (S013): a destructive, no-undo action with nothing else naming who did it
         // once the Record row is gone. Kept as its own record type so this rule-authoring event is never mixed
-        // with ActionRecordType's Twitch-target (viewer ban/timeout) assumptions.
+        // with ModerationActionRecord's Twitch-target (viewer ban/timeout) assumptions.
         _db.Records.Add(
             new()
             {
@@ -619,9 +618,9 @@ public class ModerationService : IModerationService
         if (!Guid.TryParse(broadcasterId, out Guid tenantId))
             return Errors.ChannelNotFound<PagedList<ModerationActionLog>>(broadcasterId);
 
-        IQueryable<Record> query = _db.Records.Where(r =>
-            r.BroadcasterId == tenantId && r.RecordType == ActionRecordType
-        );
+        IQueryable<Record> query = _db
+            .Records.Where(record => record.BroadcasterId == tenantId)
+            .RealActions();
 
         int total = await query.CountAsync(cancellationToken);
 
@@ -1723,7 +1722,8 @@ public class ModerationService : IModerationService
         Guid? targetPersonId = target?.Id;
 
         List<Record> records = await _db
-            .Records.Where(r => r.BroadcasterId == tenantId && r.RecordType == ActionRecordType)
+            .Records.Where(record => record.BroadcasterId == tenantId)
+            .RealActions()
             .OrderByDescending(r => r.CreatedAt)
             .ToListAsync(cancellationToken);
 

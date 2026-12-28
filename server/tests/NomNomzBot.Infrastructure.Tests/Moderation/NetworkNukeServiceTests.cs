@@ -78,6 +78,8 @@ public sealed class NetworkNukeServiceTests
             .UnbanUserAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success());
         RecordingEventBus bus = new();
+        MassBanChannelPlanner planner = NoModeratedChannelsPlanner(db);
+        FakeTimeProvider clock = new(Now);
         NetworkNukeService sut = new(
             db,
             roles,
@@ -87,8 +89,14 @@ public sealed class NetworkNukeServiceTests
                 new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())),
                 NullLogger<DistributedCacheService>.Instance
             ),
-            NoModeratedChannelsPlanner(db),
-            new FakeTimeProvider(Now),
+            planner,
+            new StandingRestriction(
+                db,
+                twitch,
+                planner,
+                new LowTrustStatusService(db, new RecordingEventBus(), clock)
+            ),
+            clock,
             NullLogger<NetworkNukeService>.Instance
         );
         return (sut, db, twitch, bus);

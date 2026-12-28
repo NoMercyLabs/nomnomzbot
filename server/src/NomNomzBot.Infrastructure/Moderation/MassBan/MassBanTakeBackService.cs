@@ -31,6 +31,7 @@ public sealed class MassBanTakeBackService(
     ITwitchModerationApi moderation,
     IChannelAccessService channelAccess,
     IOutboundSanctionAccessor sanctions,
+    StandingRestriction standing,
     TimeProvider clock,
     ILogger<MassBanTakeBackService> logger
 ) : IMassBanTakeBackService
@@ -207,17 +208,15 @@ public sealed class MassBanTakeBackService(
         MassBanBatch batch,
         MassBanBatchTarget target,
         CancellationToken ct
-    ) =>
-        MassBanHandOver.ToStandingRequestAsync(
-            db,
-            new(
-                batch.Id,
-                batch.ChannelTwitchId,
-                batch.Action,
-                target.TwitchUserId,
-                PlacedAt: target.ProcessedAt ?? batch.RequestedAt
-            ),
-            ct
+    ) => MassBanHandOver.ToStandingRequestAsync(db, HoldOf(batch, target), ct);
+
+    private static PlacedHold HoldOf(MassBanBatch batch, MassBanBatchTarget target) =>
+        new(
+            batch.Id,
+            batch.ChannelTwitchId,
+            batch.Action,
+            target.TwitchUserId,
+            PlacedAt: target.ProcessedAt ?? batch.RequestedAt
         );
 
     // An account that another request placed is let go here at once. Otherwise that request would later hand it to
@@ -297,6 +296,10 @@ public sealed class MassBanTakeBackService(
     {
         try
         {
+            Result placed = await standing.PlaceAsync(HoldOf(batch, target), ct);
+            if (placed.IsFailure)
+                return placed;
+
             return (batch.Action == MassBanAction.Ban) switch
             {
                 true => await moderation.UnbanAsOperatorAsync(

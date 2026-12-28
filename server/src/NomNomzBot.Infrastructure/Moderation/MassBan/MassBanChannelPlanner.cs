@@ -103,9 +103,11 @@ public sealed class MassBanChannelPlanner
             operatorUserId.ToString(),
             ct
         );
-        Dictionary<string, Channel> rows = await LoadChannelRowsAsync(moderated.Value, ct);
+        Dictionary<string, Channel> rows = await LoadChannelRowsAsync(
+            [.. moderated.Value.Select(c => c.BroadcasterId)],
+            ct
+        );
         HashSet<string> moderatorOptIns = await LoadModeratorOptInsAsync(operatorUserId, ct);
-        moderatorOptIns.ExceptWith(await FindDecidedByStreamerAsync(moderatorOptIns, ct));
         HashSet<Guid> attacked = await LoadAttackedChannelIdsAsync(
             rows.Values.Select(r => r.Id),
             ct
@@ -116,6 +118,7 @@ public sealed class MassBanChannelPlanner
         );
         Dictionary<Guid, HashSet<string>> banned = await LoadBannedTargetsAsync(
             rows.Values.Select(r => r.Id),
+            ownChannelId,
             targetUserIds,
             ct
         );
@@ -161,8 +164,32 @@ public sealed class MassBanChannelPlanner
         return Result.Success<IReadOnlyList<MassBanChannelPlan>>(plans);
     }
 
+    /// <summary>Whether a request of this moderator may act in the channel now: the same opt-in as in a plan.</summary>
+    public async Task<bool> IsOptedInAsync(
+        Guid operatorUserId,
+        string channelTwitchId,
+        CancellationToken ct = default
+    )
+    {
+        Dictionary<string, Channel> rows = await LoadChannelRowsAsync([channelTwitchId], ct);
+        Channel? row = rows.GetValueOrDefault(channelTwitchId);
+        Guid ownChannelId = await _channelAccess.ResolveOwnChannelAsync(
+            operatorUserId.ToString(),
+            ct
+        );
+        HashSet<string> moderatorOptIns = await LoadModeratorOptInsAsync(operatorUserId, ct);
+        string? optIn = OptInFor(
+            isOwn: row is not null && row.Id == ownChannelId,
+            isAttacked: false,
+            ownerOptedIn: row is { AcceptsModeratorMassBans: true },
+            moderatorOptedIn: moderatorOptIns.Contains(channelTwitchId)
+        );
+        return optIn is not null;
+    }
+
     // The rest of an already banned channel is held by hand. Without the grant this moderator could not free an
-    // account that is handed over, so nothing is noted.
+    // account that is handed over, so nothing is noted. In the own channel a list bans over a restriction, so only
+    // a ban makes that channel already banned; a nuke only restricts there, so both hold the account for it.
     private async Task<IReadOnlySet<string>> FindHeldByUsAsync(
         Guid operatorUserId,
         MassBanChannelPlan plan,
@@ -170,10 +197,19 @@ public sealed class MassBanChannelPlanner
         CancellationToken ct
     )
     {
-        if (plan.Status != MassBanChannelStatus.AlreadyBanned)
+        if (
+            targetUserIds.Count == 0
+            || plan.Status
+                is not (MassBanChannelStatus.AlreadyBanned or MassBanChannelStatus.Banning)
+        )
             return new HashSet<string>();
+        string action = plan.Status switch
+        {
+            MassBanChannelStatus.AlreadyBanned => plan.Action,
+            _ => MassBanAction.Restrict,
+        };
         bool mayAct =
-            plan.IsOwnChannel
+            action == MassBanAction.Ban
             || await _tokens.HasUserScopeAsync(
                 operatorUserId,
                 TwitchScopes.ModeratorManageSuspiciousUsers,
@@ -186,12 +222,12 @@ public sealed class MassBanChannelPlanner
         HashSet<string> held = await MassBanHandOver.FindPlacedByOthersAsync(
             _db,
             requestId: null,
-            (channelTwitchId, plan.Action),
+            (channelTwitchId, action),
             targetUserIds,
             ct
         );
         // A nuke does not know that its restriction was lifted by hand; this memory does.
-        if (!plan.IsOwnChannel)
+        if (action == MassBanAction.Restrict)
             held.ExceptWith(
                 await MassBanLiftedAccounts.FindAsync(_db, channelTwitchId, targetUserIds, ct)
             );
@@ -242,6 +278,7 @@ public sealed class MassBanChannelPlanner
     // cleared on unban) or another way the bot saw. Unknown counts as not banned, and no Twitch call is made.
     private async Task<Dictionary<Guid, HashSet<string>>> LoadBannedTargetsAsync(
         IEnumerable<Guid> channelIds,
+        Guid ownChannelId,
         IReadOnlyCollection<string> targetUserIds,
         CancellationToken ct
     )
@@ -252,6 +289,7 @@ public sealed class MassBanChannelPlanner
         List<Guid> ids = [.. channelIds.Distinct()];
         Dictionary<Guid, HashSet<string>> banned = await LoadMassBannedTargetsAsync(
             ids,
+            ownChannelId,
             targetUserIds,
             ct
         );
@@ -310,9 +348,11 @@ public sealed class MassBanChannelPlanner
         ];
     }
 
-    // Accounts an earlier mass ban banned in each channel, among this request's accounts.
+    // Accounts an earlier mass ban banned in each channel, among this request's accounts. In the own channel a
+    // restriction of another moderator does not count: this list bans there.
     private async Task<Dictionary<Guid, HashSet<string>>> LoadMassBannedTargetsAsync(
         List<Guid> ids,
+        Guid ownChannelId,
         IReadOnlyCollection<string> targetUserIds,
         CancellationToken ct
     )
@@ -322,6 +362,7 @@ public sealed class MassBanChannelPlanner
         var batches = await _db
             .MassBanBatches.AsNoTracking()
             .Where(b => b.ChannelId != null && ids.Contains(b.ChannelId.Value))
+            .Where(b => b.ChannelId != ownChannelId || b.Action == MassBanAction.Ban)
             .Select(b => new { ChannelId = b.ChannelId!.Value, b.Targets })
             .ToListAsync(ct);
         return batches
@@ -372,26 +413,27 @@ public sealed class MassBanChannelPlanner
         };
     }
 
+    // The channels this moderator recorded a permission for, without those whose streamer decides.
     private async Task<HashSet<string>> LoadModeratorOptInsAsync(
         Guid operatorUserId,
         CancellationToken ct
     )
     {
-        List<string> ids = await _db
+        HashSet<string> optedIn = await _db
             .ModeratorMassBanOptIns.AsNoTracking()
             .Where(o => o.OperatorUserId == operatorUserId)
             .Select(o => o.BroadcasterTwitchId)
-            .ToListAsync(ct);
-        return [.. ids];
+            .ToHashSetAsync(ct);
+        optedIn.ExceptWith(await FindDecidedByStreamerAsync(optedIn, ct));
+        return optedIn;
     }
 
     // A channel row per Twitch id; when one Twitch channel has several rows, the one the bot serves speaks for it.
     private async Task<Dictionary<string, Channel>> LoadChannelRowsAsync(
-        IReadOnlyList<TwitchModeratedChannel> moderated,
+        List<string> twitchIds,
         CancellationToken ct
     )
     {
-        List<string> twitchIds = [.. moderated.Select(c => c.BroadcasterId)];
         List<Channel> rows = await _db
             .Channels.AsNoTracking()
             .Where(c => c.TwitchChannelId != null && twitchIds.Contains(c.TwitchChannelId))
@@ -420,8 +462,9 @@ public sealed record MassBanChannelPlan(
 )
 {
     /// <summary>
-    /// In a channel that is <see cref="MassBanChannelStatus.AlreadyBanned"/>: the accounts another list or nuke holds
-    /// there with this same <see cref="Action"/>. The request notes them and asks nothing of Twitch.
+    /// The accounts another list or nuke holds there. In an <see cref="MassBanChannelStatus.AlreadyBanned"/> channel
+    /// a list or nuke notes them and asks nothing of Twitch. In a <see cref="MassBanChannelStatus.Banning"/> channel
+    /// only a nuke reads them; a list finds out when it runs.
     /// </summary>
     public IReadOnlySet<string> HeldByUs { get; init; } = new HashSet<string>();
 

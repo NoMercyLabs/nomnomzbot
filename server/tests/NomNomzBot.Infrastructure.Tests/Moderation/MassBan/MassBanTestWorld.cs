@@ -337,14 +337,26 @@ internal sealed class MassBanTestWorld
         );
 
     public MassBanTakeBackService TakeBack() =>
-        new(Db, Moderation, Access, Sanctions, Clock, NullLogger<MassBanTakeBackService>.Instance);
+        new(
+            Db,
+            Moderation,
+            Access,
+            Sanctions,
+            Standing(),
+            Clock,
+            NullLogger<MassBanTakeBackService>.Instance
+        );
 
     /// <summary>The network nuke, with the operator SuperMod everywhere so only opt-in decides the restrict leg.</summary>
     public NetworkNukeService Nuke()
     {
         IRoleResolver roles = Substitute.For<IRoleResolver>();
         roles
-            .ResolveEffectiveLevelAsync(Operator, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .ResolveEffectiveLevelAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<Guid>(),
+                Arg.Any<CancellationToken>()
+            )
             .Returns(Result.Success(ManagementRole.LeadModerator.ToLevel()));
         return new(
             Db,
@@ -356,6 +368,7 @@ internal sealed class MassBanTestWorld
                 NullLogger<DistributedCacheService>.Instance
             ),
             Planner(),
+            Standing(),
             Clock,
             NukeLog
         );
@@ -363,6 +376,8 @@ internal sealed class MassBanTestWorld
 
     /// <summary>What the network nuke wrote in the log.</summary>
     public ListLogger<NetworkNukeService> NukeLog { get; } = new();
+
+    private StandingRestriction Standing() => new(Db, Moderation, Planner(), this.Flags());
 
     private MassBanChannelPlanner Planner() =>
         new(Resolver(), Access, new MassBanLiveChannels(Streams), Db, Tokens, Clock);

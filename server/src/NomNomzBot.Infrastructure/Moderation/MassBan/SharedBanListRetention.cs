@@ -73,19 +73,17 @@ internal static class SharedBanListRetention
     )
     {
         // The bot hears of a lift only in a channel it knows, so elsewhere there is nothing to remember.
-        if (await FindChannelAsync(db, batch.ChannelTwitchId, ct) is not { } knownChannelId)
-            return;
-
-        await MassBanLiftedAccounts.RememberAsync(
-            db,
-            knownChannelId,
-            [
-                .. batch
-                    .Targets.Where(target => target.Error == MassBanTargetMark.LiftedByHand)
-                    .Select(target => target.TwitchUserId),
-            ],
-            ct
-        );
+        if (await FindChannelAsync(db, batch.ChannelTwitchId, ct) is { } knownChannelId)
+            await MassBanLiftedAccounts.RememberAsync(
+                db,
+                knownChannelId,
+                [
+                    .. batch
+                        .Targets.Where(target => target.Error == MassBanTargetMark.LiftedByHand)
+                        .Select(target => target.TwitchUserId),
+                ],
+                ct
+            );
         EndedRequest ended = new(
             batch.Id,
             batch.ChannelTwitchId,
@@ -100,9 +98,22 @@ internal static class SharedBanListRetention
                     target => target.ProcessedAt ?? batch.RequestedAt
                 )
         );
+        await PassOnAsync(db, ended, ct);
+    }
+
+    // Another request takes over in every channel, also one the bot does not know. Only a known channel has a flag.
+    private static async Task PassOnAsync(
+        IApplicationDbContext db,
+        EndedRequest ended,
+        CancellationToken ct
+    )
+    {
         List<string> last = await HandOverAsync(db, ended, ct);
-        if (batch.Action == MassBanAction.Restrict)
-            await MarkStandingRestrictionsAsync(db, knownChannelId, last, ct);
+        if (
+            ended.Action == MassBanAction.Restrict
+            && await FindChannelAsync(db, ended.ChannelTwitchId, ct) is { } channelId
+        )
+            await MarkStandingRestrictionsAsync(db, channelId, last, ct);
     }
 
     private static Task<Guid?> FindChannelAsync(
@@ -238,8 +249,6 @@ internal static class SharedBanListRetention
                 continue;
             if (await NetworkNukeLegs.ChannelTwitchIdAsync(db, leg, ct) is not { } channelTwitchId)
                 continue;
-            if (await FindChannelAsync(db, channelTwitchId, ct) is not { } channelId)
-                continue;
 
             EndedRequest ended = new(
                 nuke.Id,
@@ -248,9 +257,7 @@ internal static class SharedBanListRetention
                 nuke.CreatedAt,
                 Placed: new() { [leg.Data.TargetUserId] = leg.PlacedAt }
             );
-            List<string> last = await HandOverAsync(db, ended, ct);
-            if (ended.Action == MassBanAction.Restrict)
-                await MarkStandingRestrictionsAsync(db, channelId, last, ct);
+            await PassOnAsync(db, ended, ct);
         }
         await db.SaveChangesAsync(ct);
     }

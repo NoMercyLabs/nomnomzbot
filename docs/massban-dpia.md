@@ -57,6 +57,10 @@ With no answer, it runs when the stream ends.
   Each record also says when, and whether the account was already banned or restricted there.
 - **About an account that an earlier list or nuke already holds:** the same record. The bot asks nothing of Twitch, but
   the account stays banned or restricted until the last list or nuke that holds it is taken back.
+  One can ban an account in a channel while another only restricts it there. When that ban is taken back, the bot
+  first asks Twitch for the restriction, with the permission of the moderator who wants it, and only if the channel
+  still takes part. Then it stores that the account is restricted in that channel, and lifts the ban.
+  The record of a nuke also says that it took the account over.
 - **About an account that was freed by hand:** its Twitch ID and the channel, so no later list restricts it there again.
 - **About a restriction that a list placed:** a mark on the channel's own record of who is restricted.
 

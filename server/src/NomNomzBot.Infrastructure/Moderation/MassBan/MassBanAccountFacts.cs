@@ -71,8 +71,24 @@ internal static class MassBanAccountFacts
             .ToHashSetAsync(ct);
 
     /// <summary>When each account was last banned in this channel, by anyone, as far as the bot was told.</summary>
-    public static async Task<Dictionary<string, DateTime>> LastBannedAtAsync(
+    public static Task<Dictionary<string, DateTime>> LastBannedAtAsync(
         IApplicationDbContext db,
+        Guid? channelId,
+        IReadOnlyCollection<string> twitchUserIds,
+        CancellationToken ct
+    ) => LastSeenAtAsync(db, ModerationHistoryEntryKinds.Ban, channelId, twitchUserIds, ct);
+
+    /// <summary>The same for the last unban.</summary>
+    public static Task<Dictionary<string, DateTime>> LastUnbannedAtAsync(
+        IApplicationDbContext db,
+        Guid? channelId,
+        IReadOnlyCollection<string> twitchUserIds,
+        CancellationToken ct
+    ) => LastSeenAtAsync(db, ModerationHistoryEntryKinds.Unban, channelId, twitchUserIds, ct);
+
+    private static async Task<Dictionary<string, DateTime>> LastSeenAtAsync(
+        IApplicationDbContext db,
+        string kind,
         Guid? channelId,
         IReadOnlyCollection<string> twitchUserIds,
         CancellationToken ct
@@ -83,10 +99,10 @@ internal static class MassBanAccountFacts
             .Where(entry =>
                 entry.BroadcasterId == channelId
                 && entry.Provider == AuthEnums.Platform.Twitch
-                && entry.ActionType == ModerationHistoryEntryKinds.Ban
+                && entry.ActionType == kind
                 && twitchUserIds.Contains(entry.SubjectTwitchUserId)
             )
             .GroupBy(entry => entry.SubjectTwitchUserId)
-            .Select(bans => new { UserId = bans.Key, At = bans.Max(entry => entry.OccurredAt) })
-            .ToDictionaryAsync(ban => ban.UserId, ban => ban.At, ct);
+            .Select(seen => new { UserId = seen.Key, At = seen.Max(entry => entry.OccurredAt) })
+            .ToDictionaryAsync(last => last.UserId, last => last.At, ct);
 }

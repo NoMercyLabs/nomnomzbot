@@ -45,6 +45,22 @@ internal static class ModerationActionRecord
 {
     public const string RecordType = "moderation_action";
 
+    private const string HeldBeforeMark =
+        $"\"{nameof(NetworkNukeService.NukeActionData.HeldBefore)}\":true";
+    private const string TookOverMark =
+        $"\"{nameof(NetworkNukeService.NukeActionData.TookOver)}\":true";
+
+    /// <summary>
+    /// The actions that really happened. A network nuke also keeps a note of an account that somebody else already
+    /// banned or restricted; that is no action.
+    /// </summary>
+    public static IQueryable<Record> RealActions(this IQueryable<Record> records) =>
+        records.Where(record =>
+            record.RecordType == RecordType
+            && !record.Data.Contains(HeldBeforeMark)
+            && !record.Data.Contains(TookOverMark)
+        );
+
     public static async Task<Result<ModerationActionResult>> WriteAsync(
         IApplicationDbContext db,
         Guid tenantId,

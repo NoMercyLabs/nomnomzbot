@@ -37,6 +37,7 @@ public sealed class SharedRestrictionServiceTests : IDisposable
     private const string Listed = "1001";
     private const string Nuked = "1002";
     private const string Other = "1003";
+    private const string New = "1004";
 
     private readonly MassBanTestWorld _world = new();
     private readonly ITwitchUsersApi _twitchUsers = Substitute.For<ITwitchUsersApi>();
@@ -330,9 +331,10 @@ public sealed class SharedRestrictionServiceTests : IDisposable
 
         _world.Moderation.ClearReceivedCalls();
         _world.Clock.Advance(TimeSpan.FromHours(1));
-        await _world.RunListAsync(account, Other);
+        await _world.RunListAsync(account, Other, New);
         await _world.RestrictCallsAsync(Channel, account, times: 0);
-        await _world.RestrictCallsAsync(Channel, Other, times: 1);
+        await _world.RestrictCallsAsync(Channel, Other, times: 0); // the first list holds this one
+        await _world.RestrictCallsAsync(Channel, New, times: 1);
     }
 
     [Fact]

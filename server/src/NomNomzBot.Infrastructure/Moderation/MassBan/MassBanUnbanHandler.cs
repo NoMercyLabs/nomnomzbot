@@ -19,7 +19,7 @@ namespace NomNomzBot.Infrastructure.Moderation.MassBan;
 
 /// <summary>
 /// Clears an earlier mass ban's Banned mark when the account is unbanned in that channel, so the next mass ban
-/// plans the channel again instead of skipping it as already banned.
+/// plans the channel again instead of skipping it as already banned. The note of a network nuke ends the same way.
 /// </summary>
 public sealed class MassBanUnbanHandler(IApplicationDbContext db) : IEventHandler<UserUnbannedEvent>
 {
@@ -32,10 +32,8 @@ public sealed class MassBanUnbanHandler(IApplicationDbContext db) : IEventHandle
                 && b.Targets.Any(t => t.Banned && t.TwitchUserId == @event.TargetUserId)
             )
             .ToListAsync(ct);
-        if (batches.Count == 0)
-            return;
 
-        // An unban leaves a restriction in place, so the list still holds an account that is restricted.
+        // An unban leaves a restriction in place, so a request still holds an account that is restricted.
         HashSet<string> restricted = await MassBanAccountFacts.RestrictedNowAsync(
             db,
             @event.BroadcasterId,
@@ -44,6 +42,8 @@ public sealed class MassBanUnbanHandler(IApplicationDbContext db) : IEventHandle
         );
         if (restricted.Count > 0)
             batches.RemoveAll(batch => batch.Action == MassBanAction.Restrict);
+        else
+            await EndNukeNotesAsync(@event, ct);
 
         foreach (
             MassBanBatchTarget target in batches
@@ -55,5 +55,27 @@ public sealed class MassBanUnbanHandler(IApplicationDbContext db) : IEventHandle
             target.Error = null;
         }
         await db.SaveChangesAsync(ct);
+    }
+
+    // A nuke that only noted the account has nothing left to take over.
+    private async Task EndNukeNotesAsync(UserUnbannedEvent @event, CancellationToken ct)
+    {
+        string? channelTwitchId = await db
+            .Channels.IgnoreQueryFilters()
+            .Where(channel => channel.Id == @event.BroadcasterId)
+            .Select(channel => channel.TwitchChannelId)
+            .FirstOrDefaultAsync(ct);
+        if (string.IsNullOrEmpty(channelTwitchId))
+            return;
+
+        List<NetworkNukeLeg> legs = await NetworkNukeLegs.FindAsync(
+            db,
+            channelTwitchId,
+            MassBanAction.Restrict,
+            [@event.TargetUserId],
+            ct
+        );
+        foreach (NetworkNukeLeg leg in legs.Where(leg => leg.Data.HeldBefore == true))
+            leg.MarkTakenBack();
     }
 }
