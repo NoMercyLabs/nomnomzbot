@@ -41,7 +41,8 @@ defineProps<{
         </span>
       </p>
     </div>
-    <div class="ml-auto flex shrink-0 items-center gap-2">
+    <!-- The buttons wrap among themselves when one line cannot hold them all. -->
+    <div class="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
       <slot />
     </div>
   </div>

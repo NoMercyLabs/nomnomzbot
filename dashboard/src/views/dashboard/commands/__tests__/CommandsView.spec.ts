@@ -1106,6 +1106,7 @@ describe('CommandsView editor', () => {
   it('makes the footer buttons and New command 36px on a phone', async () => {
     rows[0] = command('hug', { presetKey: 'hug' });
     await open('/app/commands?command=hug');
+    await type(reply(), 'Hello everyone');
 
     const labels = ['Delete', 'Reset to preset', 'Discard', 'Save changes', 'New command'];
 
