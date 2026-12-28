@@ -615,6 +615,7 @@ async function banNow(): Promise<void> {
         data-profile-shoutout
         type="button"
         variant="outline"
+        :loading="shoutout.isPending.value"
         @click="shoutOut"
       >
         {{ $t("profile.shoutout.button") }}

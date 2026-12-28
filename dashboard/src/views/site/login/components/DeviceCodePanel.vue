@@ -97,7 +97,7 @@ onMounted(() => start.mutate());
       <InlineNotice tone="error" compact>
         {{ $t(`site.login.device.${outcome}`, { provider: provider.displayName }) }}
       </InlineNotice>
-      <Button variant="outline" class="w-full" @click="start.mutate()">{{
+      <Button variant="outline" class="w-full" :loading="start.isPending.value" @click="start.mutate()">{{
         $t('site.login.device.again')
       }}</Button>
     </template>
