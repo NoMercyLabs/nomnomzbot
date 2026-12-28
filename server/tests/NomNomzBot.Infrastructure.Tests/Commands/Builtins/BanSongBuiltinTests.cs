@@ -17,6 +17,7 @@ using NomNomzBot.Application.Music.Dtos;
 using NomNomzBot.Application.Music.Services;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Infrastructure.Commands.Builtins;
+using NomNomzBot.Infrastructure.Music;
 using NomNomzBot.Infrastructure.Tests.Music;
 using NSubstitute;
 
@@ -115,6 +116,65 @@ public sealed class BanSongBuiltinTests
         Result<string> result = await sut.ExecuteAsync(Context());
 
         result.Value.Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task A_kick_moderator_gets_no_strikes_from_the_twitch_account_with_the_same_number()
+    {
+        MusicTestDbContext db = MusicTestDbContext.New();
+        for (int i = 0; i < SongBanStrikes.RequestsRefusedFrom; i++)
+            db.BlockedTracks.Add(
+                new()
+                {
+                    BroadcasterId = Broadcaster,
+                    Provider = "spotify",
+                    TrackUri = $"spotify:track:banned{i}",
+                    Title = $"Banned {i}",
+                    BlockedByUserId = "7",
+                }
+            );
+        await db.SaveChangesAsync();
+        IMusicService music = Substitute.For<IMusicService>();
+        music
+            .GetNowPlayingAsync(Broadcaster.ToString(), Arg.Any<CancellationToken>())
+            .Returns(
+                new NowPlaying(
+                    "Toxic",
+                    "Britney Spears",
+                    null,
+                    null,
+                    200_000,
+                    1_000,
+                    true,
+                    50,
+                    null,
+                    "spotify",
+                    "spotify:track:toxic"
+                )
+            );
+        BanSongBuiltin sut = new(
+            music,
+            new BlockedTrackService(db),
+            TestBuiltinComposer.Create(),
+            MusicGateTestKit.Gate(false)
+        );
+
+        Result<string> result = await sut.ExecuteAsync(
+            new()
+            {
+                BroadcasterId = Broadcaster,
+                TriggeringUserId = "7",
+                TriggeringUserDisplayName = "KickMod",
+                TriggeringPlatform = "kick",
+                RoleLevel = 10,
+                Personality = PersonalityTone.Informative,
+            }
+        );
+
+        result.Value.Should().Be(Confirmation);
+        db.BlockedTracks.Single(ban => ban.TrackUri == "spotify:track:toxic")
+            .BlockedByUserId.Should()
+            .Be("kick:7");
     }
 
     [Fact]

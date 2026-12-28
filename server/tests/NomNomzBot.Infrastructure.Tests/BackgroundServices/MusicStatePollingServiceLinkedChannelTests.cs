@@ -70,6 +70,51 @@ public sealed partial class MusicStatePollingServiceTests
             ]);
     }
 
+    [Theory]
+    [InlineData(true, 2)]
+    [InlineData(false, 1)]
+    public async Task A_live_linked_channel_keeps_the_main_channels_player_polled_at_the_fast_rate(
+        bool linkedIsLive,
+        int polls
+    )
+    {
+        MusicTestDbContext db = MusicTestDbContext.New();
+        AddConnectedChannel(
+            db,
+            LinkedChannelsDatabase.Twitch,
+            LinkedChannelsDatabase.Streamer,
+            AuthEnums.Platform.Twitch
+        );
+        await db.SaveChangesAsync();
+        ChannelContext offline = new()
+        {
+            BroadcasterId = LinkedChannelsDatabase.Twitch,
+            TwitchChannelId = "123",
+            ChannelName = "streamer",
+        };
+        ChannelContext linked = LinkedChannelsDatabase.YouTubeInMemory();
+        linked.IsLive = linkedIsLive;
+        IChannelRegistry registry = Substitute.For<IChannelRegistry>();
+        registry.Get(LinkedChannelsDatabase.Twitch).Returns(offline);
+        registry.GetAll().Returns([offline, linked]);
+        FakeMusicService music = new();
+        FakeTimeProvider clock = new(T0);
+        MusicStatePollingService sut = new(
+            new PollerScopeFactory(db, music, new RegisteredSpotifyStub()),
+            new RecordingEventBus(),
+            clock,
+            registry,
+            Substitute.For<IEngineFeed>(),
+            NullLogger<MusicStatePollingService>.Instance
+        );
+
+        await sut.PollAllChannelsOnceAsync(CancellationToken.None);
+        clock.Advance(TimeSpan.FromSeconds(5));
+        await sut.PollAllChannelsOnceAsync(CancellationToken.None);
+
+        music.Calls.Should().HaveCount(polls);
+    }
+
     private static void AddConnectedChannel(
         MusicTestDbContext db,
         Guid channelId,

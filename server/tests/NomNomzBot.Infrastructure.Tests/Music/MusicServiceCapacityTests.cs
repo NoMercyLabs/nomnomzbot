@@ -120,6 +120,26 @@ public sealed class MusicServiceCapacityTests
             .BeEquivalentTo("Song t1", "Song k1");
     }
 
+    [Fact]
+    public async Task A_namesake_on_another_platform_gets_a_fair_turn_of_their_own()
+    {
+        MusicTestDbContext db = MusicTestDbContext.New();
+        AddSamOnTwitchAndSamOnKick(db);
+        (MusicService sut, RecordingHttpHandler handler) = Build(
+            new MusicConfigDto(true, "auto", 50, 5, true, true, "everyone"),
+            database: db
+        );
+
+        await AskAsSamAsync(sut, handler, "t1", "twitch");
+        await AskAsSamAsync(sut, handler, "t2", "twitch");
+        await AskAsSamAsync(sut, handler, "k1", "kick");
+
+        (await sut.GetQueueAsync(ChannelId.ToString()))
+            .Queue.Select(song => song.TrackName)
+            .Should()
+            .Equal("Song t1", "Song k1", "Song t2");
+    }
+
     /// <summary>Two different people who are both called Sam.</summary>
     internal static (Guid OnTwitch, Guid OnKick) AddSamOnTwitchAndSamOnKick(MusicTestDbContext db)
     {

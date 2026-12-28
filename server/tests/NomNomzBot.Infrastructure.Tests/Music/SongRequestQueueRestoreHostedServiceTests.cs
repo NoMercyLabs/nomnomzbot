@@ -19,6 +19,7 @@ using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Music;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Tests.Identity;
+using NomNomzBot.Infrastructure.Tests.Platform;
 
 namespace NomNomzBot.Infrastructure.Tests.Music;
 
@@ -39,9 +40,8 @@ public sealed class SongRequestQueueRestoreHostedServiceTests
         SongRequestQueueRestoreHostedService Service,
         ISongRequestQueueStore Store,
         RecordingEventBus Bus
-    ) BuildInstance(SongRequestQueuePersistenceTestDbContext fixture, IRunOnceGuard guard)
+    ) BuildInstance(AppDbContext scopedDb, IRunOnceGuard guard)
     {
-        AppDbContext scopedDb = fixture.OpenNewScope();
         ServiceCollection services = new();
         services.AddSingleton<ISongRequestQueuePersistence>(
             new SongRequestQueuePersistence(scopedDb)
@@ -58,6 +58,56 @@ public sealed class SongRequestQueueRestoreHostedServiceTests
             NullLogger<SongRequestQueueRestoreHostedService>.Instance
         );
         return (service, store, bus);
+    }
+
+    [Fact]
+    public async Task A_linked_channel_gets_no_queue_of_its_own_back_after_a_restart()
+    {
+        using LinkedChannelsDatabase database = new();
+        foreach (
+            Guid channel in new[]
+            {
+                LinkedChannelsDatabase.Twitch,
+                LinkedChannelsDatabase.YouTube,
+                LinkedChannelsDatabase.UnlinkedYouTube,
+            }
+        )
+        {
+            FairQueue<SongRequestEntry> queue = new();
+            queue.Enqueue(
+                "viewer1",
+                new("track-1", "Track One", "Artist", null, 200000, "viewer1", 0, null, "")
+            );
+            await using AppDbContext seed = database.NewContext();
+            await new SongRequestQueuePersistence(seed).SyncAsync(
+                channel.ToString(),
+                queue.GetSnapshot(),
+                CancellationToken.None
+            );
+        }
+        (SongRequestQueueRestoreHostedService service, ISongRequestQueueStore store, _) =
+            BuildInstance(
+                database.NewContext(),
+                new SharedFakeRunOnceGuard(new ConcurrentDictionary<string, byte>())
+            );
+
+        await service.StartAsync(CancellationToken.None);
+
+        store
+            .GetOrCreate(LinkedChannelsDatabase.Twitch.ToString())
+            .GetSnapshot()
+            .Should()
+            .ContainSingle();
+        store
+            .GetOrCreate(LinkedChannelsDatabase.UnlinkedYouTube.ToString())
+            .GetSnapshot()
+            .Should()
+            .ContainSingle();
+        store
+            .GetOrCreate(LinkedChannelsDatabase.YouTube.ToString())
+            .GetSnapshot()
+            .Should()
+            .BeEmpty();
     }
 
     [Fact]
@@ -102,12 +152,12 @@ public sealed class SongRequestQueueRestoreHostedServiceTests
             SongRequestQueueRestoreHostedService blue,
             ISongRequestQueueStore blueStore,
             RecordingEventBus blueBus
-        ) = BuildInstance(fixture, new SharedFakeRunOnceGuard(sharedLeaseStore));
+        ) = BuildInstance(fixture.OpenNewScope(), new SharedFakeRunOnceGuard(sharedLeaseStore));
         (
             SongRequestQueueRestoreHostedService green,
             ISongRequestQueueStore greenStore,
             RecordingEventBus greenBus
-        ) = BuildInstance(fixture, new SharedFakeRunOnceGuard(sharedLeaseStore));
+        ) = BuildInstance(fixture.OpenNewScope(), new SharedFakeRunOnceGuard(sharedLeaseStore));
 
         await blue.StartAsync(CancellationToken.None);
         await green.StartAsync(CancellationToken.None);

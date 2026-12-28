@@ -139,6 +139,39 @@ public sealed class AbsentRequesterSweepTests
     }
 
     [Fact]
+    public async Task A_request_asked_on_kick_stays_when_the_twitch_person_of_that_name_leaves()
+    {
+        await AddViewerAsync("111", "Kana");
+        foreach (string platform in new[] { "kick", "twitch" })
+            _store
+                .GetOrCreate(ChannelId.ToString())
+                .Enqueue(
+                    $"kana-on-{platform}",
+                    new(
+                        $"spotify:track:{platform}",
+                        platform,
+                        "Artist",
+                        null,
+                        200_000,
+                        "Kana",
+                        0,
+                        null,
+                        "",
+                        RequesterPlatform: platform
+                    )
+                );
+
+        await ReadEveryFiveMinutesAsync(30);
+
+        _store
+            .TryGet(ChannelId.ToString())!
+            .GetSnapshot()
+            .Select(queued => queued.Item.RequesterPlatform)
+            .Should()
+            .Equal("kick");
+    }
+
+    [Fact]
     public async Task The_streamer_keeps_their_songs()
     {
         ViewerProfile owner = await AddViewerAsync("999", "Streamer");

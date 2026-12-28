@@ -52,6 +52,51 @@ public sealed class RemoveAllFromRequesterTests
         (await sut.GetQueueAsync(ChannelId.ToString())).Queue.Should().HaveCount(1);
     }
 
+    [Theory]
+    [InlineData("kick", 1, new[] { "twitch" })]
+    [InlineData("youtube", 2, new string[0])]
+    [InlineData(null, 2, new string[0])]
+    public async Task A_removal_asked_on_one_platform_spares_the_namesake_of_another(
+        string? askedOn,
+        int expectedRemoved,
+        string[] platformsLeft
+    )
+    {
+        (MusicService sut, _, ISongRequestQueueStore store) = MusicServiceQueueRefundTests.Build();
+        foreach (string platform in new[] { "kick", "twitch" })
+            store
+                .GetOrCreate(ChannelId.ToString())
+                .Enqueue(
+                    $"sam-on-{platform}",
+                    new(
+                        $"spotify:track:{platform}",
+                        platform,
+                        "Artist",
+                        null,
+                        200_000,
+                        "Sam",
+                        0,
+                        null,
+                        "",
+                        RequesterPlatform: platform
+                    )
+                );
+
+        int removed = await sut.RemoveAllFromRequesterAsync(
+            ChannelId.ToString(),
+            "Sam",
+            askedOnPlatform: askedOn
+        );
+
+        removed.Should().Be(expectedRemoved);
+        store
+            .TryGet(ChannelId.ToString())!
+            .GetSnapshot()
+            .Select(queued => queued.Item.RequesterPlatform)
+            .Should()
+            .Equal(platformsLeft);
+    }
+
     private static void Seed(ISongRequestQueueStore store, string uri, string requestedBy) =>
         MusicServiceQueueRefundTests.SeedPaidEntry(
             store,

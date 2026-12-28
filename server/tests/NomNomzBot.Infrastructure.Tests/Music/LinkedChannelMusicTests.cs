@@ -42,7 +42,7 @@ namespace NomNomzBot.Infrastructure.Tests.Music;
 /// the playlists, the history and the votes. The answer goes to the chat that asked, and a second streamer
 /// keeps their own.
 /// </summary>
-public sealed class LinkedChannelMusicTests : IDisposable
+public sealed partial class LinkedChannelMusicTests : IDisposable
 {
     private const string TrackUri = "spotify:track:one";
 

@@ -50,14 +50,120 @@ public sealed class SkipBuiltinTests
             Args = args,
         };
 
-    private static MusicQueueItem Item(string trackName, string? requestedBy) =>
+    private static MusicQueueItem Item(
+        string trackName,
+        string? requestedBy,
+        Guid? person = null
+    ) =>
         new(
             TrackName: trackName,
             Artist: "Artist",
             ImageUrl: null,
             DurationMs: 180_000,
-            RequestedBy: requestedBy
+            RequestedBy: requestedBy,
+            RequesterUserId: person
         );
+
+    [Theory]
+    [InlineData("1", 1)]
+    [InlineData("2", 0)]
+    public async Task Skip_N_counts_only_the_callers_own_requests_never_those_of_a_namesake(
+        string args,
+        int removals
+    )
+    {
+        Guid onKick = Guid.Parse("0192a000-0000-7000-8000-0000000ac0a1");
+        Guid onTwitch = Guid.Parse("0192a000-0000-7000-8000-0000000ac0a2");
+        IMusicService music = Substitute.For<IMusicService>();
+        music
+            .GetQueueAsync(Broadcaster.ToString(), Arg.Any<CancellationToken>())
+            .Returns(
+                new MusicQueue(
+                    null,
+                    [Item("Kick Pick", "Bamo", onKick), Item("Twitch Pick", "Bamo", onTwitch)]
+                )
+            );
+        music
+            .FindRequesterAsync("twitch", "twitch-42", Arg.Any<CancellationToken>())
+            .Returns(onTwitch);
+        music
+            .RemoveFromQueueAsync(Broadcaster.ToString(), 1, Arg.Any<CancellationToken>())
+            .Returns(true);
+        SkipBuiltin sut = new(
+            music,
+            TestBuiltinComposer.Create(),
+            MusicGateTestKit.Gate(holdsGrant: false),
+            new CooldownManager(TimeProvider.System)
+        );
+
+        Result<string> result = await sut.ExecuteAsync(Ctx(args, ViewerLevel));
+
+        result.Value.Should().NotContain("Kick Pick");
+        await music
+            .Received(removals)
+            .RemoveFromQueueAsync(Broadcaster.ToString(), 1, Arg.Any<CancellationToken>());
+        await music
+            .DidNotReceive()
+            .RemoveFromQueueAsync(Broadcaster.ToString(), 0, Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public async Task Bare_skip_by_a_viewer_never_skips_the_playing_song_of_a_namesake(
+        bool ownSong,
+        int skips
+    )
+    {
+        Guid caller = Guid.Parse("0192a000-0000-7000-8000-0000000ac0a2");
+        Guid namesake = Guid.Parse("0192a000-0000-7000-8000-0000000ac0a1");
+        IMusicService music = Substitute.For<IMusicService>();
+        music
+            .GetNowPlayingAsync(Broadcaster.ToString(), Arg.Any<CancellationToken>())
+            .Returns(
+                new NowPlaying(
+                    "Song",
+                    "Artist",
+                    null,
+                    null,
+                    1000,
+                    0,
+                    true,
+                    50,
+                    "Bamo",
+                    "spotify",
+                    RequesterUserId: ownSong ? caller : namesake
+                )
+            );
+        music
+            .FindRequesterAsync("twitch", "twitch-42", Arg.Any<CancellationToken>())
+            .Returns(caller);
+        music
+            .SkipAsync(
+                Broadcaster.ToString(),
+                "twitch-42",
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success());
+        SkipBuiltin sut = new(
+            music,
+            TestBuiltinComposer.Create(),
+            MusicGateTestKit.Gate(holdsGrant: false),
+            new CooldownManager(TimeProvider.System)
+        );
+
+        await sut.ExecuteAsync(Ctx(string.Empty, ViewerLevel));
+
+        await music
+            .Received(skips)
+            .SkipAsync(
+                Broadcaster.ToString(),
+                "twitch-42",
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            );
+    }
 
     [Fact]
     public async Task Skip_N_removes_the_callers_own_Nth_queued_request_and_never_touches_playback()
