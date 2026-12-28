@@ -99,7 +99,7 @@ describe('summary row visual balance', () => {
     const wrapper = mountRow({ trailing: '<button data-variant="ghost">Go</button>' });
     const trailing = wrapper.find('[data-slot="summary-row-trailing"]');
 
-    expect(trailing.classes()).toContain('pr-3');
+    expect(trailing.classes()).toContain('pr-(--row-pad-x)');
     expect(trailing.classes()).toContain(endGhost);
   });
 
