@@ -42,8 +42,30 @@ public sealed class RoomStepTests : IDisposable
     private readonly IModerationService _moderation = Substitute.For<IModerationService>();
     private readonly ITwitchChatApi _chat = Substitute.For<ITwitchChatApi>();
     private readonly ILockdownService _lockdown = Substitute.For<ILockdownService>();
+    private readonly ITwitchModerationApi _twitchModeration =
+        Substitute.For<ITwitchModerationApi>();
 
     public void Dispose() => _db.Dispose();
+
+    // The nearest level of a wrong value can be 0, which turns AutoMod off.
+    [Theory]
+    [InlineData("")]
+    [InlineData("{args.1}")]
+    [InlineData("-1")]
+    [InlineData("5")]
+    [InlineData("0.4")]
+    public async Task SetAutomodLevel_WithoutAValidLevel_LeavesAutoModAlone(string level)
+    {
+        SetAutomodLevelAction step = new(RoomOf(AuthEnums.Platform.Twitch));
+
+        ActionResult result = await step.ExecuteAsync(
+            Run(),
+            Step("set_automod_level", new() { ["automod_level"] = level })
+        );
+
+        result.ErrorCode.Should().Be("VALIDATION_FAILED");
+        _twitchModeration.ReceivedCalls().Should().BeEmpty();
+    }
 
     [Theory]
     [InlineData("  ", "SlowMode")]
@@ -107,6 +129,25 @@ public sealed class RoomStepTests : IDisposable
 
         result.Succeeded.Should().BeFalse("chat is still open");
         result.ErrorCode.Should().Be("LOCKDOWN_NOT_APPLIED");
+    }
+
+    [Fact]
+    public async Task ExtendLockdown_WithoutARunningOne_FailsAndNeverStartsOne()
+    {
+        _lockdown
+            .AddTimeAsync(Tenant, AuthEnums.Platform.Twitch, Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Failure<LockdownWindowStatus>(
+                    "No lockdown window is active here.",
+                    "NOT_FOUND"
+                )
+            );
+        ExtendLockdownAction step = new(RoomOf(AuthEnums.Platform.Twitch), TimeProvider.System);
+
+        ActionResult result = await step.ExecuteAsync(Run(), Step("extend_lockdown", new()));
+
+        result.ErrorCode.Should().Be("NOT_FOUND");
+        _lockdown.ReceivedCalls().Should().ContainSingle("only the extension is asked");
     }
 
     [Theory]
@@ -195,7 +236,8 @@ public sealed class RoomStepTests : IDisposable
             Substitute.For<IModerationListService>(),
             _chat,
             _lockdown,
-            new ActingModeratorResolverService(_db, Substitute.For<IModeratorChatReaders>())
+            new ActingModeratorResolverService(_db, Substitute.For<IModeratorChatReaders>()),
+            _twitchModeration
         );
     }
 

@@ -26,9 +26,27 @@ public sealed class PipelineRoomService(
     IModerationListService lists,
     ITwitchChatApi chat,
     ILockdownService lockdown,
-    IActingModeratorResolverService actingModerator
+    IActingModeratorResolverService actingModerator,
+    ITwitchModerationApi twitchModeration
 ) : IPipelineRoomService
 {
+    public async Task<Result> SetAutomodLevelAsync(
+        Guid broadcasterId,
+        int level,
+        CancellationToken ct = default
+    )
+    {
+        Result<Guid> signer = await TwitchOnlyAsync(broadcasterId, "AutoMod", ct);
+        if (signer.IsFailure)
+            return signer;
+
+        return await twitchModeration.UpdateAutoModSettingsAsync(
+            broadcasterId,
+            new(OverallLevel: level),
+            ct
+        );
+    }
+
     public async Task<Result> ClearChatAsync(Guid broadcasterId, CancellationToken ct = default)
     {
         Result<Guid> signer = await TwitchOnlyAsync(broadcasterId, "Clearing all chat", ct);
@@ -101,6 +119,18 @@ public sealed class PipelineRoomService(
             new(AuthEnums.Platform.Twitch, reason, controls),
             ct
         );
+    }
+
+    public async Task<Result<LockdownWindowStatus>> ExtendLockdownAsync(
+        Guid broadcasterId,
+        CancellationToken ct = default
+    )
+    {
+        Result<Guid> signer = await TwitchOnlyAsync(broadcasterId, "A lockdown", ct);
+        if (signer.IsFailure)
+            return signer.WithValue<LockdownWindowStatus>(default!);
+
+        return await lockdown.AddTimeAsync(broadcasterId, AuthEnums.Platform.Twitch, ct);
     }
 
     public Task<Result<LockdownWindowStatus>> EndLockdownAsync(

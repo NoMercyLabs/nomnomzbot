@@ -9,7 +9,6 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-using System.Globalization;
 using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
@@ -27,8 +26,6 @@ namespace NomNomzBot.Infrastructure.Moderation.PipelineActions;
 public sealed class StartLockdownAction(IPipelineRoomService room, TimeProvider time)
     : ICommandAction
 {
-    private const string MinutesVariable = "lockdown.minutes";
-
     private static readonly string[] ControlNames =
     [
         .. TwitchLockdownAdapter.DrivenControls.Select(control => control.ToString()),
@@ -36,7 +33,7 @@ public sealed class StartLockdownAction(IPipelineRoomService room, TimeProvider 
 
     public string ActionType => "start_lockdown";
 
-    public IReadOnlyList<string> OutputVariables => [MinutesVariable];
+    public IReadOnlyList<string> OutputVariables => [LockdownStepWords.MinutesVariable];
 
     public LocalizedText Category => new("pipeline.category.moderation");
 
@@ -88,9 +85,7 @@ public sealed class StartLockdownAction(IPipelineRoomService room, TimeProvider 
         if (started.IsFailure)
             return ModerationStep.Failed(ActionType, started);
 
-        double left = (started.Value.ExpiresAt - time.GetUtcNow()).TotalMinutes;
-        int minutes = (int)Math.Max(0, Math.Ceiling(left));
-        ctx.Variables[MinutesVariable] = minutes.ToString(CultureInfo.InvariantCulture);
+        int minutes = LockdownStepWords.StoreMinutesLeft(ctx, started.Value, time);
         return Report(started.Value, controls, minutes);
     }
 

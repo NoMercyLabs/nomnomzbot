@@ -23,7 +23,8 @@ namespace NomNomzBot.Infrastructure.Moderation.PipelineActions;
 /// </summary>
 internal static class PersonStep
 {
-    private const string UserIdField = "user_id";
+    public const string UserIdField = "user_id";
+
     private const string StateField = "state";
     private const string On = "on";
     private const string Off = "off";
@@ -71,9 +72,15 @@ internal static class PersonStep
         if (acted.IsFailure)
             return ModerationStepFailure.From(action.Type, acted);
 
+        Store(ctx, person);
+        return ActionResult.Success($"{person.DisplayName} {done}");
+    }
+
+    /// <summary>Keeps the viewer for later steps.</summary>
+    public static void Store(PipelineExecutionContext ctx, PipelinePerson person)
+    {
         ctx.Variables[UserIdVariable] = person.UserId;
         ctx.Variables[UserNameVariable] = person.DisplayName;
-        return ActionResult.Success($"{person.DisplayName} {done}");
     }
 
     /// <summary>Gives or takes a role. Anything but on or off is a failure, so a typo never takes a role away.</summary>

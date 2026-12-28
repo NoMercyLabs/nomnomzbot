@@ -64,6 +64,7 @@ public class ModerationController : BaseController
     private readonly IShoutoutSuggestionService _shoutoutSuggestions;
     private readonly IEventBus _eventBus;
     private readonly IOwnNameSpamRemovalService _ownNameSpamRemoval;
+    private readonly IAutoShoutoutSwitchService _autoShoutout;
 
     public ModerationController(
         IModerationService moderationService,
@@ -83,9 +84,11 @@ public class ModerationController : BaseController
         IEnumerable<ICommandAction> actions,
         IShoutoutSuggestionService shoutoutSuggestions,
         IEventBus eventBus,
-        IOwnNameSpamRemovalService ownNameSpamRemoval
+        IOwnNameSpamRemovalService ownNameSpamRemoval,
+        IAutoShoutoutSwitchService autoShoutout
     )
     {
+        _autoShoutout = autoShoutout;
         _eventBus = eventBus;
         _ownNameSpamRemoval = ownNameSpamRemoval;
         _shoutoutSuggestions = shoutoutSuggestions;
@@ -2183,12 +2186,9 @@ public class ModerationController : BaseController
         if (!Guid.TryParse(channelId, out Guid broadcasterId))
             return BadRequestResponse("Invalid channel id.");
 
-        Channel? channel = await _db.Channels.FirstOrDefaultAsync(c => c.Id == broadcasterId, ct);
-        if (channel is null)
-            return NotFoundResponse("Channel not found.");
-
-        channel.AutoShoutoutEnabled = request.Enabled;
-        await _db.SaveChangesAsync(ct);
+        Result saved = await _autoShoutout.SetAsync(broadcasterId, request.Enabled, ct);
+        if (saved.IsFailure)
+            return ResultResponse(saved);
         return NoContent();
     }
 
