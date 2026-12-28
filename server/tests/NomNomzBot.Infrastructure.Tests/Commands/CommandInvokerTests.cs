@@ -613,6 +613,30 @@ public sealed class CommandInvokerTests
         await h.Bots.DidNotReceiveWithAnyArgs().ResolveAsync(default);
     }
 
+    [Theory]
+    [InlineData("kick")]
+    [InlineData("youtube")]
+    public async Task Built_in_target_knows_which_platform_the_human_came_from(string provider)
+    {
+        Harness h = Build();
+        IBuiltinCommand builtin = AddBuiltin(h, "uptime", Result.Success("up 2h"));
+        InvocationContext context = new(
+            "4242",
+            "Viewer One",
+            "",
+            "reward",
+            Variables: new Dictionary<string, string> { ["user.provider"] = provider }
+        );
+
+        await h.Invoker.InvokeAsync(
+            Channel,
+            new BindingTarget(BindingTargetKind.Command, "uptime"),
+            context
+        );
+
+        RanWith(builtin).TriggeringPlatform.Should().Be(provider);
+    }
+
     [Fact]
     public async Task Unknown_built_in_is_not_found_and_sends_nothing()
     {
