@@ -28,7 +28,7 @@ public sealed class ChannelOnboardingBackfillSeederTests
     [Fact]
     public async Task Backfill_adds_missing_connections_promotes_only_owner_signed_in_tenants_and_is_idempotent()
     {
-        using AuthDbContext db = AuthTestBuilder.NewContext();
+        using AuthDbContext db = NewContextWithoutWriter();
 
         Channel onboarded = await SeedChannelAsync(db, "tw-1", "onboarded", isOnboarded: true);
         Channel ownerSignedIn = await SeedChannelAsync(db, "tw-2", "signedin", isOnboarded: false);
@@ -50,7 +50,7 @@ public sealed class ChannelOnboardingBackfillSeederTests
     [Fact]
     public async Task A_revoked_owner_grant_does_not_promote()
     {
-        using AuthDbContext db = AuthTestBuilder.NewContext();
+        using AuthDbContext db = NewContextWithoutWriter();
         Channel channel = await SeedChannelAsync(db, "tw-4", "revoked", isOnboarded: false);
         SeedTwitchGrant(db, channel.Id, "tw-4", deletedAt: FixedNow.UtcDateTime.AddDays(-1));
         await db.SaveChangesAsync();
@@ -59,7 +59,24 @@ public sealed class ChannelOnboardingBackfillSeederTests
 
         Channel after = await db.Channels.AsNoTracking().SingleAsync();
         after.IsOnboarded.Should().BeFalse();
-        (await db.PlatformConnections.CountAsync()).Should().Be(0);
+        AssertOpenedByModerator(await db.PlatformConnections.AsNoTracking().SingleAsync());
+    }
+
+    // The interceptor adds the connection with the channel; the previous version, whose rows this repairs, had none.
+    private static AuthDbContext NewContextWithoutWriter()
+    {
+        string database = AuthTestBuilder.SharedDatabase(Guid.NewGuid().ToString());
+        return new(
+            new DbContextOptionsBuilder<AuthDbContext>()
+                .UseSqlite($"{database};Foreign Keys=False")
+                .Options
+        );
+    }
+
+    private static void AssertOpenedByModerator(PlatformConnection connection)
+    {
+        connection.State.Should().Be(AuthEnums.PlatformConnectionState.OpenedByModerator);
+        connection.ConnectedAt.Should().BeNull();
     }
 
     private static async Task AssertBackfilledAsync(
@@ -74,7 +91,7 @@ public sealed class ChannelOnboardingBackfillSeederTests
             .PlatformConnections.AsNoTracking()
             .ToListAsync();
 
-        connections.Should().HaveCount(2);
+        connections.Should().HaveCount(3);
 
         Channel first = channels.Single(c => c.Id == onboarded.Id);
         first.BotJoinedAt.Should().BeNull("a connection backfill does not invent a join time");
@@ -97,7 +114,7 @@ public sealed class ChannelOnboardingBackfillSeederTests
         Channel untouched = channels.Single(c => c.Id == moderatorOnly.Id);
         untouched.IsOnboarded.Should().BeFalse();
         untouched.BotJoinedAt.Should().BeNull();
-        connections.Should().NotContain(p => p.ChannelId == moderatorOnly.Id);
+        AssertOpenedByModerator(connections.Single(p => p.ChannelId == moderatorOnly.Id));
     }
 
     // Mirrors SeedRunner: the seeder leaves its writes tracked and the runner commits them.
