@@ -20,6 +20,7 @@ import ListSort from '@/components/layout/ListSort.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
+import { humanize } from '@/lib/text';
 
 const props = defineProps<{ tenantId: string }>();
 
@@ -68,7 +69,7 @@ const state = usePanelState(members, (page) =>
       :key="row.userId"
       data-member-row
       :title="row.displayName"
-      :detail="t(`dashboard.admin.tenants.members.relation.${row.relation}`, row.relation)"
+      :detail="t(`dashboard.admin.tenants.members.relation.${row.relation}`, humanize(row.relation))"
     />
   </ListPanel>
 </template>

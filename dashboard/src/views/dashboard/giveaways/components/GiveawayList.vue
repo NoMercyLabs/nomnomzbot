@@ -22,6 +22,7 @@ import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import type { ListSortWithControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { errorText } from '@/lib/errors';
+import { humanize } from '@/lib/text';
 
 import { statusTone, type GiveawaySort } from '../giveawayStatus';
 import GiveawayCreateDialog from './GiveawayCreateDialog.vue';
@@ -94,7 +95,7 @@ function removeGiveaway(row: Giveaway, close: () => void): void {
     <template #end="{ row }">
       <StatusBadge
         :tone="statusTone(row.status)"
-        :label="$t(`dashboard.giveaways.status.${row.status}`, row.status)"
+        :label="$t(`dashboard.giveaways.status.${row.status}`, humanize(row.status))"
       />
     </template>
     <template #editor="{ row, close }">

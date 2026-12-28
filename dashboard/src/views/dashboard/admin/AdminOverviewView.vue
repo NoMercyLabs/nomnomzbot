@@ -21,6 +21,7 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import StatStrip from '@/components/layout/StatStrip.vue';
 import StatTile from '@/components/layout/StatTile.vue';
 import { usePanelState } from '@/composables/usePanelState';
+import { humanize } from '@/lib/text';
 
 import BrokenChannelsNotice from './components/BrokenChannelsNotice.vue';
 
@@ -40,7 +41,7 @@ const healthy = computed<boolean>(() => stats.data.value?.systemStatus === 'heal
 const statusLabel = computed<string>(() => {
   const status = stats.data.value?.systemStatus ?? '';
 
-  return t(`dashboard.admin.overview.status.${status}`, status);
+  return t(`dashboard.admin.overview.status.${status}`, humanize(status));
 });
 
 const uptime = computed<string>(() => {

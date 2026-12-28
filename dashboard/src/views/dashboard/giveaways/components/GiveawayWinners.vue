@@ -33,6 +33,7 @@ import { Button } from '@/components/ui/button';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
+import { humanize } from '@/lib/text';
 
 const props = defineProps<{ giveawayId: string }>();
 
@@ -48,7 +49,7 @@ const reveal = useRevealWinnerCode(() => props.giveawayId);
 const codes = ref<Record<string, string>>({});
 
 function statusOf(winner: GiveawayWinner): string {
-  return t(`dashboard.giveaways.winnerStatus.${winner.status}`, winner.status);
+  return t(`dashboard.giveaways.winnerStatus.${winner.status}`, humanize(winner.status));
 }
 
 function detailOf(winner: GiveawayWinner): string | undefined {

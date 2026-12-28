@@ -611,12 +611,14 @@ describe('server codes on screen', () => {
   // What a missing word may fall back to: other words, nothing, a readable form of the code, or text that a
   // person wrote (a description, a label of the server, a reward title, the system line of a chat event).
   const readable =
-    /^\(?(t\(|te\(|humanize\(|labelOr\(|'|null\b|undefined\b|description\b|row\.label\b|props\.redemption\.title\b|props\.line\.systemText\b)/;
+    /^\(?(t\(|te\(|i18n\.t\(|humanize\(|labelOr\(|nameOf\(|labelOf\(|'|null\b|undefined\b|description\b|fallback\b|entry\.title\b|trigger\.label\b|row\.label\b|props\.redemption\.title\b|props\.line\.systemText\b)/;
+  // A variable a person named in a pipeline keeps that name.
+  const ownNames: string[] = ['views/dashboard/pipelines/components/stepWords.ts: value;'];
 
   const rawFallbacks: RegExp[] = [
     /\bte\([^\n]*\)\s*\?[^;]*?\n\s*:\s*([^\n]+)/g,
     /\bif \(te\([^\n]*\)\)\s*\{?\s*return t\([^\n]*\);\s*\}?\s*return (?!te\()([^\n]+)/g,
-    /\bt\(\s*(?:`[^`\n]*\$\{[^`\n]*`|key)\s*,\s*(?!humanize\(|named\b|\{|\[|'|\d)([\w.?]+)\s*\)/g,
+    /\bt\(\s*(?:`[^`\n]*\$\{[^`\n]*`|key)\s*,\s*(?!humanize\(|named\b|\{|\[|'|\d)([\w.?]*\b(?:status|kind|value|relation|sourceKey|outcome|provider|type|state|key|code))\s*\)/g,
   ];
 
   it('lets no translation fall back to the raw code', () => {

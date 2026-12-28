@@ -17,6 +17,7 @@ import { useI18n } from 'vue-i18n';
 import type { PollHistoryItem, PollHistoryOption } from '@/api/liveOps';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import { useFormattedTime } from '@/composables/useTime';
+import { humanize } from '@/lib/text';
 
 import Trophy from '~icons/nnz/trophy';
 
@@ -31,11 +32,11 @@ const { t, n } = useI18n();
 const winner = computed(() => winnerOf(props.item));
 const date = useFormattedTime(() => props.item.startedAt, 'date');
 const statusLabel = computed(() =>
-  t(`dashboard.polls.status.${props.item.status.toLowerCase()}`, props.item.status),
+  t(`dashboard.polls.status.${props.item.status.toLowerCase()}`, humanize(props.item.status)),
 );
 
 const meta = computed(() =>
-  [t(`dashboard.polls.kind.${props.item.kind}`, props.item.kind), date.value].join(' · '),
+  [t(`dashboard.polls.kind.${props.item.kind}`, humanize(props.item.kind)), date.value].join(' · '),
 );
 
 function percentLabel(option: PollHistoryOption): string {

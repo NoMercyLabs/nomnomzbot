@@ -122,7 +122,7 @@ const outcomeText = computed<string>(() => {
 });
 
 function statusLabel(value: string): string {
-  return t(`dashboard.admin.system.status.${value}`, value);
+  return t(`dashboard.admin.system.status.${value}`, humanize(value));
 }
 
 function statusTone(value: string): StatusTone {
