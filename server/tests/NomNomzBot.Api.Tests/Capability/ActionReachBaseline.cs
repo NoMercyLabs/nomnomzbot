@@ -19,7 +19,7 @@ namespace NomNomzBot.Api.Tests.Capability;
 public static class ActionReachBaseline
 {
     /// <summary>The number of missing steps. Lower it with each step that is built; never raise it.</summary>
-    public const int MissingStepCeiling = 9;
+    public const int MissingStepCeiling = 8;
 
     private static readonly ActionReach Setup = ActionReach.Without(NoStepReason.AccountSetup);
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
@@ -121,7 +121,7 @@ public static class ActionReachBaseline
             { "PUT economy/earning-rules", Content },
             { "DELETE economy/earning-rules/{}", Content },
             // Also the only on and off switch of a game.
-            { "PUT economy/games", Missing208 },
+            { "PUT economy/games", By("switch_game") },
             { "POST economy/games/consent", OwnData },
             { "DELETE economy/games/consent/{}", OwnData },
             { "POST economy/games/{}/play", By("play_game") },

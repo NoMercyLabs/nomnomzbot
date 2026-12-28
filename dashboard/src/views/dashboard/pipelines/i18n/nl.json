@@ -609,6 +609,7 @@
             "run_code": "code, javascript, script",
             "run_pipeline": "pipeline aanroepen, pipeline starten",
             "show_media": "afbeelding tonen, video tonen, gif",
+            "switch_game": "spel aanzetten, spel uitzetten, inschakelen, uitschakelen, gokken",
             "switch_timer": "timer aanzetten, timer uitzetten, inschakelen, uitschakelen",
             "switch_command": "commando aanzetten, commando uitzetten, inschakelen, uitschakelen",
             "switch_chat_trigger": "trigger aanzetten, trigger uitzetten, inschakelen, uitschakelen",

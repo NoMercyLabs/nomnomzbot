@@ -3188,6 +3188,10 @@
     <string name="pipelines_block_switch_chat_trigger">Chattrigger schakelen</string>
     <string name="pipelines_block_switch_builtin">Ingebouwd commando schakelen</string>
     <string name="pipelines_block_switch_feature">Functie schakelen</string>
+    <string name="pipelines_block_switch_game">Spel schakelen</string>
+    <string name="pipeline_switch_game_description">Zet een spel aan of uit</string>
+    <string name="pipeline_switch_game_game_type_help">Het spel dat je schakelt. De inzet, kansen en limieten blijven gelijk.</string>
+    <string name="pipeline_switch_game_state_help">Aan, uit, of andersom: aan wordt uit, en uit wordt aan.</string>
     <string name="pipelines_field_reward">Beloning</string>
     <string name="pipelines_field_cost">Prijs in punten</string>
     <string name="pipelines_field_state">Stand</string>
