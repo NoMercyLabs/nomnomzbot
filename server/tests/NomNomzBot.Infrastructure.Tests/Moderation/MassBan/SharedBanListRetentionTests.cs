@@ -88,16 +88,21 @@ public sealed class SharedBanListRetentionTests
         (await TrimAsync(world)).Should().Be(1);
     }
 
-    [Fact]
-    public async Task A_list_that_still_waits_stays()
+    [Theory]
+    [InlineData(89, 1)]
+    [InlineData(91, 0)]
+    public async Task A_list_that_never_ran_goes_ninety_days_after_it_was_asked_for(
+        int days,
+        int listsLeft
+    )
     {
         MassBanTestWorld world = new();
         await AddListAsync(world, completed: false, processed: false);
 
-        world.Clock.Advance(TimeSpan.FromDays(91));
+        world.Clock.Advance(TimeSpan.FromDays(days));
+        await TrimAsync(world);
 
-        (await TrimAsync(world)).Should().Be(0);
-        (await world.Db.MassBanBatches.CountAsync()).Should().Be(1);
+        (await world.Db.MassBanBatches.CountAsync()).Should().Be(listsLeft);
     }
 
     [Fact]

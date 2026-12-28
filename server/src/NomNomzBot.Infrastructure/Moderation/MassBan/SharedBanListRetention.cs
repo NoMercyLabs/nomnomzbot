@@ -53,7 +53,8 @@ internal static class SharedBanListRetention
         return ended.Count;
     }
 
-    // A list without an end still waits for the stream or is at work. One that is being taken back is not done either.
+    // A list without an end counts from its request: one that waited this long for a stream or an answer must not act
+    // on people any more. One that is being taken back stays until that is done.
     private static IQueryable<MassBanBatch> Ended(
         IQueryable<MassBanBatch> batches,
         DateTime endedBefore
@@ -61,11 +62,6 @@ internal static class SharedBanListRetention
         batches
             .Where(batch =>
                 (batch.CompletedAt ?? batch.DeclinedAt ?? batch.RequestedAt) <= endedBefore
-            )
-            .Where(batch =>
-                batch.CompletedAt != null
-                || batch.DeclinedAt != null
-                || batch.Targets.All(target => target.ProcessedAt != null)
             )
             .Where(batch =>
                 !batch.Targets.Any(target => target.Banned && target.NextAttemptAt != null)

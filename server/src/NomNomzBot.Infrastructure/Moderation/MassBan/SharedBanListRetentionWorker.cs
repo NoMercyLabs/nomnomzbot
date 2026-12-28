@@ -28,7 +28,10 @@ public sealed class SharedBanListRetentionWorker(
     ILogger<SharedBanListRetentionWorker> logger
 ) : BackgroundService
 {
-    /// <summary>How long an ended list is kept. Not a setting: the privacy policy promises this number.</summary>
+    /// <summary>
+    /// How long a list is kept after it ended, or after it was asked for when it never ran. Not a setting: the
+    /// privacy policy promises this number.
+    /// </summary>
     internal const int RetentionDays = 90;
 
     private static readonly TimeSpan Interval = TimeSpan.FromDays(1);
