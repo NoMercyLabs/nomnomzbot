@@ -19,7 +19,7 @@ namespace NomNomzBot.Api.Tests.Capability;
 public static class ActionReachBaseline
 {
     /// <summary>The number of missing steps. Lower it with each step that is built; never raise it.</summary>
-    public const int MissingStepCeiling = 44;
+    public const int MissingStepCeiling = 35;
 
     private static readonly ActionReach Setup = ActionReach.Without(NoStepReason.AccountSetup);
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
@@ -155,15 +155,15 @@ public static class ActionReachBaseline
             { "DELETE federation/opt-ins/{}", Setup },
             { "POST games/sessions", By("start_live_game") },
             { "DELETE games/sessions/{}", By("cancel_live_game") },
-            { "POST guest-star/session", Missing208 },
-            { "DELETE guest-star/sessions/{}", Missing208 },
-            { "POST guest-star/sessions/{}/invites", Missing208 },
-            { "DELETE guest-star/sessions/{}/invites/{}", Missing208 },
-            { "POST guest-star/sessions/{}/slots", Missing208 },
-            { "DELETE guest-star/sessions/{}/slots/{}", Missing208 },
-            { "PATCH guest-star/sessions/{}/slots/{}", Missing208 },
-            { "PATCH guest-star/sessions/{}/slots/{}/settings", Missing208 },
-            { "PUT guest-star/settings", Missing208 },
+            { "POST guest-star/session", By("guest_star_session") },
+            { "DELETE guest-star/sessions/{}", By("guest_star_session") },
+            { "POST guest-star/sessions/{}/invites", By("guest_star_invite") },
+            { "DELETE guest-star/sessions/{}/invites/{}", By("guest_star_invite") },
+            { "POST guest-star/sessions/{}/slots", By("guest_star_slot") },
+            { "DELETE guest-star/sessions/{}/slots/{}", By("guest_star_slot") },
+            { "PATCH guest-star/sessions/{}/slots/{}", By("guest_star_slot") },
+            { "PATCH guest-star/sessions/{}/slots/{}/settings", By("guest_star_slot_settings") },
+            { "PUT guest-star/settings", By("guest_star_settings") },
             { "POST import/streamelements", Content },
             { "DELETE integrations", Setup },
             { "DELETE integrations/spotify/credentials", Setup },
