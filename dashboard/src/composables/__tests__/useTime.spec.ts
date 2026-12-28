@@ -72,11 +72,11 @@ describe('useTime', () => {
   it('writes the same moment differently once the language switches', () => {
     const time = inComponent(() => useTime());
 
-    expect(time.time(START)).toBe('2:05 PM');
+    expect(time.dateShort(START)).toBe('Oct\u00A018');
 
     i18n.global.locale.value = 'nl';
 
-    expect(time.time(START)).toBe('14:05');
+    expect(time.dateShort(START)).toBe('18\u00A0okt');
   });
 });
 

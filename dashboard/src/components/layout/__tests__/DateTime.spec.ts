@@ -33,9 +33,9 @@ describe('DateTime', () => {
     const wrapper = render({ value: MOMENT, variant: 'time' });
     const time = wrapper.get('time');
 
-    expect(time.text()).toBe('2:05 PM');
+    expect(time.text()).toBe('14:05');
     expect(time.attributes('datetime')).toBe('2026-10-18T14:05:03.000Z');
-    expect(time.attributes('title')).toBe('October\u00A018,\u00A02026 at 2:05:03 PM');
+    expect(time.attributes('title')).toBe('October\u00A018,\u00A02026 at 14:05:03');
   });
 
   it('re-renders in the new language when the locale switches', async () => {

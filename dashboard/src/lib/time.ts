@@ -15,10 +15,21 @@ import { keysOf, merge } from '@/lib/array';
 import { unbroken } from '@/lib/text';
 
 // The clock every time on screen uses, kept on this device: the one the language would pick, or always 12 or
-// 24 hours. The chat Display panel sets it.
+// 24 hours, which it is without a choice. The chat Display panel sets it.
 export type ClockHours = 'language' | '12' | '24';
 
-export const clockHours = useLocalStorage<ClockHours>('nnz.clock.hours', 'language');
+// A clock picked in chat before the other pages read it counts before Chat is opened. Only read here.
+const chatDisplay = useLocalStorage<{ timestamps?: ClockHours | 'off' }>('nnz.chat.display', {}, {
+  writeDefaults: false,
+});
+const inChat = chatDisplay.value.timestamps;
+
+export const clockHours = useLocalStorage<ClockHours>(
+  'nnz.clock.hours',
+  inChat && inChat !== 'off'
+    ? inChat
+    : '24',
+);
 
 const CLOCK_OPTIONS = {
   language: {},
