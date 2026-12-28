@@ -28,7 +28,7 @@ public sealed class ObsBridgeStateBroadcastHandlerTests
     {
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
         Guid channel = Guid.CreateVersion7();
-        ObsBridgeStateBroadcastHandler handler = new(notifier);
+        ObsBridgeStateBroadcastHandler handler = new(notifier, Controllers.ApiTestDbContext.New());
 
         await handler.HandleAsync(
             new()
@@ -58,7 +58,7 @@ public sealed class ObsBridgeStateBroadcastHandlerTests
     {
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
         Guid channel = Guid.CreateVersion7();
-        ObsBridgeStateBroadcastHandler handler = new(notifier);
+        ObsBridgeStateBroadcastHandler handler = new(notifier, Controllers.ApiTestDbContext.New());
 
         await handler.HandleAsync(
             new()
@@ -82,7 +82,7 @@ public sealed class ObsBridgeStateBroadcastHandlerTests
     public async Task A_platform_level_event_never_reaches_the_hub()
     {
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
-        ObsBridgeStateBroadcastHandler handler = new(notifier);
+        ObsBridgeStateBroadcastHandler handler = new(notifier, Controllers.ApiTestDbContext.New());
 
         await handler.HandleAsync(
             new()

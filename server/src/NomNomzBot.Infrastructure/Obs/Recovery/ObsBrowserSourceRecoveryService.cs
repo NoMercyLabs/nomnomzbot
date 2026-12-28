@@ -16,6 +16,7 @@ using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Obs.Dtos;
 using NomNomzBot.Application.Obs.Services;
 using NomNomzBot.Application.Widgets.Services;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Obs.Recovery;
 
@@ -52,6 +53,8 @@ public sealed class ObsBrowserSourceRecoveryService : IObsBrowserSourceRecoveryS
         CancellationToken ct = default
     )
     {
+        // One OBS and one set of overlays per streamer: both are kept under the main channel.
+        broadcasterId = await ConfigOwner.ResolveAsync(_db, broadcasterId, ct);
         Result<IReadOnlyList<ObsBrowserSourceDto>> listed = await _obs.GetBrowserSourcesAsync(
             broadcasterId,
             ct

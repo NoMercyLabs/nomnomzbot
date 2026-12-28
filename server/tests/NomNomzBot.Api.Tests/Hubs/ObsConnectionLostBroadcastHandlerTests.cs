@@ -25,9 +25,10 @@ public sealed class ObsConnectionLostBroadcastHandlerTests
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
         Guid channel = Guid.CreateVersion7();
 
-        await new ObsConnectionLostBroadcastHandler(notifier).HandleAsync(
-            new() { BroadcasterId = channel }
-        );
+        await new ObsConnectionLostBroadcastHandler(
+            notifier,
+            Controllers.ApiTestDbContext.New()
+        ).HandleAsync(new() { BroadcasterId = channel });
 
         await notifier
             .Received(1)
@@ -48,9 +49,10 @@ public sealed class ObsConnectionLostBroadcastHandlerTests
     {
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
 
-        await new ObsConnectionLostBroadcastHandler(notifier).HandleAsync(
-            new() { BroadcasterId = Guid.Empty }
-        );
+        await new ObsConnectionLostBroadcastHandler(
+            notifier,
+            Controllers.ApiTestDbContext.New()
+        ).HandleAsync(new() { BroadcasterId = Guid.Empty });
 
         await notifier
             .DidNotReceive()

@@ -28,6 +28,7 @@ public sealed class ObsStreamingStateAutomationEventDescriptor : IAutomationEven
     public string PublicName => "obs.streaming.changed";
     public string Description => "The broadcaster's OBS streaming output started or stopped.";
     public Type DomainEventType => typeof(ObsStreamingStateChangedEvent);
+    public bool ReachesLinkedChannels => true;
 
     public object ProjectPayload(DomainEventBase domainEvent)
     {
@@ -47,6 +48,7 @@ public sealed class ObsRecordingStateAutomationEventDescriptor : IAutomationEven
     public string Description =>
         "The broadcaster's OBS recording output started, stopped, paused, or resumed.";
     public Type DomainEventType => typeof(ObsRecordingStateChangedEvent);
+    public bool ReachesLinkedChannels => true;
 
     public object ProjectPayload(DomainEventBase domainEvent)
     {
@@ -65,6 +67,7 @@ public sealed class ObsMuteStateAutomationEventDescriptor : IAutomationEventDesc
     public string PublicName => "obs.mute.changed";
     public string Description => "One of the broadcaster's OBS audio inputs was muted or unmuted.";
     public Type DomainEventType => typeof(ObsInputMuteStateChangedEvent);
+    public bool ReachesLinkedChannels => true;
 
     public object ProjectPayload(DomainEventBase domainEvent)
     {

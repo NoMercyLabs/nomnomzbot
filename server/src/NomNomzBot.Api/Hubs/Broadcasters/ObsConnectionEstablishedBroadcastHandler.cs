@@ -21,28 +21,26 @@ namespace NomNomzBot.Api.Hubs.Broadcasters;
 /// instead of waiting for a future start/stop event. Mirrors the bridge-state forwarder; a
 /// platform-level event (no channel) never reaches the hub.
 /// </summary>
-public sealed class ObsConnectionEstablishedBroadcastHandler
-    : IEventHandler<ObsConnectionEstablishedEvent>
+public sealed class ObsConnectionEstablishedBroadcastHandler(
+    IDashboardNotifier notifier,
+    Application.Abstractions.Persistence.IApplicationDbContext db
+) : IEventHandler<ObsConnectionEstablishedEvent>
 {
-    private readonly IDashboardNotifier _notifier;
-
-    public ObsConnectionEstablishedBroadcastHandler(IDashboardNotifier notifier) =>
-        _notifier = notifier;
-
-    public Task HandleAsync(ObsConnectionEstablishedEvent @event, CancellationToken ct = default)
-    {
-        if (@event.BroadcasterId == Guid.Empty)
-            return Task.CompletedTask;
-
-        return _notifier.SendObsLiveStateAsync(
-            @event.BroadcasterId.ToString(),
-            new(
-                @event.BroadcasterId.ToString(),
-                @event.Streaming,
-                @event.Recording,
-                @event.OccurredAt.ToString("O")
-            ),
+    public Task HandleAsync(ObsConnectionEstablishedEvent @event, CancellationToken ct = default) =>
+        StreamerDashboards.PushAsync(
+            db,
+            @event.BroadcasterId,
+            channel =>
+                notifier.SendObsLiveStateAsync(
+                    channel,
+                    new(
+                        channel,
+                        @event.Streaming,
+                        @event.Recording,
+                        @event.OccurredAt.ToString("O")
+                    ),
+                    ct
+                ),
             ct
         );
-    }
 }

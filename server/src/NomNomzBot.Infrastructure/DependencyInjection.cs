@@ -1814,10 +1814,14 @@ public static class DependencyInjection
         services.AddSingleton<Obs.Transport.ObsTransportRouter>();
         services.AddSingleton<Application.Obs.Services.IObsTransport>(
             provider => new Obs.Transport.BroadcastGuardedObsTransport(
-                provider.GetRequiredService<Obs.Transport.ObsTransportRouter>(),
+                new Obs.Transport.MainChannelObsTransport(
+                    provider.GetRequiredService<Obs.Transport.ObsTransportRouter>(),
+                    provider.GetRequiredService<Platform.MainChannelLookup>()
+                ),
                 provider.GetRequiredService<Obs.ObsBroadcastRight>()
             )
         );
+        services.AddSingleton<Platform.MainChannelLookup>();
         services.AddSingleton<Obs.ObsBroadcastRight>();
         services.AddBroadcastGuardedSaves();
         services.AddSingleton<
@@ -1844,10 +1848,13 @@ public static class DependencyInjection
         // per-channel Mode router that IS the IVtsTransport. The interactive authorizer is scoped.
         services.AddSingleton<Vts.Transport.DirectVtsTransport>();
         services.AddSingleton<Vts.Transport.BridgeVtsTransport>();
-        services.AddSingleton<
-            Application.Vts.Services.IVtsTransport,
-            Vts.Transport.VtsTransportRouter
-        >();
+        services.AddSingleton<Vts.Transport.VtsTransportRouter>();
+        services.AddSingleton<Application.Vts.Services.IVtsTransport>(
+            provider => new Vts.Transport.MainChannelVtsTransport(
+                provider.GetRequiredService<Vts.Transport.VtsTransportRouter>(),
+                provider.GetRequiredService<Platform.MainChannelLookup>()
+            )
+        );
         services.AddScoped<
             Application.Vts.Services.IVtsPluginAuthorizer,
             Vts.Transport.VtsPluginAuthorizer

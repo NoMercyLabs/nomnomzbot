@@ -9,28 +9,36 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Obs.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 
 namespace NomNomzBot.Api.Hubs.Broadcasters;
 
 /// <summary>
-/// Tells the channel's dashboards that the direct OBS link closed, so the OBS page reads the connection again
+/// Tells the streamer's dashboards that the direct OBS link closed, so the OBS page reads the connection again
 /// instead of showing the last known state. An event without a channel never reaches the hub.
 /// </summary>
-public sealed class ObsConnectionLostBroadcastHandler(IDashboardNotifier notifier)
-    : IEventHandler<ObsConnectionLostEvent>
+public sealed class ObsConnectionLostBroadcastHandler(
+    IDashboardNotifier notifier,
+    IApplicationDbContext db
+) : IEventHandler<ObsConnectionLostEvent>
 {
-    public Task HandleAsync(ObsConnectionLostEvent @event, CancellationToken ct = default)
-    {
-        if (@event.BroadcasterId == Guid.Empty)
-            return Task.CompletedTask;
-
-        string channel = @event.BroadcasterId.ToString();
-        return notifier.SendObsLiveStateAsync(
-            channel,
-            new(channel, Streaming: false, Recording: false, @event.OccurredAt.ToString("O")),
+    public Task HandleAsync(ObsConnectionLostEvent @event, CancellationToken ct = default) =>
+        StreamerDashboards.PushAsync(
+            db,
+            @event.BroadcasterId,
+            channel =>
+                notifier.SendObsLiveStateAsync(
+                    channel,
+                    new(
+                        channel,
+                        Streaming: false,
+                        Recording: false,
+                        @event.OccurredAt.ToString("O")
+                    ),
+                    ct
+                ),
             ct
         );
-    }
 }

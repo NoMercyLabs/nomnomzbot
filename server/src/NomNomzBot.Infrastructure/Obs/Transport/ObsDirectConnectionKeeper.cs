@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Obs.Transport;
 
@@ -76,6 +77,13 @@ public sealed class ObsDirectConnectionKeeper : BackgroundService
                 .ObsConnections.Where(c => c.IsEnabled && c.Mode == "direct")
                 .Select(c => new DialTarget(c.BroadcasterId, c.Host, c.Port, c.PasswordCipher))
                 .ToListAsync(ct);
+            // An old row of a linked channel would open a second link to the same OBS: every event twice.
+            List<Guid> main = await ConfigOwner.OnlyMainChannelsAsync(
+                db,
+                [.. targets.Select(target => target.BroadcasterId)],
+                ct
+            );
+            targets.RemoveAll(target => !main.Contains(target.BroadcasterId));
         }
 
         List<Guid> channels = [.. targets.Select(target => target.BroadcasterId)];

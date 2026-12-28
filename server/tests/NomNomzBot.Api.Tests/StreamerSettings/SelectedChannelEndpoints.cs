@@ -129,8 +129,6 @@ internal static class SelectedChannelEndpoints
             [$"{Channel}/chat-polls/*"] = OneForAllPlatformsLater,
             [$"{Channel}/client-flags"] = OneForAllPlatformsLater,
             [$"{Channel}/moderation/shoutout-overrides/*"] = OneForAllPlatformsLater,
-            [$"{Channel}/obs/*"] = OneForAllPlatformsLater,
-            [$"{Channel}/vts/*"] = OneForAllPlatformsLater,
             ["viewers/{viewerId}/data/*"] = OneForAllPlatformsLater,
         };
 

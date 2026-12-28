@@ -133,6 +133,8 @@ public sealed class AuthSessionEndpointTests : IAsyncLifetime
         SessionTokensDto login = await _host.LoginAsync(Viewer, null);
         await _host.SeedAsync(async db =>
         {
+            // The switch counts for one connection, so the delete must run on the same one.
+            await db.Database.OpenConnectionAsync();
             await db.Database.ExecuteSqlRawAsync("PRAGMA foreign_keys = OFF");
             await db.Users.Where(u => u.Id == Viewer).ExecuteDeleteAsync();
         });

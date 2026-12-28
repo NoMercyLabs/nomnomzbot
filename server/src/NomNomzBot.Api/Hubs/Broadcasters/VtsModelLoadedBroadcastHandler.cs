@@ -9,6 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Vts.Events;
 
@@ -16,24 +17,29 @@ namespace NomNomzBot.Api.Hubs.Broadcasters;
 
 /// <summary>
 /// Another model has other hotkeys and expressions. A model load inside VTube Studio reaches the
-/// dashboards as a status frame, which makes them read the lists again.
+/// streamer's dashboards as a status frame, which makes them read the lists again.
 /// </summary>
-public sealed class VtsModelLoadedBroadcastHandler : IEventHandler<VtsEventReceived>
+public sealed class VtsModelLoadedBroadcastHandler(
+    IDashboardNotifier notifier,
+    IApplicationDbContext db
+) : IEventHandler<VtsEventReceived>
 {
     private const string ModelLoaded = "ModelLoadedEvent";
 
-    private readonly IDashboardNotifier _notifier;
-
-    public VtsModelLoadedBroadcastHandler(IDashboardNotifier notifier) => _notifier = notifier;
-
     public Task HandleAsync(VtsEventReceived @event, CancellationToken ct = default)
     {
-        if (@event.BroadcasterId == Guid.Empty || @event.EventType != ModelLoaded)
+        if (@event.EventType != ModelLoaded)
             return Task.CompletedTask;
 
-        return _notifier.SendVtsStatusAsync(
-            @event.BroadcasterId.ToString(),
-            new(@event.BroadcasterId.ToString(), "connected", @event.OccurredAt.ToString("O")),
+        return StreamerDashboards.PushAsync(
+            db,
+            @event.BroadcasterId,
+            channel =>
+                notifier.SendVtsStatusAsync(
+                    channel,
+                    new(channel, "connected", @event.OccurredAt.ToString("O")),
+                    ct
+                ),
             ct
         );
     }

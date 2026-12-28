@@ -29,7 +29,7 @@ public sealed class VtsModelLoadedBroadcastHandlerTests
     {
         IDashboardNotifier notifier = Substitute.For<IDashboardNotifier>();
         Guid channel = Guid.CreateVersion7();
-        VtsModelLoadedBroadcastHandler handler = new(notifier);
+        VtsModelLoadedBroadcastHandler handler = new(notifier, Controllers.ApiTestDbContext.New());
 
         await handler.HandleAsync(
             new()
