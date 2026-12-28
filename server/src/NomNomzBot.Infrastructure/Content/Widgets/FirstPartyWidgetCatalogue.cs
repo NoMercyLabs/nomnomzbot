@@ -542,7 +542,8 @@ public static class FirstPartyWidgetCatalogue
             effective[AnchorSettingKey] =
                 TextOf(saved, "position") ?? TextOf(effective, AnchorSettingKey) ?? place;
         if (
-            TextOf(saved, EdgeOffsetSettingKey) is null
+            widget.DefaultSettings.ContainsKey(EdgeOffsetSettingKey)
+            && TextOf(saved, EdgeOffsetSettingKey) is null
             && TextOf(effective, EdgeOffsetSettingKey)
                 == TextOf(widget.DefaultSettings, EdgeOffsetSettingKey)
         )

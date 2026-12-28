@@ -14,6 +14,21 @@
 import { onMounted, onUnmounted, ref } from 'vue';
 
 const settings = NomNomz.defineSettings({
+  anchor: field.select('center', {
+    'top-left': 'Top left',
+    top: 'Top',
+    'top-right': 'Top right',
+    left: 'Left',
+    center: 'Center',
+    right: 'Right',
+    'bottom-left': 'Bottom left',
+    bottom: 'Bottom',
+    'bottom-right': 'Bottom right',
+  }, {
+    label: 'Position on screen',
+    help: 'Which edge or corner of the browser source this overlay sticks to.',
+    section: 'Layout',
+  }),
   defaultWidth: field.number(480, {
     label: 'Width (px)',
     help: 'How wide a pop is when the step does not set a width. Counted in pixels of the browser source.',
@@ -62,6 +77,8 @@ interface Pop {
 }
 
 const LEAVE_MS = 300;
+/** The room between a pop and the edge it sticks to, in pixels. */
+const EDGE_GAP = 32;
 const FITS = ['contain', 'cover', 'fill'];
 const ANIMATIONS = ['pop', 'fade', 'slide_up', 'none'];
 
@@ -85,16 +102,28 @@ function choose(asked: string | null | undefined, allowed: string[], fallback: s
     : fallback;
 }
 
-/** Pixels of the browser source from its top left corner; with no x or y the pop is centered on that axis. */
+/** Where a pop starts on one axis: at the step's own pixel, else at the edge or in the middle, also after a resize. */
+function startOf(asked: number | null | undefined, size: number, near: boolean, far: boolean): string {
+  if (typeof asked === 'number')
+    return `${asked}px`;
+
+  if (near)
+    return `${EDGE_GAP}px`;
+
+  return far
+    ? `calc(100% - ${size + EDGE_GAP}px)`
+    : `calc(50% - ${Math.round(size / 2)}px)`;
+}
+
+/** The step's x and y count from the top left corner of the browser source. */
 function boxOf(event: NnzWidgetEventMap['media_pop_show'], fit: string): Record<string, string> {
+  const { anchor } = settings;
   const width = event.width ?? settings.defaultWidth;
   const height = event.height ?? settings.defaultHeight;
-  const left = event.x ?? Math.round((window.innerWidth - width) / 2);
-  const top = event.y ?? Math.round((window.innerHeight - height) / 2);
 
   return {
-    left: `${left}px`,
-    top: `${top}px`,
+    left: startOf(event.x, width, anchor.endsWith('left'), anchor.endsWith('right')),
+    top: startOf(event.y, height, anchor.startsWith('top'), anchor.startsWith('bottom')),
     width: `${width}px`,
     height: `${height}px`,
     '--pop-fit': fit,

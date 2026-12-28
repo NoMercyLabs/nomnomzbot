@@ -23,6 +23,21 @@ const settings = NomNomz.defineSettings({
     help: 'The look of this widget. Pick the same theme on every widget for one matching set.',
     section: 'Appearance',
   }),
+  anchor: field.select('center', {
+    'top-left': 'Top left',
+    top: 'Top',
+    'top-right': 'Top right',
+    left: 'Left',
+    center: 'Center',
+    right: 'Right',
+    'bottom-left': 'Bottom left',
+    bottom: 'Bottom',
+    'bottom-right': 'Bottom right',
+  }, {
+    label: 'Position on screen',
+    help: 'Which edge or corner of the browser source this overlay sticks to.',
+    section: 'Layout',
+  }),
   line: field.text('Thanks for watching', {
     label: 'Big line',
     section: 'Content',
@@ -50,7 +65,7 @@ const settings = NomNomz.defineSettings({
 </script>
 
 <template>
-  <div class="nnz-widget nnz-scene" :class="{ 'is-filled': settings.fillScreen }">
+  <div class="nnz-widget nnz-scene" :class="{ 'is-filled': settings.fillScreen }" :data-anchor="settings.anchor">
     <div class="nnz-card nnz-tilt nnz-enter nnz-scene-card">
       <div v-if="settings.line" class="nnz-title nnz-scene-line" :data-long="settings.line.length > 60 || undefined">{{ settings.line }}</div>
       <div v-if="settings.note" class="nnz-sub nnz-scene-note">{{ settings.note }}</div>

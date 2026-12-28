@@ -25,6 +25,21 @@ const settings = NomNomz.defineSettings({
     help: 'The look of this widget. Pick the same theme on every widget for one matching set.',
     section: 'Appearance',
   }),
+  anchor: field.select('center', {
+    'top-left': 'Top left',
+    top: 'Top',
+    'top-right': 'Top right',
+    left: 'Left',
+    center: 'Center',
+    right: 'Right',
+    'bottom-left': 'Bottom left',
+    bottom: 'Bottom',
+    'bottom-right': 'Bottom right',
+  }, {
+    label: 'Position on screen',
+    help: 'Which edge or corner of the browser source this overlay sticks to.',
+    section: 'Layout',
+  }),
   gameType: field.select('parachute', {
     seedlingdrop: 'Coding Garden',
     parachute: 'PixelPlush',
@@ -144,10 +159,29 @@ const carrierLift = computed(() => {
   return Math.max(0, carrierHeight - (slots.value?.payload.tuck ?? 0));
 });
 
-const stageStyle = computed(() => ({
-  ...sizeStyle(stage.value),
-  transform: `translate(-50%, -50%) scale(${scale.value})`,
-}));
+/** 0, 50 or 100 percent: the point of the play field that stays on the same point of the browser source. */
+function shareOf(near: boolean, far: boolean): number {
+  if (near)
+    return 0;
+
+  return far
+    ? 100
+    : 50;
+}
+
+const stageStyle = computed(() => {
+  const { anchor } = settings;
+  const across = shareOf(anchor.endsWith('left'), anchor.endsWith('right'));
+  const down = shareOf(anchor.startsWith('top'), anchor.startsWith('bottom'));
+
+  return {
+    ...sizeStyle(stage.value),
+    left: `${across}%`,
+    top: `${down}%`,
+    transformOrigin: `${across}% ${down}%`,
+    transform: `translate(-${across}%, -${down}%) scale(${scale.value})`,
+  };
+});
 
 const bandStyle = computed(() => {
   const ground = slots.value?.target;
@@ -761,9 +795,6 @@ html:has(.nnz-widget.nnz-drop) {
 }
 .stage {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  transform-origin: 50% 50%;
 }
 .stage > * {
   position: absolute;
