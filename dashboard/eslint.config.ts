@@ -31,6 +31,7 @@ import { membersPerLine } from './eslint-rules/members-per-line';
 import { genericOverAnnotation } from './eslint-rules/generic-over-annotation';
 import { namedPollers } from './eslint-rules/named-pollers';
 import { noRawErrorMessage } from './eslint-rules/no-raw-error-message';
+import { noStrictNullOnOptional } from './eslint-rules/no-strict-null-on-optional';
 
 // The Tailwind plugin answers through a sync worker that gives up after 30 s. On a busy machine a whole-tree run
 // crashed on that ("Atomics.wait() failed: timed-out") before it judged one rule, 2026-12-04 and -05.
@@ -47,6 +48,7 @@ const pluginApp = {
     'generic-over-annotation': genericOverAnnotation,
     'named-pollers': namedPollers,
     'no-raw-error-message': noRawErrorMessage,
+    'no-strict-null-on-optional': noStrictNullOnOptional,
   },
 };
 
@@ -290,6 +292,8 @@ export default defineConfigWithVueTs(
     rules: {
       'app/no-redundant-type-annotation': 'error',
       'app/generic-over-annotation': 'error',
+      // The server leaves an empty field out: `=== null` never matches it.
+      'app/no-strict-null-on-optional': 'error',
       // Owner 2026-10-18: "use a linter to prevent deprecated code" (ts 6387 on ensureQueryData).
       '@typescript-eslint/no-deprecated': 'error',
     },

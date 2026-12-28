@@ -16,7 +16,7 @@ type Say = (key: string, named: Record<string, string>) => string;
 // The users of a library that do not build with its new code. They keep their old build.
 export function brokenLines(rebuilt: readonly LibraryRebuild[], t: Say): string[] {
   return rebuilt
-    .filter((user) => user.error !== null)
+    .filter((user) => user.error != null)
     .map((user) => t('dashboard.scripts.library.broken', {
       name: user.name,
       message: user.error ?? '',
@@ -25,7 +25,7 @@ export function brokenLines(rebuilt: readonly LibraryRebuild[], t: Say): string[
 
 // What a saved library did to the scripts and widgets that use it: who has the new code, and who does not.
 export function rebuiltLines(rebuilt: readonly LibraryRebuild[], t: Say): string[] {
-  const updated = rebuilt.filter((user) => user.error === null);
+  const updated = rebuilt.filter((user) => user.error == null);
   const names = updated.map((user) => user.name).join(', ');
   const broken = brokenLines(rebuilt, t);
 

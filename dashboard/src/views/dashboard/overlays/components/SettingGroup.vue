@@ -76,7 +76,7 @@ function kindOf(value: JsonValue | undefined): Kind {
       ? 'list'
       : 'other';
 
-  return value !== null && typeof value === 'object'
+  return value != null && typeof value === 'object'
     ? 'group'
     : 'other';
 }

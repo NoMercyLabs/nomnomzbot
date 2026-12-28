@@ -75,7 +75,7 @@ const labels = computed(() => ({
 
 // Without a form the saved values show read-only in words: a nested value is not printed as JSON.
 function plainValue(value: JsonValue | undefined): string {
-  return value !== null && typeof value === 'object'
+  return value != null && typeof value === 'object'
     ? t('dashboard.overlays.detail.settings.inCode')
     : String(value);
 }

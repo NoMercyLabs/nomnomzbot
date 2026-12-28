@@ -32,11 +32,11 @@ const state = vi.hoisted(() => ({
   status: 200,
   saveRefused: false,
   rebuilt: [
+    // A user that built has no `error` at all: the server leaves an empty field out.
     {
       id: 'w1',
       name: 'Banner',
       kind: 'widget',
-      error: null,
     },
     {
       id: 's1',

@@ -98,7 +98,7 @@ export function parsedJson(value: JsonValue | undefined): JsonValue | undefined 
 }
 
 export function objectOf(value: JsonValue | undefined): JsonObject | null {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
+  return value != null && typeof value === 'object' && !Array.isArray(value)
     ? value
     : null;
 }

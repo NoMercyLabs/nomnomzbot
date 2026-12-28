@@ -147,7 +147,7 @@ function documentOf(form: GameConfigForm, config: GameConfig): GameConfig['confi
   if (changed.size === 0)
     return config.config;
 
-  const kept = Object.entries(config.config ?? {}).filter(([key]) => changed.get(key) !== null);
+  const kept = Object.entries(config.config ?? {}).filter(([key]) => !changed.has(key));
   const written = [...changed].filter(([, value]) => value !== null);
 
   return Object.fromEntries(merge(kept, written));

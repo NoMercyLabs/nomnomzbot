@@ -54,7 +54,7 @@ const state = usePanelState(servers, (rows) =>
   rows.length === 0);
 
 const notSetUp = computed(() =>
-  ownFingerprint.data.value === null
+  ownFingerprint.data.value !== undefined && !ownFingerprint.data.value
     ? t('dashboard.settings.federation.servers.notSetUp')
     : undefined);
 

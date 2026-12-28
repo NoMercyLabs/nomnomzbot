@@ -75,7 +75,7 @@ const consent = computed<KeyValueItem[]>(() => {
 // What a permit grants, in words: a role by its name, a single action by its key, and when it ends.
 function permitText(permit: Permit): string {
   const role =
-    permit.grantType === ROLE_GRANT && permit.grantedRole !== null
+    permit.grantType === ROLE_GRANT && permit.grantedRole != null
       ? teamRoles[Number(permit.grantedRole)]?.toLowerCase()
       : undefined;
   const what = role

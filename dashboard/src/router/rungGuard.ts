@@ -39,11 +39,11 @@ async function managedChoice(login: string): Promise<ChannelChoice | undefined> 
 async function resolveChannel(login: string): Promise<Named | null> {
   const managed = await managedChoice(login);
 
-  if (managed?.channelId === null)
-    return null;
-
-  if (managed !== undefined)
-    return { channelId: managed.channelId, onBot: true };
+  if (managed !== undefined) {
+    return managed.channelId === null
+      ? null
+      : { channelId: managed.channelId, onBot: true };
+  }
 
   const rows = await ensureQuery(channelDirectoryOptions(login));
   const found = rows.find((row) => row.login.toLowerCase() === login);
