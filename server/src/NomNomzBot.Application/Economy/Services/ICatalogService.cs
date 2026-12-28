@@ -64,6 +64,17 @@ public interface ICatalogService
     );
 
     /// <summary>
+    /// The same purchase as <see cref="PurchaseAsync"/>, at most once per <paramref name="paymentId"/>: a second
+    /// call buys nothing and returns ALREADY_RECORDED. The id replaces the key of the request.
+    /// </summary>
+    Task<Result<CatalogPurchaseDto>> PurchaseOnceAsync(
+        Guid broadcasterId,
+        PurchaseRequest request,
+        Guid paymentId,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
     /// Reverses a completed purchase once: a refunding credit, restored stock, the purchase marked Refunded and a
     /// refund row. A purchase that is already refunded fails with <c>ALREADY_REFUNDED</c> and moves nothing.
     /// </summary>

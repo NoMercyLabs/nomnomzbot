@@ -501,13 +501,13 @@ From `commands-pipelines.md` §6, `pipeline-control-flow.md`:
   `submit_media`, `report_viewer`.
 - **State/economy/games/giveaways/rewards:** `set_variable`, `set_counter`, `adjust_counter`,
   `set_viewer_data`, `adjust_viewer_data`, `clear_viewer_data`, `check_balance`, `grant_currency`,
-  `deduct_currency`, `adjust_currency`, `transfer_currency`, `freeze_wallet`, `refund_purchase`,
-  `jar_contribute`, `jar_withdraw`, `play_game`, `open_giveaway`, `enter_giveaway`,
+  `deduct_currency`, `adjust_currency`, `transfer_currency`, `freeze_wallet`, `purchase_item`, `refund_purchase`,
+  `jar_contribute`, `jar_withdraw`, `play_game`, `switch_game`, `open_giveaway`, `enter_giveaway`,
   `draw_giveaway`, `start_live_game`, `cancel_live_game`, `redemption_fulfill`, `redemption_refund`.
 - **Sound/TTS/widgets/outbound:** `play_sound`, `stop_sound`, `play_tts`, `tts_synthesize`,
   `widget_event`, `send_webhook`, `send_discord_notification`, `discord_role`,
   `discord_role_button`, `switch_widget`, `set_widget_setting`,
-  `switch_voice_trigger`.
+  `switch_voice_trigger`, `clip_to_youtube`.
 - **Song requests:** `song_request`, `song_current`, `song_queue`, `song_skip`, `song_previous`,
   `song_pause`, `song_resume`, `song_volume`, `song_ban`, `song_unban`, `song_remove`, `song_wrong`, `playlist_add`.
 - **Music remote:** `music_play`, `music_play_playlist`, `music_pause`, `music_play_pause`, `music_next`, `music_previous`,

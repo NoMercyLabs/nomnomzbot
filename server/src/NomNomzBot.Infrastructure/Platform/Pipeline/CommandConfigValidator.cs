@@ -60,6 +60,7 @@ public sealed class CommandConfigValidator : ICommandConfigValidator
         PipelineActionFieldKind.Timer,
         PipelineActionFieldKind.ChatTrigger,
         PipelineActionFieldKind.VoiceTrigger,
+        PipelineActionFieldKind.StoreItem,
     };
 
     // Patterns that indicate a value looks like a URL or credential (heuristic).

@@ -19,7 +19,7 @@ namespace NomNomzBot.Api.Tests.Capability;
 public static class ActionReachBaseline
 {
     /// <summary>The number of missing steps. Lower it with each step that is built; never raise it.</summary>
-    public const int MissingStepCeiling = 3;
+    public const int MissingStepCeiling = 0;
 
     private static readonly ActionReach Setup = ActionReach.Without(NoStepReason.AccountSetup);
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
@@ -28,7 +28,6 @@ public static class ActionReachBaseline
     private static readonly ActionReach Many = ActionReach.Without(NoStepReason.ManyAtOnce);
     private static readonly ActionReach ReadFirst = ActionReach.Without(NoStepReason.ReadFirst);
     private static readonly ActionReach Risk = ActionReach.Without(NoStepReason.AccountRisk);
-    private static readonly ActionReach Missing208 = ActionReach.Missing(StepPlanRow.Rest);
 
     public static IReadOnlyDictionary<string, ActionReach> Routes { get; } =
         new Dictionary<string, ActionReach>(StringComparer.Ordinal)
@@ -82,7 +81,7 @@ public static class ActionReachBaseline
             // A viewer who chats on their own account.
             { "POST chat/viewer/messages", OwnData },
             { "POST chat/whispers", By("send_whisper") },
-            { "POST clips/{}/youtube", Missing208 },
+            { "POST clips/{}/youtube", By("clip_to_youtube") },
             { "POST commands", Content },
             { "DELETE commands/{}", Content },
             // Also the only on and off switch of a command.
@@ -116,12 +115,12 @@ public static class ActionReachBaseline
             { "POST economy/catalog/purchases/{}/refund", By("refund_purchase") },
             { "DELETE economy/catalog/{}", Content },
             { "PATCH economy/catalog/{}", Content },
-            { "POST economy/catalog/{}/purchase", Missing208 },
+            { "POST economy/catalog/{}/purchase", By("purchase_item") },
             { "PUT economy/config", Content },
             { "PUT economy/earning-rules", Content },
             { "DELETE economy/earning-rules/{}", Content },
             // Also the only on and off switch of a game.
-            { "PUT economy/games", Missing208 },
+            { "PUT economy/games", By("switch_game") },
             { "POST economy/games/consent", OwnData },
             { "DELETE economy/games/consent/{}", OwnData },
             { "POST economy/games/{}/play", By("play_game") },
