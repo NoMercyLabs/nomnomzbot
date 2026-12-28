@@ -13,10 +13,8 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
 using NomNomzBot.Api.Controllers.V1;
 using NomNomzBot.Application.Abstractions.Auth;
-using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Services;
-using NomNomzBot.Domain.Platform.Interfaces;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.Controllers;
@@ -38,25 +36,11 @@ public sealed class ModerationControllerRemovedScopeTests
         ICurrentUserService currentUser = Substitute.For<ICurrentUserService>();
         currentUser.UserId.Returns(Guid.NewGuid().ToString());
 
-        _controller = new(
+        _controller = ControllerRig.Build<ModerationController>(
             _moderationService,
             _networkBan,
-            Substitute.For<IViewerReportService>(),
-            Substitute.For<IModerationQueueService>(),
-            Substitute.For<ISharedBanService>(),
-            Substitute.For<INetworkNukeService>(),
-            Substitute.For<IModerationEscalationService>(),
             currentUser,
-            ApiTestDbContext.New(),
-            TimeProvider.System,
-            _twitch,
-            Substitute.For<ITemplateHelperValidator>(),
-            Substitute.For<IModerationHistoryService>(),
-            Substitute.For<IMassBanConsentService>(),
-            [],
-            Substitute.For<IShoutoutSuggestionService>(),
-            Substitute.For<IEventBus>(),
-            Substitute.For<IOwnNameSpamRemovalService>()
+            _twitch
         );
     }
 
