@@ -38,7 +38,7 @@ public sealed class ChannelActivitySignal : IChannelActivitySignal
     public ChannelActivitySnapshot GetSnapshot(Guid broadcasterId, DateTimeOffset now) =>
         _channels.TryGetValue(broadcasterId, out ChannelBuffer? buffer) switch
         {
-            true => buffer!.Snapshot(now),
+            true => buffer.Snapshot(now),
             false => new(0, 0, 0, new Dictionary<AdHoldOffKind, DateTimeOffset>(), null),
         };
 

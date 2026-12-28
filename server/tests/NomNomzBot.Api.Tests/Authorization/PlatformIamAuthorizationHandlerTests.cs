@@ -121,10 +121,10 @@ public sealed class PlatformIamAuthorizationHandlerTests
         await handler.HandleAsync(context);
 
         context.HasSucceeded.Should().BeFalse();
-        await iam.DidNotReceiveWithAnyArgs().ResolvePrincipalAsync(default, default);
-        await iam.DidNotReceiveWithAnyArgs().IsSaasDeploymentAsync(default);
+        await iam.DidNotReceiveWithAnyArgs().ResolvePrincipalAsync(default);
+        await iam.DidNotReceiveWithAnyArgs().IsSaasDeploymentAsync();
         await iam.DidNotReceiveWithAnyArgs()
-            .AuthorizePlatformAsync(default, default!, default, default, default, default);
+            .AuthorizePlatformAsync(default, default!, default, default, default);
     }
 
     [Fact]
@@ -258,6 +258,6 @@ public sealed class PlatformIamAuthorizationHandlerTests
         await handler.HandleAsync(context);
 
         context.HasSucceeded.Should().BeFalse();
-        await iam.DidNotReceiveWithAnyArgs().ResolvePrincipalAsync(default, default);
+        await iam.DidNotReceiveWithAnyArgs().ResolvePrincipalAsync(default);
     }
 }
