@@ -69,6 +69,7 @@ internal static class SelectedChannelEndpoints
             [$"{Channel}/moderation/raid-waves/*"] = OneChat,
             [$"{Channel}/moderation/reports/*"] = OneChat,
             [$"{Channel}/moderation/shared-bans/*"] = OneChat,
+            [$"{Channel}/moderation/shared-restrictions/*"] = OneChat,
             [$"{Channel}/moderation/shield"] = OneChat,
             [$"{Channel}/moderation/shoutout"] = OneChat,
             [$"{Channel}/moderation/shoutout-suggestions/*"] = OneChat,

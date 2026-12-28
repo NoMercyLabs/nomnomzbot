@@ -73,10 +73,14 @@ A reason is free text. It can hold an accusation, or sensitive details about a p
 - **The streamer** can read the batches made in their own channel the same way: who asked, the numbers, and the Twitch
   IDs of accounts the action did not work on. Restricted accounts are only counted. The reason is not shown.
   The inbox also shows how many accounts failed.
+- **The streamer, and by default the lead moderators,** can see which accounts a list or a network nuke restricted in
+  their channel, who asked and when. No reason is shown. They can lift a restriction there. Two limits:
+  a channel that never signed up has no such page, and an account of a network nuke shows only when Twitch told the
+  bot about the restriction.
 - **Viewers in chat** see the moderator's name and the number of accounts. They do not see which accounts.
 - **The person on the list** gets no message from the bot.
 
-<!-- MassBanExecutor.cs (CallBanAsync, CallRestrictAsync), MassBanConsentService.cs (ListBatchesAsync, SendNoticeAsync), MassBanFailureSource.cs, ToneTemplateCatalog.MassBan.cs -->
+<!-- MassBanExecutor.cs (CallBanAsync, CallRestrictAsync), MassBanConsentService.cs (ListBatchesAsync, SendNoticeAsync), MassBanFailureSource.cs, ToneTemplateCatalog.MassBan.cs, SharedRestrictionService.cs, SharedRestrictionsController.cs, ActionDefinitionSeeder.cs (moderation:suspicioususer:read and :write) -->
 
 ## 5. How long it stays
 
@@ -84,6 +88,8 @@ A reason is free text. It can hold an accusation, or sensitive details about a p
   A batch that never ended is deleted 90 days after it was asked for, so an old list cannot act on people months
   later. A batch that is being taken back stays until that is done.
 - A network nuke is deleted 90 days after it was made, with its records of the restricted channels.
+- After those 90 days the channel still sees an account that is restricted there, as far as Twitch told the bot, but no
+  longer who asked or when.
 - When a channel is deleted from the bot, its batches are removed after the 30 days in which it can be restored.
 - Noted permissions stay until the moderator removes them or erases their account.
 
@@ -95,7 +101,7 @@ These have no end date:
   in the log of the channel where it started.
 - The event log of the channel. It goes when the channel is deleted from the bot.
 
-<!-- SharedBanListRetentionWorker.cs, SharedBanListRetention.cs, MassBanLiftedAccounts.cs, ChannelPurgeTables.cs, ChannelPurgeService.cs, ChannelDeletionPolicy.cs, EventJournalRetention.cs (TrimmableEventTypes), PersonDataTables.cs (ModeratorMassBanOptIns) -->
+<!-- SharedBanListRetentionWorker.cs, SharedBanListRetention.cs (MarkStandingRestrictionsAsync), ChannelLowTrustStatus.cs (PlacedBySharedList), MassBanLiftedAccounts.cs, ChannelPurgeTables.cs, ChannelPurgeService.cs, ChannelDeletionPolicy.cs, EventJournalRetention.cs (TrimmableEventTypes), PersonDataTables.cs (ModeratorMassBanOptIns) -->
 
 ## 6. What a person can do
 
@@ -142,7 +148,7 @@ Against:
 
 | Risk | What limits it today | What is left |
 | --- | --- | --- |
-| A wrong or spiteful list | Restrict only, the yes of the streamer, the wait while live, one button that takes the whole list back for 90 days | High: nobody checks the reason, only the moderator who started the list can take it back, and no page shows a channel which accounts are restricted |
+| A wrong or spiteful list | Restrict only, the yes of the streamer, the wait while live, one button that takes the whole list back for 90 days | High: nobody checks the reason, and only the moderator who started the list can take it back everywhere. A channel that uses the bot sees the accounts and can lift them one by one |
 | The person does not know | Nothing | High: no notice and no appeal for a restriction |
 | Data stays too long | Lists deleted after 90 days, or with a deleted channel; reason cleared on erasure; an erasure clears the person from the event log | Low: the event log has no end date, and a moderator's reason stays in it |
 | Restricted again after a moderator lifted it | A lifted restriction is remembered, also after the list is deleted | Low: the bot can only remember what it saw. After 90 days it does not see a lift in a channel that never signed up |
@@ -153,10 +159,9 @@ Against:
 
 The switch stays off by default. The limits on reach are sound.
 The lists now have an end date: 90 days after they ended.
-These points are still open. The first two need work before the bot recommends this feature to streamers:
+One point is still open. It needs work before the bot recommends this feature to streamers:
 
 - A way for a person to learn about a restriction and object to it.
-- A page that shows a channel which accounts are restricted.
 
 Questions for a lawyer: who is responsible for what between NoMercy Labs and the streamers, whether and when
 the people on a list must be told, and whether the data protection authority must be consulted first.

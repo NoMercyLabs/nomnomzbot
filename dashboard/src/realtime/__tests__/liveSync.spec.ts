@@ -27,6 +27,7 @@ import { guestStarKey } from '@/api/guestStar';
 import { quotesKey } from '@/api/quotes';
 import { pollHistoryKey, pollsKey, predictionsKey, timersKey } from '@/api/liveOps';
 import { suspiciousFlagKey } from '@/api/moderation';
+import { sharedRestrictionsKey } from '@/api/sharedRestrictions';
 import {
   musicConfigKey,
   musicHistoryKey,
@@ -117,6 +118,7 @@ const everyKey: Keys[] = [
   gamesKey,
   guestStarKey,
   personFlagKey,
+  sharedRestrictionsKey,
 ];
 
 // Each hub event with the keys it must mark stale for the joined channel.
@@ -480,7 +482,8 @@ const domainKeys: [string, Keys[]][] = [
   ['features', [botStatusKey]],
   ['webhooks', [connectionsKey]],
   ['moderation-history', [reviewQueueKey, communityListsKey]],
-  ['suspicious-users', [reviewQueueKey, communityListsKey, personFlagKey]],
+  ['suspicious-users', [reviewQueueKey, communityListsKey, personFlagKey, sharedRestrictionsKey]],
+  ['mass-bans', [sharedRestrictionsKey]],
   ['unban-requests', [reviewQueueKey, communityListsKey]],
   ['viewer-reports', [reviewQueueKey, communityListsKey]],
   ['raid-assessments', [reviewQueueKey, communityListsKey]],

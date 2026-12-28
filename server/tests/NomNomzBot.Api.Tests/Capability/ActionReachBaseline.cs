@@ -321,6 +321,7 @@ public static class ActionReachBaseline
                 By("dismiss_shoutout_suggestion")
             },
             { "PUT moderation/shoutout-template", Content },
+            { "DELETE moderation/shared-restrictions/{}", By("set_suspicious") },
             { "PUT moderation/spam-defense/own-name-removal", OwnData },
             { "POST moderation/suspicious", By("set_suspicious") },
             { "DELETE moderation/suspicious/{}", By("set_suspicious") },

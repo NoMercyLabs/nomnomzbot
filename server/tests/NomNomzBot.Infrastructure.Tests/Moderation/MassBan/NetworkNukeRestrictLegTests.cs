@@ -12,7 +12,6 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Infrastructure.Moderation;
 using NSubstitute;
@@ -29,29 +28,6 @@ public sealed class NetworkNukeRestrictLegTests
 {
     private const string Target = "troll-42";
 
-    private static async Task<Result<NetworkNukeBatchDto>> NukeAsync(
-        MassBanTestWorld world,
-        NetworkNukeService nuke
-    )
-    {
-        Result<NetworkNukeConfirmationDto> confirmation = await nuke.ConfirmAsync(
-            world.OwnChannelId,
-            MassBanTestWorld.Operator,
-            new() { TargetTwitchUserId = Target }
-        );
-        confirmation.IsSuccess.Should().BeTrue(confirmation.ErrorMessage);
-        return await nuke.NukeAsync(
-            world.OwnChannelId,
-            MassBanTestWorld.Operator,
-            new()
-            {
-                TargetTwitchUserId = Target,
-                Reason = "bot raid",
-                ConfirmationId = confirmation.Value.ConfirmationId,
-            }
-        );
-    }
-
     private static MassBanTestWorld WorldWithThreeChannels()
     {
         MassBanTestWorld world = new();
@@ -59,32 +35,6 @@ public sealed class NetworkNukeRestrictLegTests
         world.ServedChannel("o1", "opted_in", accepts: true);
         world.ServedChannel("n1", "never_asked", accepts: false);
         world.UnservedChannel("u1", "unserved");
-        world
-            .Moderation.UnbanUserAsync(
-                Arg.Any<Guid>(),
-                Arg.Any<string>(),
-                Arg.Any<CancellationToken>()
-            )
-            .Returns(Result.Success());
-        world
-            .Moderation.RemoveSuspiciousStatusAsOperatorAsync(
-                Arg.Any<Guid>(),
-                Arg.Any<string>(),
-                Arg.Any<string>(),
-                Arg.Any<CancellationToken>()
-            )
-            .Returns(call =>
-                Result.Success(
-                    new TwitchSuspiciousUserStatus(
-                        call.ArgAt<string>(2),
-                        call.ArgAt<string>(1),
-                        "mod",
-                        DateTimeOffset.UnixEpoch,
-                        "NO_TREATMENT",
-                        []
-                    )
-                )
-            );
         return world;
     }
 
@@ -93,9 +43,8 @@ public sealed class NetworkNukeRestrictLegTests
     {
         MassBanTestWorld world = WorldWithThreeChannels();
 
-        Result<NetworkNukeBatchDto> result = await NukeAsync(world, world.Nuke());
+        Result<NetworkNukeBatchDto> result = await world.RunNukeAsync(world.Nuke(), Target);
 
-        result.IsSuccess.Should().BeTrue(result.ErrorMessage);
         result.Value.ChannelCount.Should().Be(2, "the origin ban plus the one opted-in restrict");
         result.Value.Status.Should().Be("active");
         await world
@@ -145,7 +94,7 @@ public sealed class NetworkNukeRestrictLegTests
     {
         MassBanTestWorld world = WorldWithThreeChannels();
         NetworkNukeService nuke = world.Nuke();
-        Result<NetworkNukeBatchDto> nuked = await NukeAsync(world, nuke);
+        Result<NetworkNukeBatchDto> nuked = await world.RunNukeAsync(nuke, Target);
 
         Result<NetworkNukeBatchDto> reverted = await nuke.RevertAsync(
             MassBanTestWorld.Operator,

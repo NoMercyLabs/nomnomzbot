@@ -151,6 +151,28 @@ internal sealed class MassBanTestWorld
                     )
                 )
             );
+        Moderation
+            .RemoveSuspiciousStatusAsOperatorAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(call =>
+                Result.Success(
+                    new TwitchSuspiciousUserStatus(
+                        call.ArgAt<string>(2),
+                        call.ArgAt<string>(1),
+                        "mod",
+                        DateTimeOffset.UnixEpoch,
+                        "NO_TREATMENT",
+                        []
+                    )
+                )
+            );
+        Moderation
+            .UnbanUserAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
         Composer
             .ComposeAsync(Arg.Any<BuiltinResponseRequest>(), Arg.Any<CancellationToken>())
             .Returns(call => "line:" + call.Arg<BuiltinResponseRequest>().Slot);

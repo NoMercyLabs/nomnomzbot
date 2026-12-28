@@ -15,12 +15,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Interfaces;
-using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Moderation.Events;
 using NomNomzBot.Infrastructure.Moderation;
 using NomNomzBot.Infrastructure.Moderation.MassBan;
-using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
 using Record = NomNomzBot.Domain.Platform.Entities.Record;
 
@@ -62,7 +60,7 @@ public sealed class SharedBanListRetentionTests
         world.OwnChannel("9001", "stoney");
         world.UnservedChannel(Channel, "unserved");
         world.ModeratorOptIn(Channel, "unserved");
-        await RunListAsync(world);
+        await world.RunListAsync(Lifted, Other);
         (await ListsOfChannelAsync(world)).Should().Be(1);
 
         world.Clock.Advance(TimeSpan.FromDays(91));
@@ -133,7 +131,7 @@ public sealed class SharedBanListRetentionTests
         MassBanTestWorld world = new();
         world.OwnChannel("9001", "stoney");
         Guid channelId = world.ServedChannel(Channel, "opted_in");
-        await RunListAsync(world);
+        await world.RunListAsync(Lifted, Other);
         await new MassBanRestrictionLiftedHandler(world.Db).HandleAsync(
             new SuspiciousUserUpdatedEvent
             {
@@ -157,9 +155,9 @@ public sealed class SharedBanListRetentionTests
         memory.Data.Should().Be("{}", "the memory holds the id and nothing else");
 
         world.Moderation.ClearReceivedCalls();
-        await RunListAsync(world);
-        await RestrictCallsAsync(world, Lifted, times: 0);
-        await RestrictCallsAsync(world, Other, times: 1);
+        await world.RunListAsync(Lifted, Other);
+        await world.RestrictCallsAsync(Channel, Lifted, times: 0);
+        await world.RestrictCallsAsync(Channel, Other, times: 1);
 
         // The second list holds the mark too; its end must not write the memory twice.
         world.Clock.Advance(TimeSpan.FromDays(91));
@@ -176,8 +174,8 @@ public sealed class SharedBanListRetentionTests
         MassBanTestWorld world = new();
         world.OwnChannel("9001", "stoney");
         Guid channelId = world.ServedChannel(Channel, "opted_in");
-        await RunListAsync(world);
-        LowTrustStatusService flags = Flags(world);
+        await world.RunListAsync(Lifted, Other);
+        LowTrustStatusService flags = world.Flags();
         foreach (string userId in new[] { Lifted, restrictedByHand })
             await flags.ApplyAsync(channelId, userId, "restricted", banEvasionEvaluation: null);
 
@@ -193,9 +191,9 @@ public sealed class SharedBanListRetentionTests
             .Should()
             .Equal((channelId, Lifted));
         world.Moderation.ClearReceivedCalls();
-        await RunListAsync(world);
-        await RestrictCallsAsync(world, Lifted, times: 0);
-        await RestrictCallsAsync(world, Other, times: 1);
+        await world.RunListAsync(Lifted, Other);
+        await world.RestrictCallsAsync(Channel, Lifted, times: 0);
+        await world.RestrictCallsAsync(Channel, Other, times: 1);
     }
 
     [Fact]
@@ -203,7 +201,7 @@ public sealed class SharedBanListRetentionTests
     {
         MassBanTestWorld world = new();
         Guid channelId = world.ServedChannel(Channel, "opted_in");
-        await Flags(world).ApplyAsync(channelId, Other, "restricted", banEvasionEvaluation: null);
+        await world.Flags().ApplyAsync(channelId, Other, "restricted", banEvasionEvaluation: null);
         await AddListAsync(world, completed: true, processed: true);
         world.Clock.Advance(TimeSpan.FromDays(50));
         await AddListAsync(world, completed: true, processed: true);
@@ -306,21 +304,6 @@ public sealed class SharedBanListRetentionTests
         world.Db.ChangeTracker.Clear();
     }
 
-    private static async Task RunListAsync(MassBanTestWorld world)
-    {
-        await world
-            .Consent()
-            .RequestAsync(
-                MassBanTestWorld.Operator,
-                "Stoney",
-                [new(Lifted, "storm"), new(Other, "storm")],
-                new MassBanScope([], [])
-            );
-        for (int pass = 0; pass < 2; pass++)
-            await world.Executor().RunAsync(maxBans: 50);
-        world.Db.ChangeTracker.Clear();
-    }
-
     private static Task<int> ListsOfChannelAsync(MassBanTestWorld world) =>
         world.Db.MassBanBatches.CountAsync(list => list.ChannelTwitchId == Channel);
 
@@ -329,9 +312,6 @@ public sealed class SharedBanListRetentionTests
             .Db.Records.AsNoTracking()
             .Where(record => record.RecordType == MassBanLiftedAccounts.RecordType)
             .ToListAsync();
-
-    private static LowTrustStatusService Flags(MassBanTestWorld world) =>
-        new(world.Db, new RecordingEventBus(), world.Clock);
 
     private static Task<List<string>> FromAListAsync(MassBanTestWorld world) =>
         world
@@ -364,15 +344,4 @@ public sealed class SharedBanListRetentionTests
 
     private static string Leg(Guid nukeId, string action) =>
         $$"""{"Action":"{{action}}","TargetUserId":"1002","NetworkNukeBatchId":"{{nukeId}}"}""";
-
-    private static Task RestrictCallsAsync(MassBanTestWorld world, string userId, int times) =>
-        world
-            .Moderation.Received(times)
-            .AddSuspiciousStatusAsOperatorAsync(
-                MassBanTestWorld.Operator,
-                Channel,
-                userId,
-                "RESTRICTED",
-                Arg.Any<CancellationToken>()
-            );
 }

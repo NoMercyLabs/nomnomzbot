@@ -73,7 +73,10 @@ async function change(on: boolean): Promise<void> {
         </label>
       </ActionRow>
     </RowGroup>
-    <slot />
-    <InlineNotice v-if="failure" tone="error" compact class="pt-3">{{ failure }}</InlineNotice>
+    <!-- The text of a row stands one row padding inside the card; what follows the row starts at the same line. -->
+    <div class="px-(--row-pad-x)">
+      <slot />
+      <InlineNotice v-if="failure" tone="error" compact class="pt-3">{{ failure }}</InlineNotice>
+    </div>
   </PanelCard>
 </template>
