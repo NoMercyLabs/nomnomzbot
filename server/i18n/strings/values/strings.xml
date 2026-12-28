@@ -3104,6 +3104,7 @@
     <string name="pipelines_block_whitelist">Add to allow list</string>
     <string name="pipelines_block_unwhitelist">Remove from allow list</string>
     <string name="pipelines_block_set_pronoun">Set pronoun</string>
+    <string name="pipelines_block_media_move">Move media</string>
     <string name="pipelines_block_media_playback">Control media share</string>
     <string name="pipelines_block_media_review">Approve or reject media</string>
     <string name="pipelines_block_submit_media">Submit media</string>
@@ -6543,6 +6544,9 @@
     <string name="pipeline_stop_description">Stop the pipeline immediately</string>
     <string name="pipeline_stop_sound_description">Stop currently playing sound clips</string>
     <string name="pipeline_submit_media_description">Submit a media item for the media-share queue</string>
+    <string name="pipeline_media_move_description">Move an approved media item to another place in the play list</string>
+    <string name="pipeline_media_move_media_item_help">The place of the item in the play list, such as 3, or the item id.</string>
+    <string name="pipeline_media_move_position_help">The new place in the play list. 1 plays next. A number past the end puts the item last.</string>
     <string name="pipeline_media_playback_description">Control the media-share player</string>
     <string name="pipeline_media_review_description">Approve or reject a media item that waits for review</string>
     <string name="pipeline_media_review_decision_help">Approve adds the item to the play list. Reject removes it and gives the viewer the points back.</string>

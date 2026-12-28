@@ -85,6 +85,25 @@ public sealed class MediaShareStepsTests : IDisposable
         Item(newer).Status.Should().Be(MediaShareStatus.Pending);
     }
 
+    [Fact]
+    public async Task A_move_puts_the_item_at_the_new_place_and_renumbers_the_list()
+    {
+        Guid first = await AddItemAsync("First", MediaShareStatus.Approved, 1, position: 1);
+        Guid second = await AddItemAsync("Second", MediaShareStatus.Approved, 2, position: 2);
+        Guid third = await AddItemAsync("Third", MediaShareStatus.Approved, 3, position: 3);
+
+        ActionResult moved = await RunAsync<MediaMoveAction>(
+            "message-1",
+            ("media_item", "3"),
+            ("position", "1")
+        );
+
+        moved.Succeeded.Should().BeTrue(moved.ErrorMessage);
+        Item(third).QueuePosition.Should().Be(1);
+        Item(first).QueuePosition.Should().Be(2);
+        Item(second).QueuePosition.Should().Be(3);
+    }
+
     private MediaShareRequest Item(Guid id) =>
         _fixture.Db.MediaShareRequests.AsNoTracking().Single(item => item.Id == id);
 

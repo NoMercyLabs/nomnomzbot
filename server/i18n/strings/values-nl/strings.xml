@@ -3099,6 +3099,7 @@
     <string name="pipelines_block_whitelist">Aan toegestane lijst toevoegen</string>
     <string name="pipelines_block_unwhitelist">Van toegestane lijst halen</string>
     <string name="pipelines_block_set_pronoun">Voornaamwoord instellen</string>
+    <string name="pipelines_block_media_move">Media verplaatsen</string>
     <string name="pipelines_block_media_playback">Media delen bedienen</string>
     <string name="pipelines_block_media_review">Media goedkeuren of afwijzen</string>
     <string name="pipelines_block_submit_media">Media insturen</string>
@@ -6527,6 +6528,9 @@
     <string name="pipeline_stop_description">Stop de pipeline onmiddellijk</string>
     <string name="pipeline_stop_sound_description">Stop momenteel afspelende geluidsclips</string>
     <string name="pipeline_submit_media_description">Dien een media-item in voor de media-deelwachtrij</string>
+    <string name="pipeline_media_move_description">Zet een goedgekeurd media-item op een andere plek in de afspeellijst</string>
+    <string name="pipeline_media_move_media_item_help">De plek van het item in de afspeellijst, zoals 3, of het item-id.</string>
+    <string name="pipeline_media_move_position_help">De nieuwe plek in de afspeellijst. 1 speelt als volgende. Een getal voorbij het einde zet het item achteraan.</string>
     <string name="pipeline_media_playback_description">Bestuur de media-deelspeler</string>
     <string name="pipeline_media_review_description">Keur een media-item dat wacht goed of wijs het af</string>
     <string name="pipeline_media_review_decision_help">Goedkeuren zet het item in de afspeellijst. Afwijzen haalt het weg en geeft de kijker de punten terug.</string>
