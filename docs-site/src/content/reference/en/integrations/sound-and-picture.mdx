@@ -1,0 +1,128 @@
+---
+title: Sound and picture do not match
+description: Clap once to measure how far the sound and the picture are apart, set the right delay, and find sound that slowly runs away.
+---
+
+When viewers hear you before or after they see your lips move, one of two things is going on.
+The sound can be off by the same amount all the time, and then a delay repairs it.
+Or the sound can slowly run away from the picture, which is called drift, and then a delay does not help.
+The clap test tells you which one you have.
+
+## Before you start
+
+- The bot must be linked to OBS, as [Link OBS](/reference/integrations/obs#link-obs) shows.
+- You need the right to start a recording. The broadcaster has it, and can [give it to one person](/reference/integrations/obs#let-one-person-control-obs).
+- Use the computer that runs OBS, because the test opens a recording that OBS saves there.
+- Choose a scene in OBS that shows your camera, and turn off music and other sound.
+
+## Measure with a clap
+
+1. Open **OBS** in the sidebar, and find your microphone in the **Audio mixer** on the **Live** tab.
+2. Open its timer button and choose **Measure it with a clap**.
+   The button is grayed out while the microphone is muted.
+3. Choose **Start recording**.
+   If you are live, the page first asks whether to go on, because your viewers see and hear the clap.
+4. Clap once, in view of the camera, when the page says **Clap now!**.
+   OBS stops the recording by itself after a few seconds.
+5. Choose **Open the recording**, and pick the file that the page names.
+   The recording stays on your computer.
+6. The video stands still at the moment of the sound.
+   Go back or forward to the first picture where your hands touch, then choose **My hands touch here**.
+
+The page now says how many milliseconds the sound is too early or too late.
+A thousand milliseconds is one second.
+
+## Set the delay
+
+When a delay can repair the difference, the button names it, for example **Set the delay to 140 ms**.
+Choose it, then choose **Clap again to check**.
+You are done when the page says **Sound and picture are in sync**.
+
+One clap is not exact.
+On a slow PC the same setup can measure up to 80 ms apart from one clap to the next, so do not chase the last few milliseconds.
+
+OBS cannot play sound much sooner than it arrives.
+If your sound is too late for that, the page tells you how to let the camera picture wait instead.
+
+## Find sound that slowly runs away
+
+Sound that is right at the start of a stream and wrong an hour later is drift.
+One clap cannot show it, but two claps with time between them can.
+
+1. Do the clap test once.
+   The page tells you when to clap again, which is after 30 minutes.
+2. Leave OBS open, and keep the same scene.
+3. Do the clap test for the same microphone again, in the same browser.
+
+You may change the delay between the two claps.
+The page takes that into account.
+
+| What the page says | What it means |
+| --- | --- |
+| "The sound is steady." | The sound moved less than one clap can be off. A very slow drift can still hide, so clap again after a longer time if you are not sure. |
+| "The sound drifts \{value\} ms per hour" | The sound runs away. The page says whether it comes later and later, or earlier and earlier, and what to check. |
+| "It is too soon to see if the sound slowly runs away." | Wait as long as the page says, then clap again. |
+| "OBS was restarted or got another frame rate after your earlier clap" | A restart puts the sound back where it started, so the page begins again with this clap. |
+| "Your earlier clap is too old to compare with." | It is more than 12 hours old, so the page begins again with this clap. |
+
+## Repair drift
+
+Do not change the delay for this, because the sound keeps moving.
+Check these three things in order, and restart OBS after each change.
+Then do two new claps to see whether it helped.
+
+### 1. Give your microphone and OBS the same sample rate
+
+The sample rate is how many times per second a device measures the sound.
+The usual ones are 44.1 kHz, which Windows writes as 44100 Hz, and 48 kHz, which is 48000 Hz.
+OBS tells the bot its own sample rate, and the page shows it.
+It does not tell the rate of your microphone, so you look that up in Windows.
+
+1. In OBS, open **Settings**, then **Audio**, and read **Sample Rate**.
+2. In Windows, press the Windows key and R together, type `mmsys.cpl` and press Enter.
+3. On the **Recording** tab, choose your microphone, then **Properties**, then **Advanced**.
+4. Pick the same number as in OBS, and choose **OK**.
+
+### 2. Check the program between your microphone and OBS
+
+A sound program such as Voicemeeter passes your microphone on to OBS, and has a sample rate of its own.
+Set the same number there.
+To test without that program, right-click the microphone in the OBS **Audio Mixer**, choose **Properties**, and pick the microphone itself as **Device**.
+
+### 3. Stop your camera from holding the picture back
+
+A camera or capture card can store pictures for a moment before it shows them.
+In OBS, right-click it under **Sources**, choose **Properties**, and set **Buffering** to **Disable**.
+If your sound comes in through the capture card, give the card the same sample rate as in the first step.
+
+## Troubleshooting
+
+::Troubleshooting
+
+**The browser cannot read the recording.**
+In OBS, choose **File**, then **Remux Recordings**, and make an mp4 of the recording.
+Open that mp4 on the page instead.
+
+::
+
+::Troubleshooting
+
+**The page finds no clear clap, or more than one.**
+Clap once, hard, and close to the microphone.
+Turn off music, and keep it quiet until the recording ends.
+
+::
+
+::Troubleshooting
+
+**The page does not remember my earlier clap.**
+The earlier clap is kept in the browser you used, for one microphone.
+Use the same browser on the same computer, and do not clear its data between the claps.
+If the page told you to let the camera picture wait, it also begins again, because the picture has moved.
+
+::
+
+## Related pages
+
+- [OBS](/reference/integrations/obs)
+- [Permits](/reference/settings/permits)

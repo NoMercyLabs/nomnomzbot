@@ -154,6 +154,7 @@ export const navStructure: Record<string, NavGroupDef[]> = {
         'integrations/discord',
         'integrations/youtube',
         'integrations/obs',
+        'integrations/sound-and-picture',
         'integrations/stream-deck-and-api-devices',
         'integrations/vtube-studio',
         'integrations/webhooks-and-event-feeds',
