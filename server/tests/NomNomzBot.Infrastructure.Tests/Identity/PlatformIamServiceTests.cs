@@ -787,6 +787,50 @@ public sealed class PlatformIamServiceTests
         summary.ActiveAssignments[0].RoleName.Should().NotBe("stale-role");
     }
 
+    [Fact]
+    public async Task List_principals_names_the_right_person_and_leaves_a_service_account_without_one()
+    {
+        (PlatformIamService sut, AuthDbContext db, _) = Build(DeploymentMode.Saas);
+        User first = NewUser("first_login");
+        first.ProfileImageUrl = "https://cdn.example/first.png";
+        User second = NewUser("second_login");
+        db.Users.AddRange(first, second);
+        db.IamPrincipals.AddRange(
+            new()
+            {
+                PrincipalType = IamPrincipalType.Employee,
+                Name = "A same name",
+                UserId = first.Id,
+                IsActive = true,
+            },
+            new()
+            {
+                PrincipalType = IamPrincipalType.Employee,
+                Name = "B same name",
+                UserId = second.Id,
+                IsActive = true,
+            },
+            new()
+            {
+                PrincipalType = IamPrincipalType.ServiceAccount,
+                Name = "C robot",
+                IsActive = true,
+            }
+        );
+        await db.SaveChangesAsync();
+
+        Result<IReadOnlyList<IamPrincipalSummaryDto>> result = await sut.ListPrincipalsAsync();
+
+        result
+            .Value.Select(p => (p.Username, p.ProfileImageUrl))
+            .Should()
+            .Equal(
+                ("first_login", "https://cdn.example/first.png"),
+                ("second_login", null),
+                (null, null)
+            );
+    }
+
     private static User NewUser(string name) =>
         new()
         {

@@ -43,6 +43,7 @@ const operator = {
   principalType: 0,
   userId: 'u1',
   name: 'Ada Operator',
+  username: 'ada_login',
   isActive: true,
   expiresAt: '2027-03-04T00:00:00Z',
   activeAssignments: [
@@ -436,6 +437,7 @@ describe('AdminAccessView', () => {
     await settle();
 
     expect(text()).toContain('Ada Operator loses 1 active role');
+    expect(document.body.querySelector('[role="dialog"] [data-target-person]')?.textContent).toContain('@ada_login');
     expect(calls.some((call) => call.method === 'POST')).toBe(false);
 
     await type('[data-field-reason]', 'left the team');

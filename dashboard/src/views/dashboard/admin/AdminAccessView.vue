@@ -40,6 +40,7 @@ import ListSort from '@/components/layout/ListSort.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
+import PersonAvatar from '@/components/layout/PersonAvatar.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SummaryRow from '@/components/layout/SummaryRow.vue';
 import UserName from '@/components/layout/UserName.vue';
@@ -384,10 +385,14 @@ async function submit(): Promise<void> {
           stack
           :title="row.name"
         >
+          <template #leading>
+            <PersonAvatar :name="row.name" :image-url="row.profileImageUrl" class="self-start" />
+          </template>
           <template #title>
             <UserName :user-id="row.userId" :name="row.name" class="block truncate" />
           </template>
           <template #meta>
+            <span v-if="row.username" data-principal-username class="block wrap-anywhere">@{{ row.username }}</span>
             <span
               v-if="ordinals.get(row.id)"
               data-principal-ordinal
@@ -572,6 +577,10 @@ async function submit(): Promise<void> {
       @submit="submit"
     >
       <div class="grid gap-3">
+        <div v-if="target?.username" data-target-person class="flex items-center gap-2 text-sm">
+          <PersonAvatar :name="target.name" :image-url="target.profileImageUrl" />
+          <span class="min-w-0 wrap-anywhere">@{{ target.username }}</span>
+        </div>
         <p v-if="target && ordinals.get(target.id)" data-target-ordinal class="text-sm font-medium">
           {{ target.name }}: {{ $t("dashboard.admin.access.principals.ordinal", ordinals.get(target.id)!) }}
         </p>

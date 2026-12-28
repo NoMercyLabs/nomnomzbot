@@ -433,24 +433,48 @@ public sealed class PlatformIamService(
             ).Select(x => (x.Assignment, x.RoleName)),
         ];
 
+        List<Guid> userIds = [.. principals.Select(p => p.UserId).OfType<Guid>()];
+        Dictionary<Guid, PrincipalPerson> people = await db
+            .Users.Where(u => userIds.Contains(u.Id))
+            .Select(u => new PrincipalPerson(u.Id, u.Username, u.ProfileImageUrl))
+            .ToDictionaryAsync(person => person.UserId, cancellationToken);
+
         IReadOnlyList<IamPrincipalSummaryDto> dtos =
         [
-            .. principals.Select(p => new IamPrincipalSummaryDto(
-                p.Id,
-                p.PrincipalType,
-                p.UserId,
-                p.Name,
-                p.IsActive,
-                p.ExpiresAt,
-                [
-                    .. active
-                        .Where(a => a.Assignment.PrincipalId == p.Id)
-                        .Select(a => ToDto(a.Assignment, a.RoleName)),
-                ]
-            )),
+            .. principals.Select(p =>
+                ToSummary(
+                    p,
+                    people.GetValueOrDefault(p.UserId ?? Guid.Empty),
+                    [
+                        .. active
+                            .Where(a => a.Assignment.PrincipalId == p.Id)
+                            .Select(a => ToDto(a.Assignment, a.RoleName)),
+                    ]
+                )
+            ),
         ];
         return Result.Success(dtos);
     }
+
+    /// <summary>The sign-in name and picture of the user behind an employee principal.</summary>
+    private sealed record PrincipalPerson(Guid UserId, string Username, string? ProfileImageUrl);
+
+    private static IamPrincipalSummaryDto ToSummary(
+        IamPrincipal principal,
+        PrincipalPerson? person,
+        IReadOnlyList<IamRoleAssignmentDto> assignments
+    ) =>
+        new(
+            principal.Id,
+            principal.PrincipalType,
+            principal.UserId,
+            principal.Name,
+            person?.Username,
+            person?.ProfileImageUrl,
+            principal.IsActive,
+            principal.ExpiresAt,
+            assignments
+        );
 
     public async Task<Result> DeactivatePrincipalAsync(
         Guid actingPrincipalId,

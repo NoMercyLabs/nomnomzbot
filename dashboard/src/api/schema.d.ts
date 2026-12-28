@@ -103070,7 +103070,7 @@ export interface components {
         };
         /**
          * @description One principal with its ACTIVE (non-revoked, non-expired) role assignments — the admin IAM screen's row
-         *     (roles-permissions §5.4).
+         *     (roles-permissions §5.4). The sign-in name and picture are null for a service account, which has no user.
          */
         IamPrincipalSummary: {
             /**
@@ -103085,6 +103085,8 @@ export interface components {
              */
             userId?: null | string;
             name: string;
+            username?: null | string;
+            profileImageUrl?: null | string;
             isActive: boolean;
             /** Format: date-time */
             expiresAt?: null | string;

@@ -60,13 +60,15 @@ public sealed record IamRoleDto(
 
 /// <summary>
 /// One principal with its ACTIVE (non-revoked, non-expired) role assignments — the admin IAM screen's row
-/// (roles-permissions §5.4).
+/// (roles-permissions §5.4). The sign-in name and picture are null for a service account, which has no user.
 /// </summary>
 public sealed record IamPrincipalSummaryDto(
     Guid Id,
     IamPrincipalType PrincipalType,
     Guid? UserId,
     string Name,
+    string? Username,
+    string? ProfileImageUrl,
     bool IsActive,
     DateTime? ExpiresAt,
     IReadOnlyList<IamRoleAssignmentDto> ActiveAssignments

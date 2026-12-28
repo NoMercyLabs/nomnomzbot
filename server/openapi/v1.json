@@ -133070,6 +133070,18 @@
           "name": {
             "type": "string"
           },
+          "username": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "profileImageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "isActive": {
             "type": "boolean"
           },
@@ -133087,7 +133099,7 @@
             }
           }
         },
-        "description": "One principal with its ACTIVE (non-revoked, non-expired) role assignments — the admin IAM screen's row\n(roles-permissions §5.4)."
+        "description": "One principal with its ACTIVE (non-revoked, non-expired) role assignments — the admin IAM screen's row\n(roles-permissions §5.4). The sign-in name and picture are null for a service account, which has no user."
       },
       "IamPrincipalType": {
         "type": "integer",
