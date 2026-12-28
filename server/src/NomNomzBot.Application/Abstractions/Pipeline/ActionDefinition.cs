@@ -33,6 +33,9 @@ public sealed class ActionDefinition
         return elem.ValueKind == JsonValueKind.String ? elem.GetString() : elem.ToString();
     }
 
+    /// <summary>Gets the trimmed text of a parameter; empty when it is not filled in.</summary>
+    public string GetText(string key) => (GetString(key) ?? string.Empty).Trim();
+
     /// <summary>
     /// Gets a JSON array of strings by key, in order. Blank entries and entries that are not strings are
     /// dropped. A text gives one entry per non-blank line. Any other value, or an absent key, gives an empty list.

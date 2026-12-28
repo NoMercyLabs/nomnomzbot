@@ -936,6 +936,44 @@ public sealed class TtsDispatchService : ITtsDispatchService
         return Result.Success(new PagedList<TtsQueueEntryDto>(items, page, pageSize, total));
     }
 
+    public async Task<Result<TtsHeldLine>> FindHeldLineAsync(
+        Guid broadcasterId,
+        TtsHeldLineQuery wanted,
+        CancellationToken ct = default
+    )
+    {
+        IQueryable<TtsApprovalQueueEntry> held = _db.TtsApprovalQueueEntries.Where(entry =>
+            entry.BroadcasterId == broadcasterId && entry.Status == "pending"
+        );
+        if (wanted.LineId is { } lineId)
+            held = held.Where(entry => entry.Id == lineId);
+        if (wanted.RequesterId is { } requesterId)
+            held = held.Where(entry =>
+                entry.RequestedByTwitchUserId == requesterId
+                && entry.RequesterPlatform == wanted.RequesterPlatform
+            );
+
+        // Two rows are enough to know whether the choice is clear.
+        List<TtsHeldLine> oldest = await held.OrderBy(entry => entry.CreatedAt)
+            .Take(2)
+            .Select(entry => new TtsHeldLine(
+                entry.Id,
+                entry.RequestedByDisplayName ?? entry.RequestedByTwitchUserId
+            ))
+            .ToListAsync(ct);
+
+        bool nothingNamed = wanted is { LineId: null, RequesterId: null };
+        return oldest switch
+        {
+            [] => Result.Failure<TtsHeldLine>("No such speech line waits for review.", "NOT_FOUND"),
+            [_, _] when nothingNamed => Result.Failure<TtsHeldLine>(
+                "More than one speech line waits for review. Pick the viewer whose line you mean.",
+                "CONFLICT"
+            ),
+            _ => Result.Success(oldest[0]),
+        };
+    }
+
     /// <summary>The text (and every segment) with the emotes the caller named said as their names, not their prefixes.</summary>
     private TtsSpeakRequest WithEmotesSpoken(TtsSpeakRequest request)
     {

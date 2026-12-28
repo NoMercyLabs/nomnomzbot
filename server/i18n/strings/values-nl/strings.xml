@@ -3126,6 +3126,15 @@
     <string name="pipelines_option_clear">Wissen</string>
     <string name="pipeline_tts_playback_description">Pauzeer, hervat, sla over of wis de spraak op stream</string>
     <string name="pipeline_tts_playback_command_help">Pauzeren houdt alle spraak tegen tot Hervatten. Overslaan stopt de regel die nu speelt. Wissen haalt ook alle wachtende regels weg en geeft de punten terug van betaalde regels die niet zijn afgespeeld. De TTS Caption-pagina moet open zijn in OBS.</string>
+    <string name="pipelines_block_tts_review">TTS: wachtende regel goedkeuren of afwijzen</string>
+    <string name="pipelines_field_decision">Beslissing</string>
+    <string name="pipelines_field_line_id">Spraakregel-ID</string>
+    <string name="pipelines_option_approve">Goedkeuren</string>
+    <string name="pipelines_option_reject">Afwijzen</string>
+    <string name="pipeline_tts_review_description">Keur een spraakregel die op een moderator wacht goed of wijs die af</string>
+    <string name="pipeline_tts_review_decision_help">Goedkeuren spreekt de regel uit op stream. De TTS Caption-pagina moet open zijn in OBS. Afwijzen haalt de regel weg en geeft de punten van een betaalde regel terug.</string>
+    <string name="pipeline_tts_review_viewer_help">Neemt de oudste wachtende regel van deze kijker. Laat leeg voor de enige regel die wacht. Wacht er meer dan één regel, dan mislukt de stap en vraagt die om een kijker.</string>
+    <string name="pipeline_tts_review_line_id_help">De id van één bepaalde spraakregel. Laat dit meestal leeg.</string>
     <string name="pipelines_block_redemption_fulfill">Inwisseling afronden</string>
     <string name="pipelines_block_redemption_refund">Inwisseling terugbetalen</string>
     <string name="pipelines_block_redemption_timer">Inwisselingstimer bedienen</string>

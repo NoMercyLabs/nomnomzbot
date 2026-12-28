@@ -526,6 +526,7 @@
             "announce": "highlight, announcement, shout in chat",
             "play_tts": "speak, read aloud, tts, voice",
             "tts_playback": "stop speech, stop tts, mute tts, resume tts, skip speech",
+            "tts_review": "allow tts, deny tts, accept speech, refuse speech, moderate tts, tts queue",
             "shoutout": "shout, so, promote, give a shoutout",
             "start_poll": "poll, vote, question",
             "end_poll": "poll, stop vote, result, winner",

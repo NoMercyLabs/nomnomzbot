@@ -53,14 +53,10 @@ internal static class RedemptionStep
             ),
         ];
 
-    /// <summary>The trimmed text of a field; empty when the field is not filled in.</summary>
-    public static string ReadText(ActionDefinition action, string field) =>
-        (action.GetString(field) ?? string.Empty).Trim();
-
     /// <summary>The typed redemption id; empty when the field is not filled in.</summary>
     public static Result<string> ReadRedemptionId(ActionDefinition action)
     {
-        string typed = ReadText(action, RedemptionIdField);
+        string typed = action.GetText(RedemptionIdField);
         // A variable nobody filled in stays in the text as written, for example {args.1}.
         return typed.Contains('{') switch
         {
@@ -120,7 +116,7 @@ internal static class RedemptionStep
         if (redemptionId.Value.Length > 0)
             return Result.Success(FromId(ctx, redemptionId.Value));
 
-        string viewer = ReadText(action, ViewerField);
+        string viewer = action.GetText(ViewerField);
         if (viewer.Length > 0)
             return await OfViewerAsync(services, ctx, viewer);
 

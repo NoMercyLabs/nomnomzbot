@@ -3131,6 +3131,15 @@
     <string name="pipelines_option_clear">Clear</string>
     <string name="pipeline_tts_playback_description">Pause, resume, skip or clear the speech on stream</string>
     <string name="pipeline_tts_playback_command_help">Pause holds all speech until Resume. Skip stops the line that plays now. Clear also drops every line that waits, and gives the points of paid lines that did not play back. The TTS Caption page must be open in OBS.</string>
+    <string name="pipelines_block_tts_review">TTS: approve or reject a waiting line</string>
+    <string name="pipelines_field_decision">Decision</string>
+    <string name="pipelines_field_line_id">Speech line ID</string>
+    <string name="pipelines_option_approve">Approve</string>
+    <string name="pipelines_option_reject">Reject</string>
+    <string name="pipeline_tts_review_description">Approve or reject a speech line that waits for a moderator</string>
+    <string name="pipeline_tts_review_decision_help">Approve speaks the line on stream. The TTS Caption page must be open in OBS. Reject drops the line, and gives the points of a paid line back.</string>
+    <string name="pipeline_tts_review_viewer_help">Takes the oldest waiting line of this viewer. Leave it empty to take the only line that waits. When more than one line waits, the step fails and asks for a viewer.</string>
+    <string name="pipeline_tts_review_line_id_help">The id of one exact speech line. Leave it empty in most cases.</string>
     <string name="pipelines_block_redemption_fulfill">Complete redemption</string>
     <string name="pipelines_block_redemption_refund">Refund redemption</string>
     <string name="pipelines_block_redemption_timer">Control redemption timer</string>

@@ -70,7 +70,7 @@ public sealed class RedemptionTimerAction(
         ActionDefinition action
     )
     {
-        string command = RedemptionStep.ReadText(action, CommandField);
+        string command = action.GetText(CommandField);
         if (!Commands.Contains(command))
             return ActionResult.Failure(
                 $"Choose what to do with the timer: {string.Join(", ", Commands)}."
@@ -142,7 +142,7 @@ public sealed class RedemptionTimerAction(
                 $"redemption {redemptionId.Value} has no timer to {command}"
             );
 
-        string viewer = RedemptionStep.ReadText(action, RedemptionStep.ViewerField);
+        string viewer = action.GetText(RedemptionStep.ViewerField);
         if (viewer.Length > 0)
             return await OfViewerAsync(ctx, fitting, viewer, command);
 

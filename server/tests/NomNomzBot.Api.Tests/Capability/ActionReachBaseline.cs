@@ -19,7 +19,7 @@ namespace NomNomzBot.Api.Tests.Capability;
 public static class ActionReachBaseline
 {
     /// <summary>The number of missing steps. Lower it with each step that is built; never raise it.</summary>
-    public const int MissingStepCeiling = 61;
+    public const int MissingStepCeiling = 59;
 
     private static readonly ActionReach Setup = ActionReach.Without(NoStepReason.AccountSetup);
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
@@ -369,8 +369,8 @@ public static class ActionReachBaseline
             { "POST tts/playback/pause", By("tts_playback") },
             { "POST tts/playback/resume", By("tts_playback") },
             { "POST tts/playback/skip", By("tts_playback") },
-            { "POST tts/queue/{}/approve", Missing208 },
-            { "POST tts/queue/{}/reject", Missing208 },
+            { "POST tts/queue/{}/approve", By("tts_review") },
+            { "POST tts/queue/{}/reject", By("tts_review") },
             { "POST tts/test", By("tts_synthesize") },
             { "DELETE tts/users/{}/voice", By("tts_clear_voice") },
             { "PUT tts/users/{}/voice", By("tts_set_voice") },
