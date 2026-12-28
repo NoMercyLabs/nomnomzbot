@@ -105,7 +105,10 @@ function sharesProblem(budget: TtsBudgetChange['providerBudgets'][number]): stri
     : undefined;
 }
 
-function nameProblem(budget: TtsBudgetChange['providerBudgets'][number], name: string): string | undefined {
+function nameProblem(
+  budget: TtsBudgetChange['providerBudgets'][number],
+  name: string,
+): string | undefined {
   const uses = budget.shares.filter((share) => share.name === name).length;
   const taken = name === 'default' || (name !== '' && uses > 1);
 
