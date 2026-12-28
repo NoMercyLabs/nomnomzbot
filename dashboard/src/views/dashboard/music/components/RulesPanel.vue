@@ -25,6 +25,7 @@ import {
   type MusicConfigChange,
 } from '@/api/music';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
+import EditorFooter from '@/components/layout/EditorFooter.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import { Button } from '@/components/ui/button';
@@ -203,34 +204,27 @@ function resetRules(): void {
       @confirm="resetRules"
     />
     <template v-if="state === 'ready' && can('music:config:write')" #footer>
-      <Button
-        v-if="resetEffects.length > 0"
-        variant="outline"
-        size="sm"
-        :loading="save.isPending.value"
-        @click="resetOpen = true"
+      <!-- A form with a refused value counts as changed, so Discard stays on and Save says why it is off. -->
+      <EditorFooter
+        :dirty="dirty || !valid"
+        :save-reason="saveOff({ dirty: dirty || !valid, invalid: !valid })"
+        :saving="save.isPending.value"
+        @discard="discard"
+        @save="saveRules"
       >
-        <RotateLeft aria-hidden="true" />
-        {{ $t("dashboard.music.rules.reset.button") }}
-      </Button>
-      <span class="mr-auto" />
-      <Button
-        variant="outline"
-        size="sm"
-        :disabled-reason="dirty || !valid ? undefined : $t('common.off.nothingToUndo')"
-        @click="discard"
-      >{{
-        $t("dashboard.music.rules.discard")
-      }}</Button>
-      <Button
-        size="sm"
-        :variant="dirty ? 'default' : 'outline'"
-        :loading="save.isPending.value"
-        :disabled-reason="saveOff({ dirty: dirty || !valid, invalid: !valid })"
-        @click="saveRules"
-      >{{
-        $t("dashboard.music.rules.save")
-      }}</Button>
+        <template #extra>
+          <Button
+            v-if="resetEffects.length > 0"
+            variant="outline"
+            size="sm"
+            :loading="save.isPending.value"
+            @click="resetOpen = true"
+          >
+            <RotateLeft aria-hidden="true" />
+            {{ $t("dashboard.music.rules.reset.button") }}
+          </Button>
+        </template>
+      </EditorFooter>
     </template>
   </PanelCard>
 </template>

@@ -599,7 +599,7 @@ describe('Media share page', () => {
     await openSettings();
 
     const save = (): HTMLButtonElement =>
-      document.body.querySelector<HTMLButtonElement>('[data-action="save"]')!;
+      document.body.querySelector<HTMLButtonElement>('[data-editor-save]')!;
     const footer = save().closest('footer');
 
     expect(footer?.classList.contains('sticky')).toBe(true);
@@ -644,7 +644,7 @@ describe('Media share page', () => {
     field!.value = '25';
     field!.dispatchEvent(new Event('input'));
     await flushPromises();
-    await press(document, '[data-action="save"]');
+    await press(document, '[data-editor-save]');
 
     expect(calls).toEqual([
       {
@@ -667,7 +667,7 @@ describe('Media share page', () => {
     entryCost = 50;
     await queries.invalidateQueries();
     await settle();
-    await press(document, '[data-action="save"]');
+    await press(document, '[data-editor-save]');
 
     expect(calls.map((call) => call.body)).toEqual([
       {
@@ -687,7 +687,7 @@ describe('Media share page', () => {
     field.value = '0';
     field.dispatchEvent(new Event('input'));
     await flushPromises();
-    await press(document, '[data-action="save"]');
+    await press(document, '[data-editor-save]');
 
     expect(field.min).toBe('1');
     expect(field.getAttribute('aria-invalid')).toBe('true');
@@ -707,7 +707,7 @@ describe('Media share page', () => {
     field.value = '0';
     field.dispatchEvent(new Event('input'));
     await flushPromises();
-    await press(document, '[data-action="save"]');
+    await press(document, '[data-editor-save]');
 
     expect(calls.map((call) => call.body?.entryCost)).toEqual([0]);
   });
@@ -722,7 +722,7 @@ describe('Media share page', () => {
 
     rule!.click();
     await flushPromises();
-    await press(document, '[data-action="save"]');
+    await press(document, '[data-editor-save]');
 
     expect(calls).toEqual([
       {

@@ -87,6 +87,7 @@ function setSourceRung(actionKey: string, rung: string, source: string): void {
           <RuleRow :title="$t('dashboard.music.rules.allowSpotify')">
             <GatedSwitch
               v-model="draft.allowSpotify"
+              waits
               action="music:config:write"
               data-setting="allow-spotify"
             />
@@ -108,6 +109,7 @@ function setSourceRung(actionKey: string, rung: string, source: string): void {
           <RuleRow :title="$t('dashboard.music.rules.allowYouTube')">
             <GatedSwitch
               v-model="draft.allowYouTube"
+              waits
               action="music:config:write"
               data-setting="allow-youtube"
             />
@@ -133,6 +135,7 @@ function setSourceRung(actionKey: string, rung: string, source: string): void {
           >
             <GatedSwitch
               v-model="draft.youTubeMusicCategoryOnly"
+              waits
               action="music:config:write"
               data-setting="youtube-music-only"
             />
@@ -209,6 +212,7 @@ function setSourceRung(actionKey: string, rung: string, source: string): void {
           <RuleRow :title="$t('dashboard.music.rules.bangerAutoCreate')">
             <GatedSwitch
               v-model="draft.bangerAutoCreate"
+              waits
               action="music:config:write"
               data-setting="banger-auto-create"
             />

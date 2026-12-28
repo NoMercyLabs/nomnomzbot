@@ -305,7 +305,7 @@ describe('the raid rules card', () => {
     const band = pickAll<HTMLElement>('[data-viewer-band]')[2] as HTMLElement;
 
     await typeInto(band.querySelector<HTMLInputElement>('input[data-points]') as HTMLInputElement, '35');
-    await press('[data-raid-rules-save]');
+    await press('[data-editor-save]');
 
     const viewerBands = rules.viewerBands.map((entry, index) =>
       index === 2
@@ -333,7 +333,7 @@ describe('the raid rules card', () => {
     added.querySelector<HTMLButtonElement>('[data-category-result]')?.click();
     await settle();
     await typeInto(added.querySelector<HTMLInputElement>('input[data-points]') as HTMLInputElement, '15');
-    await press('[data-raid-rules-save]');
+    await press('[data-editor-save]');
 
     expect(lastPut()?.body).toEqual({
       ...rules,
@@ -351,7 +351,7 @@ describe('the raid rules card', () => {
   it('puts a removed rule back in its place with Undo, also after a save', async () => {
     await show();
     await press('[data-category-rule] button[aria-label="Remove"]');
-    await press('[data-raid-rules-save]');
+    await press('[data-editor-save]');
 
     expect(lastPut()?.body).toEqual({
       ...rules,
@@ -360,7 +360,7 @@ describe('the raid rules card', () => {
 
     undos[0]?.();
     await settle();
-    await press('[data-raid-rules-save]');
+    await press('[data-editor-save]');
 
     expect(lastPut()?.body).toEqual(rules);
   });
@@ -368,11 +368,11 @@ describe('the raid rules card', () => {
   it('puts a removed word back into its own rule with Undo, also after a save', async () => {
     await show();
     await press('button[aria-label="Remove word3"]');
-    await press('[data-raid-rules-save]');
+    await press('[data-editor-save]');
 
     undos[0]?.();
     await settle();
-    await press('[data-raid-rules-save]');
+    await press('[data-editor-save]');
 
     expect(lastPut()?.body).toEqual(rules);
   });
@@ -384,7 +384,7 @@ describe('the raid rules card', () => {
 
     band.querySelector<HTMLButtonElement>('[data-points-up]')?.click();
     await settle();
-    await press('[data-raid-rules-save]');
+    await press('[data-editor-save]');
 
     const viewerBands = rules.viewerBands.map((entry, index) =>
       index === 0
