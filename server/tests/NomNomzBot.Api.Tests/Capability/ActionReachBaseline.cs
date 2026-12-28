@@ -19,7 +19,7 @@ namespace NomNomzBot.Api.Tests.Capability;
 public static class ActionReachBaseline
 {
     /// <summary>The number of missing steps. Lower it with each step that is built; never raise it.</summary>
-    public const int MissingStepCeiling = 6;
+    public const int MissingStepCeiling = 4;
 
     private static readonly ActionReach Setup = ActionReach.Without(NoStepReason.AccountSetup);
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
@@ -385,7 +385,7 @@ public static class ActionReachBaseline
             { "POST voice-triggers", Content },
             { "DELETE voice-triggers/{}", Content },
             // Also the only on and off switch of a voice trigger.
-            { "PATCH voice-triggers/{}", Missing208 },
+            { "PATCH voice-triggers/{}", By("switch_voice_trigger") },
             { "PUT vts/connection", Setup },
             { "POST vts/connection/authorize", Setup },
             { "POST vts/control", By("vts_request") },
@@ -406,7 +406,7 @@ public static class ActionReachBaseline
             { "POST widgets/preview-action", By("tts_synthesize") },
             { "DELETE widgets/{}", Content },
             // Also the only on and off switch of a widget.
-            { "PUT widgets/{}", Missing208 },
+            { "PUT widgets/{}", By("switch_widget") },
             { "POST widgets/{}/compile", Content },
             { "POST widgets/{}/overlay-token/rotate", Setup },
             { "PUT widgets/{}/project", Content },

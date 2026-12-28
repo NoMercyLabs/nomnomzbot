@@ -614,6 +614,8 @@
             "switch_timer": "timer aanzetten, timer uitzetten, inschakelen, uitschakelen",
             "switch_command": "commando aanzetten, commando uitzetten, inschakelen, uitschakelen",
             "switch_chat_trigger": "trigger aanzetten, trigger uitzetten, inschakelen, uitschakelen",
+            "switch_voice_trigger": "spraaktrigger aanzetten, spraaktrigger uitzetten, gesproken woord, spraak",
+            "switch_widget": "overlay aanzetten, overlay uitzetten, widget, verbergen, tonen",
             "switch_builtin": "ingebouwd aanzetten, ingebouwd uitzetten, inschakelen, uitschakelen",
             "switch_feature": "functie aanzetten, functie uitzetten, emotes, linkvoorbeeld",
             "reward_update": "beloning aanzetten, beloning uitzetten, beloning pauzeren, prijs, kosten, kanaalpunten",

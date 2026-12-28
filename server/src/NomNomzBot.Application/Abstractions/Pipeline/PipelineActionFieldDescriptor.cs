@@ -108,6 +108,9 @@ public enum PipelineActionFieldKind
     /// <summary>One of the channel's chat triggers, picked by its text, saved by its id.</summary>
     ChatTrigger,
 
+    /// <summary>One of the channel's voice triggers, picked by its word, saved by its id.</summary>
+    VoiceTrigger,
+
     /// <summary>One built-in command the channel can switch off; the saved value is its key.</summary>
     BuiltinCommand,
 
@@ -302,6 +305,7 @@ public static class PipelineActionFieldKindExtensions
             PipelineActionFieldKind.CommandName => "command_name",
             PipelineActionFieldKind.Timer => "timer",
             PipelineActionFieldKind.ChatTrigger => "chat_trigger",
+            PipelineActionFieldKind.VoiceTrigger => "voice_trigger",
             PipelineActionFieldKind.BuiltinCommand => "builtin_command",
             PipelineActionFieldKind.Feature => "feature",
             PipelineActionFieldKind.ActionType => "action_type",

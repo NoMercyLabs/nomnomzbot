@@ -155,6 +155,57 @@ public sealed class SwitchChatTriggerAction(IChannelRegistry channels, IChatTrig
 }
 
 /// <summary>
+/// Pipeline action <c>switch_voice_trigger</c>: switches one voice trigger on or off.
+/// Usage example: { "type": "switch_voice_trigger", "voice_trigger": "&lt;voice trigger id&gt;", "state": "on" }
+/// </summary>
+public sealed class SwitchVoiceTriggerAction(
+    IChannelRegistry channels,
+    IVoiceTriggerService triggers
+) : SwitchActionBase(channels)
+{
+    public override string ActionType => "switch_voice_trigger";
+    protected override string Noun => "voice trigger";
+    protected override string TargetField => "voice_trigger";
+    protected override PipelineActionFieldKind TargetKind => PipelineActionFieldKind.VoiceTrigger;
+
+    protected override async Task<Result<SwitchReading>> ReadAsync(
+        Guid channel,
+        string target,
+        CancellationToken ct
+    )
+    {
+        if (!OwnedIdCodec.TryDecode(target, out Guid id))
+            return Missing();
+
+        Result<IReadOnlyList<VoiceTriggerDto>> all = await triggers.ListAsync(
+            channel.ToString(),
+            ct
+        );
+        if (all.IsFailure)
+            return all.ToTyped<SwitchReading>();
+
+        VoiceTriggerDto? found = all.Value.FirstOrDefault(trigger => trigger.Id == id);
+        if (found is null)
+            return Missing();
+
+        return Result.Success(new SwitchReading(found.Word, found.IsEnabled));
+    }
+
+    protected override async Task<Result> WriteAsync(
+        Guid channel,
+        string target,
+        bool on,
+        CancellationToken ct
+    ) =>
+        await triggers.UpdateAsync(
+            channel.ToString(),
+            OwnedIdCodec.TryDecode(target, out Guid id) ? id : Guid.Empty,
+            new UpdateVoiceTriggerRequest { IsEnabled = on },
+            ct
+        );
+}
+
+/// <summary>
 /// Pipeline action <c>switch_builtin</c>: switches one built-in command on or off. A built-in that is always on
 /// stays on, and one that something still uses cannot be switched off, as on the dashboard.
 /// Usage example: { "type": "switch_builtin", "builtin": "sr", "state": "off" }

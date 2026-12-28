@@ -71,6 +71,8 @@ public sealed class PickerFieldKindsTests
             { "switch_timer", "timer", PipelineActionFieldKind.Timer },
             { "switch_command", "command", PipelineActionFieldKind.CommandName },
             { "switch_chat_trigger", "trigger", PipelineActionFieldKind.ChatTrigger },
+            { "switch_voice_trigger", "voice_trigger", PipelineActionFieldKind.VoiceTrigger },
+            { "switch_widget", "widget_id", PipelineActionFieldKind.Widget },
             { "switch_builtin", "builtin", PipelineActionFieldKind.BuiltinCommand },
             { "switch_feature", "feature", PipelineActionFieldKind.Feature },
             { "reward_update", "reward", PipelineActionFieldKind.Reward },

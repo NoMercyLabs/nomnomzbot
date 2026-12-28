@@ -437,6 +437,7 @@ export const PICKER_KINDS = [
   'command_name',
   'timer',
   'chat_trigger',
+  'voice_trigger',
   'builtin_command',
   'feature',
   'action_type',

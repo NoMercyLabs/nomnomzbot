@@ -3044,6 +3044,15 @@
     <string name="pipelines_block_dismiss_shoutout_suggestion">Hide shoutout suggestion</string>
     <string name="pipeline_dismiss_shoutout_suggestion_description">Take a viewer off your shoutout suggestions for the rest of the stream</string>
     <string name="pipeline_dismiss_shoutout_suggestion_user_id_help">The viewer to take off the list. Pick a viewer, or use {args.1} for the name typed after the command.</string>
+    <string name="pipelines_block_switch_voice_trigger">Switch voice trigger</string>
+    <string name="pipelines_field_voice_trigger">Voice trigger</string>
+    <string name="pipeline_switch_voice_trigger_description">Switch a voice trigger on or off</string>
+    <string name="pipeline_switch_voice_trigger_voice_trigger_help">The voice trigger to switch.</string>
+    <string name="pipeline_switch_voice_trigger_state_help">On, off, or the other way: on becomes off, and off becomes on.</string>
+    <string name="pipelines_block_switch_widget">Switch overlay</string>
+    <string name="pipeline_switch_widget_description">Switch one overlay on or off</string>
+    <string name="pipeline_switch_widget_widget_id_help">The overlay to switch. An overlay that is open in OBS follows at once.</string>
+    <string name="pipeline_switch_widget_state_help">On, off, or the other way: on becomes off, and off becomes on.</string>
     <string name="pipelines_field_server">Discord server</string>
     <string name="pipelines_field_role">Role</string>
     <string name="pipelines_field_member">Member</string>

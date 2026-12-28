@@ -3039,6 +3039,15 @@
     <string name="pipelines_block_dismiss_shoutout_suggestion">Shoutoutsuggestie verbergen</string>
     <string name="pipeline_dismiss_shoutout_suggestion_description">Haal een kijker voor de rest van de stream uit je shoutoutsuggesties</string>
     <string name="pipeline_dismiss_shoutout_suggestion_user_id_help">De kijker die van de lijst gaat. Kies een kijker, of gebruik {args.1} voor de naam die achter het commando is getypt.</string>
+    <string name="pipelines_block_switch_voice_trigger">Spraaktrigger schakelen</string>
+    <string name="pipelines_field_voice_trigger">Spraaktrigger</string>
+    <string name="pipeline_switch_voice_trigger_description">Zet een spraaktrigger aan of uit</string>
+    <string name="pipeline_switch_voice_trigger_voice_trigger_help">De spraaktrigger om te schakelen.</string>
+    <string name="pipeline_switch_voice_trigger_state_help">Aan, uit, of andersom: aan wordt uit, en uit wordt aan.</string>
+    <string name="pipelines_block_switch_widget">Overlay schakelen</string>
+    <string name="pipeline_switch_widget_description">Zet één overlay aan of uit</string>
+    <string name="pipeline_switch_widget_widget_id_help">De overlay om te schakelen. Een overlay die in OBS openstaat, volgt meteen.</string>
+    <string name="pipeline_switch_widget_state_help">Aan, uit, of andersom: aan wordt uit, en uit wordt aan.</string>
     <string name="pipelines_field_server">Discord-server</string>
     <string name="pipelines_field_role">Rol</string>
     <string name="pipelines_field_member">Lid</string>

@@ -60,6 +60,7 @@ const MUST_EXIST = [
   'webhook_endpoint',
   'timer',
   'chat_trigger',
+  'voice_trigger',
   'builtin_command',
   'feature',
 ] as const satisfies PickerKind[];

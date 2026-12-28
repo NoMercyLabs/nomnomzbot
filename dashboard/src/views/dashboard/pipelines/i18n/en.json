@@ -614,6 +614,8 @@
             "switch_timer": "turn on timer, turn off timer, enable, disable, stop timer",
             "switch_command": "turn on command, turn off command, enable, disable",
             "switch_chat_trigger": "turn on trigger, turn off trigger, enable, disable",
+            "switch_voice_trigger": "turn on voice trigger, turn off voice trigger, spoken word, speech",
+            "switch_widget": "turn on overlay, turn off overlay, widget, hide, show",
             "switch_builtin": "turn on built-in, turn off built-in, enable, disable",
             "switch_feature": "turn on feature, turn off feature, emotes, link preview",
             "reward_update": "turn on reward, turn off reward, pause reward, price, cost, channel points",
