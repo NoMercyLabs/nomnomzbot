@@ -80,7 +80,7 @@ const settings = NomNomz.defineSettings({
     section: 'Content',
   }),
   showChatters: field.toggle(true, {
-    label: 'Show top chatters',
+    label: 'Show most active viewers',
     section: 'Content',
   }),
   showSongs: field.toggle(true, {

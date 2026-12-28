@@ -198,6 +198,7 @@ public static class ActionReachBaseline
             { "POST moderation/actions", By("ban") },
             { "POST moderation/actions/ban", By("ban") },
             { "POST moderation/actions/mass-ban", Missing208 },
+            { "POST moderation/actions/mass-ban/batches/{}/revert", ReadFirst },
             { "DELETE moderation/actions/mass-ban/opt-ins/{}", Setup },
             { "PUT moderation/actions/mass-ban/opt-ins/{}", Setup },
             { "POST moderation/actions/unban", By("unban") },
