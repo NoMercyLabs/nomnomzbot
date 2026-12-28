@@ -26,6 +26,7 @@ import {
 } from '@/__tests__/backHistory';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { useQueryPane, type QueryPane } from '@/composables/useQueryPane';
+import { i18n } from '@/i18n';
 
 let router: Router;
 let wrapper: VueWrapper | undefined;
@@ -63,7 +64,7 @@ beforeEach(async () => {
       h(Drawer)) }),
     {
       attachTo: document.body,
-      global: { plugins: [router] },
+      global: { plugins: [router, i18n] },
     },
   );
 

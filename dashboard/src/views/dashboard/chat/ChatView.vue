@@ -58,7 +58,7 @@ import { useQueueDecision } from '@/composables/useQueueDecision';
 import ShieldToggle from '@/layouts/dashboard/ShieldToggle.vue';
 
 import { useChatDisplay } from './chatDisplay';
-import { isChatMessage, isCheerMessage } from './chatEvents';
+import { isChatMessage, isCheerMessage, spokenLine } from './chatEvents';
 import { streamStartRow, withStreamStart } from './chatStreamStart';
 import { withCommandLines } from './commandLines';
 import ChatPeoplePanel from './components/ChatPeoplePanel.vue';
@@ -726,6 +726,7 @@ async function confirmBan(): Promise<void> {
               :hold="lineMenuOpen"
               :items="feedLines"
               :top-row="startRow"
+              :spoken="spokenLine"
               :item-key="(line: ChatLineData) => line.localKey ?? line.id"
               :estimate-size="40"
               :label="searching ? $t('dashboard.chat.search.label') : $t('dashboard.chat.feed.label')"

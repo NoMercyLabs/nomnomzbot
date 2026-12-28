@@ -175,7 +175,7 @@ function decibels(value: number): string {
           :max="maxDb"
           :step="0.5"
           :disabled="input.muted === true"
-          :aria-label="$t('dashboard.obs.audio.level', { name: input.name })"
+          :label="$t('dashboard.obs.audio.level', { name: input.name })"
           @update:model-value="moveSlider(input, $event)"
         />
       </div>

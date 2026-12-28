@@ -140,7 +140,11 @@ function remainingPercent(row: AdminTenantErrorBudget): number {
         </TableCell>
         <TableCell :label="$t('dashboard.admin.errorBudget.columns.budget')">
           <div v-if="remaining(row) !== null" class="flex items-center gap-3">
-            <Progress :model-value="remainingPercent(row)" class="w-24" />
+            <Progress
+              :model-value="remainingPercent(row)"
+              :label="$t('dashboard.admin.errorBudget.columns.budget')"
+              class="w-24"
+            />
             <StatusBadge
               v-if="isExhausted(row)"
               data-exhausted

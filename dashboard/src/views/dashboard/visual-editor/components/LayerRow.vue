@@ -120,7 +120,12 @@ const hiddenClass = 'opacity-60';
         <Folder class="size-4 shrink-0" aria-hidden="true" />
         <span class="min-w-0 flex-1 truncate">{{ row.layer.name }}</span>
         <span class="shrink-0 text-xs tabular-nums">{{ row.layer.children.length }}</span>
-        <ClosedEye v-if="!row.layer.shown" class="size-4 shrink-0" :aria-label="$t('dashboard.visualEditor.layers.hidden')" />
+        <ClosedEye
+          v-if="!row.layer.shown"
+          class="size-4 shrink-0"
+          role="img"
+          :aria-label="$t('dashboard.visualEditor.layers.hidden')"
+        />
       </button>
     </div>
     <CollapsibleContent>
@@ -154,11 +159,13 @@ const hiddenClass = 'opacity-60';
     <Locked
       v-if="row.layer.locked"
       class="size-4 shrink-0"
+      role="img"
       :aria-label="$t('dashboard.visualEditor.layers.locked')"
     />
     <ClosedEye
       v-if="!row.layer.shown"
       class="size-4 shrink-0"
+      role="img"
       :aria-label="$t('dashboard.visualEditor.layers.hidden')"
       data-ve-hidden
     />

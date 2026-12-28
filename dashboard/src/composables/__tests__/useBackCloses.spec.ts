@@ -16,6 +16,7 @@ import { createRouter, createWebHistory, type Router } from 'vue-router';
 
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useBackCloses, useBackLayer } from '@/composables/useBackCloses';
+import { i18n } from '@/i18n';
 
 let router: Router;
 let page: VueWrapper | undefined;
@@ -71,7 +72,7 @@ async function mountPage(): Promise<{ open: ReturnType<typeof ref<boolean>> }> {
           );
       },
     }),
-    { attachTo: document.body, global: { plugins: [router] } },
+    { attachTo: document.body, global: { plugins: [router, i18n] } },
   );
 
   await router.isReady();
@@ -231,7 +232,7 @@ describe('a menu on a phone', () => {
               : null;
         },
       }),
-      { attachTo: document.body, global: { plugins: [router] } },
+      { attachTo: document.body, global: { plugins: [router, i18n] } },
     );
 
     await router.isReady();
@@ -286,7 +287,7 @@ describe('a dialog on a wide screen', () => {
               : null;
         },
       }),
-      { attachTo: document.body, global: { plugins: [router] } },
+      { attachTo: document.body, global: { plugins: [router, i18n] } },
     );
 
     await router.isReady();

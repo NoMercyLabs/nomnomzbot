@@ -83,7 +83,7 @@ defineExpose({
       :recap="recap"
     />
     <div v-if="!ready" data-recap-loading class="absolute inset-0 grid place-items-center bg-black text-white">
-      <Spinner class="size-6" />
+      <Spinner class="size-6" :label="$t('common.loading')" />
     </div>
   </div>
 </template>

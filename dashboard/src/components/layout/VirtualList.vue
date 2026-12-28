@@ -25,6 +25,7 @@ import { computed, nextTick, onMounted, ref, watch, type ComponentPublicInstance
 import ArrowDown from '~icons/nnz/arrow-down';
 
 import { Button } from '@/components/ui/button';
+import { useArrivalAnnouncement } from '@/composables/useArrivalAnnouncement';
 import { lookup } from '@/lib/array';
 
 const props = withDefaults(
@@ -40,12 +41,15 @@ const props = withDefaults(
     // A stick list only: the row that sits at the top of the view while the rows from it to the end are
     // fewer than a view holds. Empty room under the last row makes that possible, and shrinks as rows arrive.
     topRow?: number;
+    // A stick list only: what a screen reader hears of a new row, or null for a row that is only counted.
+    spoken?: (item: T) => string | null;
   }>(),
   {
     stick: false,
     pauseOnHover: false,
     hold: false,
     topRow: undefined,
+    spoken: undefined,
   },
 );
 
@@ -336,6 +340,18 @@ function onKey(event: KeyboardEvent): void {
 const keys = computed(() =>
   props.items.map((item, index) => props.itemKey(item, index)));
 
+const { announcement, announce } = useArrivalAnnouncement((arrived) =>
+  props.items
+    .filter((_item, index) => arrived.has(keys.value[index]!))
+    .map((item) => props.spoken?.(item) ?? null));
+
+// The rows after the newest one that was already there. A first fill, or a whole other list, is not news.
+function addedAtEnd(now: readonly (string | number)[], known: ReadonlySet<string | number>) {
+  const added = [...now].reverse().findIndex((key) => known.has(key));
+
+  return now.slice(now.length - Math.max(0, added));
+}
+
 // The rows, not their number, tell what is new: a full chat drops its oldest line for every new one
 // (Stoney 2026-12-24, live: "my autoscroll is broken").
 watch(keys, async (now, before) => {
@@ -350,6 +366,10 @@ watch(keys, async (now, before) => {
     }
 
     return;
+  }
+
+  if (props.spoken) {
+    announce(addedAtEnd(now, known));
   }
 
   if (atBottom.value && !held.value) {
@@ -412,6 +432,7 @@ onMounted(async () => {
         </div>
       </div>
     </div>
+    <p v-if="spoken" data-arrivals role="status" class="sr-only">{{ announcement }}</p>
     <Button
       v-if="paused"
       data-new-below

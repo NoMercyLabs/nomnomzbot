@@ -156,7 +156,7 @@ function commitVolume(value: number[]): void {
           class="flex-1"
           :max="duration"
           :step="1"
-          :thumb-label="$t('dashboard.mediaShare.player.seek')"
+          :label="$t('dashboard.mediaShare.player.seek')"
           @value-commit="commitSeek"
         />
         <span data-player-time class="flex-none text-sm tabular-nums text-muted-foreground">
@@ -213,7 +213,7 @@ function commitVolume(value: number[]): void {
             class="max-w-28 flex-1"
             :max="100"
             :step="1"
-            :thumb-label="$t('dashboard.mediaShare.player.volume')"
+            :label="$t('dashboard.mediaShare.player.volume')"
             @value-commit="commitVolume"
           />
         </div>

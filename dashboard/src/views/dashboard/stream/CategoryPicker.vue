@@ -99,7 +99,7 @@ function pickFound(category: Category): void {
       v-if="asked.trim() !== ''"
       class="flex flex-col rounded-xl border border-border bg-muted p-1"
     >
-      <p v-if="searching" class="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground">
+      <p v-if="searching" role="status" class="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground">
         <Spinner />
         {{ t('dashboard.stream.info.categorySearching') }}
       </p>

@@ -116,7 +116,7 @@ function sendLive(): void {
           </DialogDescription>
         </DialogHeader>
         <div class="min-h-0 flex-1 overflow-y-auto px-6 pb-4">
-          <p v-if="test.isPending.value" class="flex items-center gap-2 text-sm text-muted-foreground">
+          <p v-if="test.isPending.value" role="status" class="flex items-center gap-2 text-sm text-muted-foreground">
             <Spinner />
             {{ $t('dashboard.eventResponses.test.running') }}
           </p>

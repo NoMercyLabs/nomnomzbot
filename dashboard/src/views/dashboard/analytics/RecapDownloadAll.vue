@@ -115,7 +115,7 @@ onBeforeUnmount(() => {
         : t(`${page}.progress`, { current: at + 1, total: recaps.length }) }}
     </DialogDescription>
   </DialogHeader>
-  <Progress class="flex-none" :model-value="at / recaps.length * 100" />
+  <Progress class="flex-none" :model-value="at / recaps.length * 100" :label="t(`${page}.title`)" />
   <DialogBody v-if="!finished">
     <RecapPreview
       ref="preview"

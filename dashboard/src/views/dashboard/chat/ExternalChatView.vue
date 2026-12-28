@@ -31,6 +31,7 @@ import type { PanelState } from '@/composables/usePanelState';
 import { useExternalChat, type ExternalChatLink } from '@/realtime/useExternalChat';
 
 import { useChatDisplay } from './chatDisplay';
+import { spokenLine } from './chatEvents';
 import ChatLine from './components/ChatLine.vue';
 import ReplyBanner from './components/ReplyBanner.vue';
 import { useLineActions } from './lineActions';
@@ -134,6 +135,7 @@ useBackLayer(computed(() => replyTo.value !== null), () => {
           stick
           :hold="lineMenuOpen"
           :items="chat.lines.value"
+          :spoken="spokenLine"
           :item-key="(line: ChatLineData) => line.id"
           :estimate-size="40"
           :label="$t('dashboard.chat.feed.label')"

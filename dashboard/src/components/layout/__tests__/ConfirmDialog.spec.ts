@@ -129,7 +129,7 @@ describe('the confirm dialog', () => {
     const wrapper: VueWrapper = await dialog({ pending: true });
 
     expect(actionButton().disabled).toBe(true);
-    expect(actionButton().querySelector('[role="status"]')).not.toBeNull();
+    expect(actionButton().querySelector('[data-slot="button-spinner"]')).not.toBeNull();
     actionButton().click();
     await flushPromises();
 
@@ -180,6 +180,6 @@ describe('the confirm dialog', () => {
     await dialog();
 
     expect(actionButton().disabled).toBe(false);
-    expect(actionButton().querySelector('[role="status"]')).toBeNull();
+    expect(actionButton().querySelector('[data-slot="button-spinner"]')).toBeNull();
   });
 });
