@@ -18,7 +18,6 @@ using NomNomzBot.Api.Tests.Controllers;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Obs.Events;
-using NomNomzBot.Domain.Vts.Events;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.StreamerSettings;
