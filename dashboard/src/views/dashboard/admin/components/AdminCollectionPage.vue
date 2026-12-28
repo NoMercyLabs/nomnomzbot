@@ -32,10 +32,16 @@ defineProps<{
   state: PanelState;
   listTitle: string;
   description?: string;
+  // The headline of a list with nothing in it.
+  emptyTitle: string;
   emptyText?: string;
+  // The page's filters hide every row: the empty state then offers to take them away.
+  filtered?: boolean;
   errorText?: string;
   // Set: the lead panel carries a search field, bound to v-model:search.
   searchPlaceholder?: string;
+  // The search the shown rows answer, for a page that waits until the typing stops.
+  searched?: string;
 }>();
 
 const search = defineModel<string>('search', { default: '' });
@@ -44,6 +50,7 @@ defineEmits<{
   previous: [];
   next: [];
   retry: [];
+  clearFilters: [];
 }>();
 
 const tablet = useScreenFrom('tablet');
@@ -71,9 +78,14 @@ const tablet = useScreenFrom('tablet');
         :placeholder="searchPlaceholder"
         :description="description"
         :state="state"
+        :searched="searched"
+        :empty-title="emptyTitle"
         :empty-text="emptyText"
+        :empty-kind="filtered ? 'filtered' : 'none'"
+        can-clear-filters
         :error-text="errorText"
         @retry="$emit('retry')"
+        @clear-filters="$emit('clearFilters')"
       >
         <slot />
         <template v-if="tablet" #footer>

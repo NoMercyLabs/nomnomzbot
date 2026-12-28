@@ -32,6 +32,9 @@
       "list": {
         "label": "Mensen",
         "title": "Mensen",
+        "emptyTitle": "Nog niemand",
+        "noSubscribersTitle": "Geen abonnees",
+        "noRegularsTitle": "Geen vaste kijkers",
         "empty": "De bot heeft nog niemand in deze lijst gezien.",
         "error": "De lijst met mensen kon niet laden.",
         "lastSeen": "Laatst gezien {ago}",

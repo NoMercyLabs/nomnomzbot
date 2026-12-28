@@ -10,6 +10,7 @@
         "messages": {
           "title": "Caught messages",
           "explain": "Every message the spam defense judged, with the reason. If the bot was wrong, undo it here.",
+          "emptyTitle": "No messages caught",
           "empty": "The spam defense has caught no message yet.",
           "loadError": "The caught messages could not be loaded.",
           "undo": "Undo",
@@ -47,6 +48,7 @@
         "followBots": {
           "title": "Caught follow bots",
           "explain": "Accounts the bot blocked and banned when many followed at once. Restore lifts it for the whole group.",
+          "emptyTitle": "No follow bots caught",
           "empty": "The spam defense has caught no follow bots yet.",
           "loadError": "The follow bots could not be loaded.",
           "count": "{count} account | {count} accounts",

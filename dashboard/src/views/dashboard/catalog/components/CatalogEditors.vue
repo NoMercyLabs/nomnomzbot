@@ -120,6 +120,7 @@ const retries = ref(0);
         :title="t(`dashboard.catalog.editors.list.${state}`)"
         :placeholder="t('dashboard.catalog.search')"
         :state="state"
+        :empty-title="t('dashboard.catalog.panel.emptyTitle')"
         :empty-text="t('dashboard.catalog.panel.emptyText')"
         :description="state === 'error' ? t('dashboard.catalog.panel.retried', { count: retries }) : undefined"
         @retry="retries += 1"

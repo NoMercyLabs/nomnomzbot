@@ -61,6 +61,7 @@
         "title": "Events",
         "search": "Zoek events",
         "count": "{count} event | {count} events",
+        "emptyTitle": "Geen reacties op events",
         "empty": "Nog geen events om op te reageren.",
         "error": "De events konden niet laden.",
         "noMatch": "Geen event past bij je zoekopdracht.",

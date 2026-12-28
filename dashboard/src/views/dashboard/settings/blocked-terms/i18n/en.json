@@ -11,7 +11,7 @@
         "listTitle": "Blocked now",
         "count": "{count} term | {count} terms",
         "search": "Search blocked terms",
-        "noMatch": "No term matches your search.",
+        "emptyTitle": "No blocked terms yet",
         "empty": "Nothing is blocked yet.",
         "remove": "Unblock",
         "loadError": "The blocked terms could not be loaded.",

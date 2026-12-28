@@ -21,6 +21,9 @@
       },
       "list": {
         "title": "Scripts",
+        "emptyTitle": "Nog geen scripts",
+        "emptyTabTitle": "Niets op dit tabblad",
+        "makeFirst": "Schrijf het eerste script",
         "empty": "Dit kanaal heeft nog geen scripts.",
         "emptyTab": "Geen script in deze lijst.",
         "error": "De scripts konden niet laden.",

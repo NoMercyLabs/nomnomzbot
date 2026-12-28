@@ -26,6 +26,7 @@ import {
 import BoardCell from '@/components/layout/BoardCell.vue';
 import BoardGrid from '@/components/layout/BoardGrid.vue';
 import type { BoardPanel } from '@/components/layout/board';
+import EmptyState from '@/components/layout/EmptyState.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import type { PanelState } from '@/composables/usePanelState';
 import SearchField from '@/components/layout/SearchField.vue';
@@ -84,6 +85,26 @@ const visible = computed<TtsVoice[]>(() =>
     ? loaded.value
     : loaded.value.filter((voice) => voiceFamily(voice.locale) === family.value),
 );
+
+const field = useTemplateRef<InstanceType<typeof SearchField>>('field');
+const emptyKind = computed<'none' | 'noMatch' | 'filtered'>(() => {
+  if (asked.value.trim() !== '')
+    return 'noMatch';
+
+  return family.value === ALL ? 'none' : 'filtered';
+});
+
+// Takes away what hides the voices: the search first, else the language chip.
+function clearEmpty(): void {
+  if (emptyKind.value === 'noMatch') {
+    search.value = '';
+    field.value?.focus();
+
+    return;
+  }
+
+  family.value = ALL;
+}
 
 const items = computed<VoiceListItem[]>(() => groupVoices(visible.value, locale.value));
 
@@ -249,6 +270,7 @@ const panels = computed(
       >
         <div class="flex h-full min-h-0 flex-col gap-3">
           <SearchField
+            ref="field"
             v-model="search"
             class="w-full flex-none"
             :placeholder="$t('dashboard.tts.voices.search')"
@@ -292,12 +314,14 @@ const panels = computed(
           >
             <Skeleton v-for="line in 3" :key="line" class="h-11 rounded-xl" />
           </div>
-          <p
+          <EmptyState
             v-else-if="visible.length === 0"
-            class="py-6 text-center text-sm text-muted-foreground"
-          >
-            {{ $t("dashboard.tts.voices.empty") }}
-          </p>
+            :kind="emptyKind"
+            :query="asked.trim()"
+            :description="emptyKind === 'noMatch' ? undefined : $t('dashboard.tts.voices.empty')"
+            :clearable="emptyKind !== 'none'"
+            @clear="clearEmpty"
+          />
           <VirtualList
             v-else
             class="min-h-80 flex-1 max-md:h-[60dvh] max-md:flex-none"

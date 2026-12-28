@@ -10,6 +10,7 @@
         "count": "{count} voice trigger | {count} voice triggers",
         "noMatch": "No voice trigger matches your search.",
         "error": "The voice triggers could not load.",
+        "emptyTitle": "No voice triggers yet",
         "empty": "No voice triggers yet.",
         "makeFirst": "Make the first voice trigger",
         "pick": "Pick a voice trigger to edit it.",

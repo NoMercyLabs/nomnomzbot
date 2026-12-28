@@ -23,6 +23,7 @@
         "count": "{count} pipeline | {count} pipelines",
         "title": "Pipelines",
         "error": "The pipelines did not load.",
+        "emptyTitle": "No pipelines yet",
         "empty": "This channel has no pipelines yet.",
         "makeFirst": "Make the first pipeline",
         "noMatch": "No pipeline matches your search.",

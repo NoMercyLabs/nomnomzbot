@@ -73,6 +73,7 @@ const {
   panelState,
   empty,
   count: shown,
+  clearFilters,
   pane,
   asked,
   selectedId,
@@ -94,6 +95,10 @@ const emptyText = computed<string>(() =>
   empty.value.kind === 'noMatch'
     ? t('dashboard.scripts.noMatch', { query: empty.value.query })
     : t(EMPTY_KEYS[empty.value.kind]));
+const emptyTitle = computed<string>(() =>
+  empty.value.kind === 'filtered'
+    ? t('dashboard.scripts.list.emptyTabTitle')
+    : t('dashboard.scripts.list.emptyTitle'));
 const listError = computed<string>(
   () =>
     scripts.error.value
@@ -183,8 +188,12 @@ function opened(id: string | null): void {
         :count="count"
         :description="hint"
         :state="panelState"
+        :empty-title="emptyTitle"
         :empty-text="emptyText"
         :empty-kind="empty.kind"
+        :create-label="$t('dashboard.scripts.list.makeFirst')"
+        can-clear-filters
+        @clear-filters="clearFilters"
         :error-text="listError"
         :can-create="can('code:script:author') && !planGate.blocked.value"
         @create="newOpen = true"

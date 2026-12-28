@@ -33,7 +33,6 @@
         "areas": {
           "title": "Onderdelen",
           "search": "Zoek acties",
-          "noMatch": "Geen actie past bij je zoekopdracht.",
           "areaCount": "{count} onderdeel | {count} onderdelen",
           "pickTitle": "Geen onderdeel open",
           "pick": "Kies een onderdeel om de acties te zien.",
@@ -624,6 +623,7 @@
         },
         "matrix": {
           "description": "De laagste rol die elke actie in dit kanaal mag gebruiken.",
+          "emptyTitle": "Nog geen acties",
           "empty": "De bot toont nog geen acties.",
           "loadFailed": "De acties konden niet worden geladen.",
           "plane": {

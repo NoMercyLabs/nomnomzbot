@@ -7,7 +7,7 @@
         "listTitle": "Verbannen mensen",
         "count": "{count} persoon | {count} mensen",
         "search": "Zoek verbannen mensen",
-        "noMatch": "Niemand past bij je zoekopdracht.",
+        "emptyTitle": "Geen verbannen gebruikers",
         "empty": "Niemand is verbannen in je kanaal.",
         "loadError": "De verbannen mensen konden niet worden geladen.",
         "by": "Verbannen door {name} {when}",

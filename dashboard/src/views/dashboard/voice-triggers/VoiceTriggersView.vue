@@ -199,7 +199,11 @@ function removeTrigger(item: VoiceTrigger): void {
           <ListSort v-bind="sort.control.value" />
         </template>
         <template #empty>
-          <EmptyState kind="none" :description="$t('dashboard.voiceTriggers.list.empty')">
+          <EmptyState
+            kind="none"
+            :title="$t('dashboard.voiceTriggers.list.emptyTitle')"
+            :description="$t('dashboard.voiceTriggers.list.empty')"
+          >
             <template v-if="canWrite" #action>
               <Button type="button" size="sm" variant="outline" @click="creating = true">{{
                 $t('dashboard.voiceTriggers.list.makeFirst')

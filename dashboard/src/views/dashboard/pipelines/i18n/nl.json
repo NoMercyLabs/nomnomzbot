@@ -23,6 +23,7 @@
         "count": "{count} pipeline | {count} pipelines",
         "title": "Pipelines",
         "error": "De pipelines zijn niet geladen.",
+        "emptyTitle": "Nog geen pipelines",
         "empty": "Dit kanaal heeft nog geen pipelines.",
         "makeFirst": "Maak de eerste pipeline",
         "noMatch": "Geen pipeline past bij je zoekopdracht.",

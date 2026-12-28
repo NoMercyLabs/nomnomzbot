@@ -113,6 +113,9 @@
       "list": {
         "title": "Overlays",
         "label": "Overlays",
+        "emptyTitle": "No overlays yet",
+        "emptyTabTitle": "Nothing on this tab",
+        "makeFirst": "Make the first overlay",
         "empty": "This channel has no overlays yet.",
         "emptyTab": "No overlay in this list.",
         "error": "The overlays could not load.",

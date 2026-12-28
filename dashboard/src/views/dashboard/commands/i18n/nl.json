@@ -32,6 +32,7 @@
         "sort": "Sorteren op",
         "sortUses": "Meest gebruikt",
         "sortName": "A tot Z",
+        "emptyTitle": "Nog geen commando's",
         "empty": "Nog geen commando's.",
         "makeFirst": "Maak het eerste commando",
         "error": "De commando's konden niet laden.",
@@ -177,6 +178,7 @@
       },
       "builtin": {
         "title": "Ingebouwde commando's",
+        "emptyTitle": "Geen ingebouwde commando's",
         "empty": "Geen ingebouwde commando's.",
         "error": "De ingebouwde commando's konden niet laden.",
         "enabled": "Antwoordt in de chat",

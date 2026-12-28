@@ -113,6 +113,9 @@
       "list": {
         "title": "Overlays",
         "label": "Overlays",
+        "emptyTitle": "Nog geen overlays",
+        "emptyTabTitle": "Niets op dit tabblad",
+        "makeFirst": "Maak de eerste overlay",
         "empty": "Dit kanaal heeft nog geen overlays.",
         "emptyTab": "Geen overlay in deze lijst.",
         "error": "De overlays konden niet laden.",

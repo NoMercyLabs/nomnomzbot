@@ -21,6 +21,9 @@
       },
       "list": {
         "title": "Scripts",
+        "emptyTitle": "No scripts yet",
+        "emptyTabTitle": "Nothing on this tab",
+        "makeFirst": "Write the first script",
         "empty": "This channel has no scripts yet.",
         "emptyTab": "No script in this list.",
         "error": "The scripts could not load.",

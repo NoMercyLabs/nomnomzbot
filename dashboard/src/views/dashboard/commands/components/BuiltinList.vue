@@ -99,6 +99,7 @@ const state = usePanelState(builtins, (data: BuiltinCommand[]): boolean =>
     :count="$t('dashboard.commands.list.count', { count: rows.length })"
     :state="state"
     :row-count="rows.length"
+    :empty-title="$t('dashboard.commands.builtin.emptyTitle')"
     :empty-text="$t('dashboard.commands.builtin.empty')"
     :error-text="$t('dashboard.commands.builtin.error')"
     :error="builtins.error.value"

@@ -111,12 +111,9 @@ function drop(term: string): void {
       :state="missing
         ? 'ready'
         : state"
-      :empty-text="typed === ''
-        ? $t('dashboard.settings.blockedTerms.empty')
-        : $t('dashboard.settings.blockedTerms.noMatch')"
-      :empty-kind="typed === ''
-        ? 'none'
-        : 'noMatch'"
+      :searched="typed"
+      :empty-title="$t('dashboard.settings.blockedTerms.emptyTitle')"
+      :empty-text="$t('dashboard.settings.blockedTerms.empty')"
       :error-text="$t('dashboard.settings.blockedTerms.loadError')"
       :error="terms.error.value"
       @retry="terms.refetch()"

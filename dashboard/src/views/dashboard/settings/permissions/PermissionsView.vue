@@ -132,7 +132,12 @@ const areaOpen = computed<boolean>(() => pane.id.value !== null);
           :back-label="$t('dashboard.settings.permissions.areas.back')"
           @back="pane.close"
         >
-          <ActionMatrixPanel :can-manage="access.can('roles:manage')" :area="area" :search="search" />
+          <ActionMatrixPanel
+            :can-manage="access.can('roles:manage')"
+            :area="area"
+            :search="search"
+            @clear-search="search = ''"
+          />
         </DetailEditorPane>
       </template>
     </ListDetail>

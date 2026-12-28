@@ -221,7 +221,6 @@
         "title": "Sneltoetsen",
         "description": "Druk hier op een OBS-sneltoets, alsof je hem in OBS indrukt.",
         "search": "Zoek sneltoetsen",
-        "noMatch": "Geen sneltoets past bij je zoekopdracht.",
         "fired": "“{name}” is naar OBS gestuurd.",
         "stopStream": "De sneltoets “{name}” beëindigt de uitzending op elk platform waarnaar OBS streamt.",
         "other": "Overig ({count})",

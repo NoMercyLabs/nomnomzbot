@@ -93,6 +93,14 @@ const emptyText = computed<string>(() => {
     ? t('dashboard.admin.support.list.typeName')
     : t('dashboard.admin.support.list.empty');
 });
+const emptyTitle = computed<string>(() => {
+  if (!ready.value)
+    return t('dashboard.admin.support.list.needReasonTitle');
+
+  return typed.value.trim() === ''
+    ? t('dashboard.admin.support.list.typeNameTitle')
+    : t('dashboard.admin.support.list.emptyTitle');
+});
 const idleText = computed<string>(() =>
   ready.value
     ? t('dashboard.admin.support.pick')
@@ -146,6 +154,7 @@ function metaOf(row: SupportPerson): string {
           :count="t('dashboard.admin.support.list.count', { count: rows.length })"
           :state="listState"
           :searched="ready ? typed : ''"
+          :empty-title="emptyTitle"
           :empty-text="emptyText"
           :error-text="listError"
           @retry="people.refetch()"

@@ -56,6 +56,8 @@ const props = withDefaults(
     errorText?: string;
     // The failed load behind state="error": the reason the server gave shows under the error text.
     error?: Error | null;
+    // The page can take its filter away, so a filter that hides everything offers it (emptyKind filtered).
+    canClearFilters?: boolean;
   }>(),
   {
     description: undefined,
@@ -74,10 +76,11 @@ const props = withDefaults(
     emptyKind: 'none',
     errorText: undefined,
     error: undefined,
+    canClearFilters: false,
   },
 );
 
-defineEmits<{ retry: [] }>();
+defineEmits<{ retry: []; clearFilters: [] }>();
 
 const drawerClose = useDrawerClose();
 const slots = useSlots();
@@ -236,6 +239,8 @@ watch(
         :icon="emptyKind === 'done' ? undefined : false"
         :title="emptyTitle"
         :description="emptyText ?? $t('common.panel.empty')"
+        :clearable="canClearFilters && emptyKind === 'filtered'"
+        @clear="$emit('clearFilters')"
       />
       <div
         v-else

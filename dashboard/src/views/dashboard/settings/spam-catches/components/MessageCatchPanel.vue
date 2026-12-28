@@ -29,6 +29,7 @@ const { rows, state } = usePagedRows(detections);
     tier="lead"
     :title="$t('dashboard.settings.spamCatches.messages.title')"
     :state="state"
+    :empty-title="$t('dashboard.settings.spamCatches.messages.emptyTitle')"
     :empty-text="$t('dashboard.settings.spamCatches.messages.empty')"
     :error-text="$t('dashboard.settings.spamCatches.messages.loadError')"
     @retry="detections.refetch()"

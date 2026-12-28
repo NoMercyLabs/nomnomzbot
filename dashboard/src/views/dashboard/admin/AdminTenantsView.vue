@@ -84,6 +84,14 @@ function optionsOf(group: string, values: readonly string[]): FilterOption[] {
   }) as const satisfies FilterOption);
 }
 
+const filtered = computed(() => [kind, status, live].some((choice) => choice.value !== 'all'));
+
+function clearFilters(): void {
+  kind.value = 'all';
+  status.value = 'all';
+  live.value = 'all';
+}
+
 const kindOptions = computed<FilterOption[]>(() =>
   optionsOf('kind', ['all', 'streamer', 'viewer']));
 const statusOptions = computed<FilterOption[]>(() =>
@@ -144,7 +152,11 @@ function open({ userId, channel }: AdminTenant): void {
     :list-title="$t('dashboard.admin.tenants.list.title')"
     :search-placeholder="$t('dashboard.admin.tenants.search')"
     :description="$t('dashboard.admin.tenants.list.newestFirst')"
+    :searched="typed"
+    :empty-title="$t('dashboard.admin.tenants.list.emptyTitle')"
     :empty-text="$t('dashboard.admin.tenants.list.empty')"
+    :filtered="filtered"
+    @clear-filters="clearFilters"
     :error-text="listError"
     @previous="page -= 1"
     @next="page += 1"

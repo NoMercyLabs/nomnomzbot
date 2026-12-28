@@ -61,6 +61,7 @@
         "title": "Events",
         "search": "Search events",
         "count": "{count} event | {count} events",
+        "emptyTitle": "No event responses",
         "empty": "No events to answer yet.",
         "error": "The events could not load.",
         "noMatch": "No event matches your search.",

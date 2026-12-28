@@ -352,7 +352,6 @@
           "Viewer": "Viewers"
         },
         "search": "Search people",
-        "noMatch": "No name matches.",
         "empty": "Nobody is in chat.",
         "error": "Could not load who is in chat.",
         "listLabel": "People in chat",

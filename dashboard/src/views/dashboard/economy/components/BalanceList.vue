@@ -58,6 +58,7 @@ function toggle(row: CurrencyAccount): void {
 <template>
   <ResourceList
     v-model:search="search"
+    :searched="typed"
     words="dashboard.economy.balances"
     pane-key="account"
     :rows="accounts.data.value ?? []"

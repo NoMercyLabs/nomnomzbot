@@ -11,7 +11,7 @@
         "listTitle": "Nu geblokkeerd",
         "count": "{count} term | {count} termen",
         "search": "Zoek geblokkeerde termen",
-        "noMatch": "Geen term past bij je zoekopdracht.",
+        "emptyTitle": "Nog geen geblokkeerde woorden",
         "empty": "Er is nog niets geblokkeerd.",
         "remove": "Deblokkeer",
         "loadError": "De geblokkeerde termen konden niet worden geladen.",

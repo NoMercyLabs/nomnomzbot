@@ -127,6 +127,8 @@ const emptyText = computed(() =>
   (history.data.value ?? []).length > 0
     ? t('dashboard.polls.noneShown')
     : t('dashboard.polls.empty'));
+const filtered = computed(() =>
+  kind.value !== 'all' && (history.data.value ?? []).length > 0);
 </script>
 
 <template>
@@ -149,6 +151,9 @@ const emptyText = computed(() =>
       :title="t('dashboard.polls.historyTitle')"
       :state="state"
       :empty-text="emptyText"
+      :empty-kind="filtered ? 'filtered' : 'none'"
+      can-clear-filters
+      @clear-filters="kind = 'all'"
       :error-text="t('dashboard.polls.error')"
       :error="history.error.value"
       @retry="history.refetch()"

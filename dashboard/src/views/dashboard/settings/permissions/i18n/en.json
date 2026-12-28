@@ -33,7 +33,6 @@
         "areas": {
           "title": "Areas",
           "search": "Search actions",
-          "noMatch": "No action matches your search.",
           "areaCount": "{count} area | {count} areas",
           "pickTitle": "No area open",
           "pick": "Pick an area to see its actions.",
@@ -624,6 +623,7 @@
         },
         "matrix": {
           "description": "The lowest role that may use each action in this channel.",
+          "emptyTitle": "No actions yet",
           "empty": "The bot lists no actions yet.",
           "loadFailed": "The actions could not be loaded.",
           "plane": {

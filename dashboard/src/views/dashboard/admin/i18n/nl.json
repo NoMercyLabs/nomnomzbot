@@ -359,6 +359,7 @@
         "list": {
           "title": "Tenants",
           "newestFirst": "Nieuwste eerst",
+          "emptyTitle": "Geen tenants",
           "empty": "Geen tenant past bij deze filters.",
           "error": "De tenantlijst kon niet laden.",
           "forbidden": "Je mag de tenantlijst niet zien."
@@ -417,7 +418,8 @@
         "members": {
           "title": "Leden",
           "search": "Leden zoeken",
-          "empty": "Geen lid gevonden.",
+          "emptyTitle": "Geen leden",
+          "empty": "Dit kanaal heeft geen leden om te tonen.",
           "error": "De leden konden niet laden.",
           "sort": {
             "relation": "Rol"
@@ -547,6 +549,7 @@
         "list": {
           "title": "Bereikt Twitch elk kanaal?",
           "description": "Elk kanaal laat zien of het werkt en wat er kapot is",
+          "emptyTitle": "Geen abonnementen",
           "empty": "Geen enkel kanaal heeft een EventSub-abonnement.",
           "error": "De EventSub-gezondheid kon niet laden.",
           "forbidden": "Je mag de EventSub-gezondheid niet zien."
@@ -575,6 +578,7 @@
         "list": {
           "title": "Leveringslog",
           "newestFirst": "Nieuwste eerst",
+          "emptyTitle": "Nog geen leveringen",
           "empty": "Er is nog geen webhook geleverd.",
           "error": "De webhook-leveringen konden niet laden.",
           "forbidden": "Je mag de webhook-leveringen niet zien."
@@ -793,6 +797,7 @@
         "list": {
           "title": "Takenwachtrij",
           "newestFirst": "Nieuwste eerst",
+          "emptyTitle": "Nog geen taken",
           "empty": "Er is nog geen taak gepland.",
           "error": "De geplande taken konden niet laden.",
           "forbidden": "Je mag de geplande taken niet bekijken."
@@ -816,6 +821,7 @@
           "title": "Webhook-levering per kanaal",
           "window": "Laatste 24 uur. Doel voor succespercentage: {target}.",
           "windowOnly": "Laatste 24 uur.",
+          "emptyTitle": "Geen leveringen om te beoordelen",
           "empty": "In de laatste 24 uur is geen webhook-levering afgerond.",
           "error": "De foutbudgetten konden niet laden.",
           "forbidden": "Je mag de foutbudgetten niet zien."
@@ -954,6 +960,7 @@
         "list": {
           "title": "Gebruik per kanaal",
           "latestPeriod": "Laatste meetperiode van elk kanaal",
+          "emptyTitle": "Nog geen gebruik",
           "empty": "Er is nog geen gebruik vastgelegd.",
           "error": "Het kanaalgebruik kon niet laden.",
           "forbidden": "Je mag het kanaalgebruik niet bekijken."
@@ -970,6 +977,9 @@
         "restricted": "Je mag geen geld verdienen met NomNomzBot: niet verkopen, en geen betaalde hosting of betaalde dienst erop bouwen. Dat recht is voorbehouden aan NoMercy Labs. Overlay-widgets, assets en ontwerpen die je zelf maakt, mag je wel verkopen. Voor jezelf, je vrienden en je community draaien is altijd gratis.",
         "list": {
           "title": "Mensen",
+          "needReasonTitle": "Geef eerst een reden",
+          "typeNameTitle": "Zoek een persoon",
+          "emptyTitle": "Niemand gevonden",
           "empty": "Niemand komt overeen met deze zoekopdracht.",
           "typeName": "Typ een login of weergavenaam om iemand te vinden.",
           "error": "De zoekopdracht kon niet draaien.",
@@ -1251,6 +1261,7 @@
         "list": {
           "title": "Rechtencontroles van operators",
           "newestFirst": "Nieuwste eerst. Een nieuwe regel verschijnt vanzelf.",
+          "emptyTitle": "Geen auditregels",
           "empty": "Geen auditregel past bij deze filters.",
           "error": "De auditlog kon niet laden.",
           "forbidden": "Je mag de auditlog niet lezen."

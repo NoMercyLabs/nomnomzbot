@@ -47,6 +47,7 @@ const state = usePanelState(matrix, (rows) =>
     :placeholder="$t('dashboard.settings.permissions.areas.search')"
     :state="state"
     :row-count="areas.length"
+    :empty-title="$t('dashboard.settings.permissions.matrix.emptyTitle')"
     :empty-text="$t('dashboard.settings.permissions.matrix.empty')"
     :error-text="$t('dashboard.settings.permissions.matrix.loadFailed')"
     :count="$t('dashboard.settings.permissions.areas.areaCount', { count: areas.length })"

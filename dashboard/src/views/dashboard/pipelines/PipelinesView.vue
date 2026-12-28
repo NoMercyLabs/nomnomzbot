@@ -139,7 +139,11 @@ const creating = ref(false);
         <ListSort v-bind="sort.control.value" />
       </template>
       <template #empty>
-        <EmptyState kind="none" :description="$t('dashboard.pipelines.list.empty')">
+        <EmptyState
+          kind="none"
+          :title="$t('dashboard.pipelines.list.emptyTitle')"
+          :description="$t('dashboard.pipelines.list.empty')"
+        >
           <template v-if="canWrite" #action>
             <Button type="button" size="sm" variant="outline" @click="creating = true">
               {{ $t("dashboard.pipelines.list.makeFirst") }}
