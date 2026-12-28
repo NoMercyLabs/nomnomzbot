@@ -19,7 +19,7 @@ import { featurePages, type FeatureKey } from '../components/featurePages';
 // The text each real page shows once the sample data has filled it: a title, a name or a number that comes
 // from the sample records only. A page whose read has no sample answer shows an error line instead.
 const shown = {
-  games: 'Drop Game',
+  games: '23 players',
   giveaways: 'Spring emote raffle',
   leaderboards: 'Ranks by',
   builtins: 'Follow age',
