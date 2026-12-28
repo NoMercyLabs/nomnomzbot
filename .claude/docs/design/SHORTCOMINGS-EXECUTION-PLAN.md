@@ -611,7 +611,6 @@ In build order. One lane is built from top to bottom.
 
 - **WP-MOD-07** A privacy assessment and a plain privacy line cover the cross-channel ban list. Size S. Needs: WP-MOD-06. Done when: The DPIA file exists in the repo and the opt-in card shows the privacy line. Rows: L126b S-MASSBAN-O2-BUILD. Files: docs/ (massban DPIA file), .claude/docs/design/spec/moderation.md, dashboard/src/views/dashboard/settings/federation.
 - **WP-MOD-50** A per-channel mass ban opt-in switch with marks. Size M, contract. Needs: WP-MOD-06. Done when: Each channel has its own switch and mark; toggling one leaves the others unchanged. Rows: L414 **S-MASSBAN-OPTIN-TOGGLES**. Files: dashboard/src/views/dashboard/settings/federation/components/MassBanOptInCard.vue.
-- **WP-UI-19** Usage limits and the next ad show true values. Size M. Needs: WP-UI-17. Done when: A test channel with known use shows that number in place of 0 (test fails before the fix); every count-capped key shows used of limit under its own label on both pages; a next ad time in the past shows "no ad planned" or the real next time. Rows: UI-10c, L868 **S102**. Files: server/src/NomNomzBot.Infrastructure/Billing/UsageMeteringService.cs, dashboard/src/views/dashboard/settings/resource-limits, dashboard/src/views/dashboard/settings/billing, dashboard/src/views/dashboard/settings/ad-scheduler.
 
 #### Step 3, lane "live pages"
 
