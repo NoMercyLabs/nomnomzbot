@@ -68,9 +68,7 @@ public sealed class ClearSongsBuiltinTests
 
         available.Should().BeFalse();
         result.Value.Should().NotContain("viewer1");
-        await music
-            .DidNotReceiveWithAnyArgs()
-            .RemoveAllFromRequesterAsync(default!, default!, default);
+        await music.DidNotReceiveWithAnyArgs().RemoveAllFromRequesterAsync(default!, default!);
     }
 
     [Theory]
@@ -128,9 +126,7 @@ public sealed class ClearSongsBuiltinTests
         Result<string> result = await builtin.ExecuteAsync(Ctx("  "));
 
         result.Value.Should().Be("Usage: !clearsongs <user>");
-        await music
-            .DidNotReceiveWithAnyArgs()
-            .RemoveAllFromRequesterAsync(default!, default!, default);
+        await music.DidNotReceiveWithAnyArgs().RemoveAllFromRequesterAsync(default!, default!);
     }
 
     [Fact]

@@ -70,7 +70,7 @@ public sealed class PlaybackDirectorRegistryTests
         );
         Request(Channel, "spotify:track:s1");
 
-        PlaybackInputOutcome page = await registry.SendAsync(Other, new OutputAttached(false));
+        PlaybackInputOutcome page = await registry.SendAsync(Other, new OutputAttached());
         page.Should().Be(PlaybackInputOutcome.Ignored);
         _engines.CreateCount.Should().Be(0);
 

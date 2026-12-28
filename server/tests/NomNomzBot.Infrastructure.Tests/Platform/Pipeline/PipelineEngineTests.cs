@@ -124,7 +124,7 @@ public class PipelineEngineTests
                 new NomNomzBot.Infrastructure.Chat.PipelineActions.SendMessageAction(
                     chat,
                     resolver,
-                    NomNomzBot.Infrastructure.Tests.Chat.TestReplyDispatcher.OverProvider(chat)
+                    Chat.TestReplyDispatcher.OverProvider(chat)
                 ),
                 speech,
             ],
@@ -253,7 +253,7 @@ public class PipelineEngineTests
                 new NomNomzBot.Infrastructure.Chat.PipelineActions.SendMessageAction(
                     chat,
                     resolver,
-                    NomNomzBot.Infrastructure.Tests.Chat.TestReplyDispatcher.OverProvider(chat)
+                    Chat.TestReplyDispatcher.OverProvider(chat)
                 ),
                 new PlayTtsAction(
                     resolver,
@@ -650,7 +650,7 @@ public class PipelineEngineTests
                 new NomNomzBot.Infrastructure.Chat.PipelineActions.SendMessageAction(
                     chat,
                     resolver,
-                    NomNomzBot.Infrastructure.Tests.Chat.TestReplyDispatcher.OverProvider(chat)
+                    Chat.TestReplyDispatcher.OverProvider(chat)
                 ),
             ],
             [],
