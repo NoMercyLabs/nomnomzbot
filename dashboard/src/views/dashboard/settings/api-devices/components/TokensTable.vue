@@ -15,6 +15,7 @@
 // StatusBadge words and does not use ConnectionRow. The connected, not connected and needs attention words
 // belong to the rows of an account the bot links to (Integrations, White-label bot).
 import { useI18n } from 'vue-i18n';
+import BulletList from '~icons/nnz/bullet-list';
 import Rotate from '~icons/nnz/rotate';
 
 import type { AutomationToken } from '@/api/automationTokens';
@@ -39,7 +40,11 @@ const { t } = useI18n();
 const { can } = useCan();
 
 defineProps<{ tokens: readonly AutomationToken[] }>();
-defineEmits<{ rotate: [token: AutomationToken]; revoke: [token: AutomationToken] }>();
+defineEmits<{
+  steps: [token: AutomationToken];
+  rotate: [token: AutomationToken];
+  revoke: [token: AutomationToken];
+}>();
 
 const time = useTime();
 const day = (value: string | null | undefined): string =>
@@ -81,7 +86,7 @@ function stateOf(token: AutomationToken): string {
         <TableHead>{{ $t('dashboard.settings.apiDevices.columns.lastUsed') }}</TableHead>
         <TableHead>{{ $t('dashboard.settings.apiDevices.columns.expires') }}</TableHead>
         <TableHead>{{ $t('dashboard.settings.apiDevices.columns.state') }}</TableHead>
-        <TableHead v-if="can('automation:tokens:write')" class="w-24" />
+        <TableHead v-if="can('automation:tokens:write')" class="w-34" />
       </TableRow>
     </TableHeader>
     <TableBody>
@@ -99,6 +104,13 @@ function stateOf(token: AutomationToken): string {
             </div>
             <span v-if="token.allowedPipelineIds.length > 0" class="block text-balance text-muted-foreground">
               {{ $t('dashboard.settings.apiDevices.pinned', { count: token.allowedPipelineIds.length }) }}
+            </span>
+            <span
+              v-if="token.scopes.includes('invoke') && token.allowedSteps"
+              data-token-steps
+              class="block text-balance text-muted-foreground"
+            >
+              {{ $t('dashboard.settings.apiDevices.runsSteps', { count: token.allowedSteps.length }) }}
             </span>
           </div>
         </TableCell>
@@ -121,6 +133,16 @@ function stateOf(token: AutomationToken): string {
         </TableCell>
         <TableCell v-if="can('automation:tokens:write')" stack="actions">
           <div v-if="stateOf(token) !== 'revoked'" class="flex justify-end gap-1">
+            <Button
+              v-if="stateOf(token) === 'active' && token.scopes.includes('invoke')"
+              data-key-steps
+              variant="ghost"
+              size="icon"
+              :aria-label="$t('dashboard.settings.apiDevices.steps.aria', { name: token.name })"
+              @click="$emit('steps', token)"
+            >
+              <BulletList class="size-5" />
+            </Button>
             <Button
               v-if="stateOf(token) === 'active'"
               data-rotate

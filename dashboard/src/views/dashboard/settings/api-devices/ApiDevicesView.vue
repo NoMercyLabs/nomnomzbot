@@ -36,9 +36,11 @@ import { errorText, fieldErrorLines } from '@/lib/errors';
 import SettingsPageFrame from '../components/SettingsPageFrame.vue';
 
 import CreateTokenDialog from './components/CreateTokenDialog.vue';
+import KeyStepsDialog from './components/KeyStepsDialog.vue';
 import PairingPanel from './components/PairingPanel.vue';
 import SecretDialog from './components/SecretDialog.vue';
 import TokensTable from './components/TokensTable.vue';
+import { useKeyRefusal } from './components/useKeySteps';
 
 const { t } = useI18n();
 const { channelId } = useCurrentChannel();
@@ -49,7 +51,9 @@ const rotate = useRotateAutomationToken(channelId);
 const revoke = useRevokeAutomationToken(channelId);
 
 const creating = ref(false);
-const createError = ref<string | undefined>(undefined);
+const createRefusal = useKeyRefusal();
+const stepsOf = ref<AutomationToken | undefined>(undefined);
+const stepsOpen = ref(false);
 const issued = ref<IssuedToken | undefined>(undefined);
 const secretShown = ref(false);
 const rotating = ref<AutomationToken | undefined>(undefined);
@@ -76,14 +80,26 @@ function showSecret(result: IssuedToken): void {
 }
 
 async function submitCreate(request: NewAutomationToken): Promise<void> {
-  createError.value = undefined;
+  createRefusal.clear();
 
   try {
     showSecret(await create.mutateAsync(request));
     creating.value = false;
   } catch (failure) {
-    createError.value = [errorText(failure, t), ...fieldErrorLines(failure)].join(' ');
+    const words = [errorText(failure, t), ...fieldErrorLines(failure)].join(' ');
+
+    createRefusal.show(failure as Error, request.allowedSteps ?? null, words);
   }
+}
+
+function openCreate(): void {
+  createRefusal.clear();
+  creating.value = true;
+}
+
+function openSteps(token: AutomationToken): void {
+  stepsOf.value = token;
+  stepsOpen.value = true;
 }
 
 function askRotate(token: AutomationToken): void {
@@ -140,12 +156,17 @@ async function confirmRevoke(): Promise<void> {
         @retry="tokens.refetch()"
       >
         <template v-if="can('automation:tokens:write')" #actions>
-          <Button data-new-token @click="creating = true">
+          <Button data-new-token @click="openCreate">
             <Add class="size-5" />
             {{ $t('dashboard.settings.apiDevices.tokens.new') }}
           </Button>
         </template>
-        <TokensTable :tokens="tokens.data.value ?? []" @rotate="askRotate" @revoke="askRevoke" />
+        <TokensTable
+          :tokens="tokens.data.value ?? []"
+          @steps="openSteps"
+          @rotate="askRotate"
+          @revoke="askRevoke"
+        />
       </PanelCard>
       <InlineNotice v-if="actionError" tone="error" compact>{{ actionError }}</InlineNotice>
 
@@ -154,10 +175,18 @@ async function confirmRevoke(): Promise<void> {
   </SettingsPageFrame>
 
   <CreateTokenDialog
+    v-if="can('automation:tokens:write')"
     v-model:open="creating"
     :pending="create.isPending.value"
-    :error="createError"
+    :error="createRefusal.formError.value"
+    :steps-error="createRefusal.stepsError.value"
     @submit="submitCreate"
+  />
+  <KeyStepsDialog
+    v-if="stepsOf && can('automation:tokens:write')"
+    :key="stepsOf.id"
+    v-model:open="stepsOpen"
+    :token="stepsOf"
   />
   <SecretDialog
     v-if="issued"

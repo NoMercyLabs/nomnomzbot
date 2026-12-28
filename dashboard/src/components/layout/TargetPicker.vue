@@ -42,15 +42,13 @@ import {
 } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
-import { useLocalizedText } from '@/composables/useLocalizedText';
-import { ensureWords, schemaWords } from '@/i18n';
 import type { ActionParams, PickedTarget, TargetKind } from '@/lib/bindingTarget';
 import { errorText } from '@/lib/errors';
 import ActionParamsForm from '@/views/dashboard/pipelines/components/ActionParamsForm.vue';
 import PipelineStepsInline from '@/views/dashboard/pipelines/components/PipelineStepsInline.vue';
-import { actionGroups } from '@/views/dashboard/pipelines/components/stepGroups';
 import { actionIcon } from '@/views/dashboard/pipelines/components/stepIcons';
-import { actionTitle, pipelineWords } from '@/views/dashboard/pipelines/components/stepWords';
+import { actionTitle } from '@/views/dashboard/pipelines/components/stepWords';
+import { useStepGroups } from '@/views/dashboard/pipelines/components/useStepGroups';
 
 const target = defineModel<PickedTarget | null>('target', { required: true });
 
@@ -80,7 +78,6 @@ const CREATE = '__create';
 const NOTHING = '__nothing';
 
 const { t, te } = useI18n();
-const text = useLocalizedText();
 const { channelId } = useCurrentChannel();
 const commands = useCommands(channelId);
 const pipelines = usePipelines(channelId);
@@ -94,26 +91,9 @@ const showCommands = computed<boolean>(() => props.kinds.includes('command'));
 const showPipelines = computed<boolean>(() => props.kinds.includes('pipeline'));
 const showActions = computed<boolean>(() => props.kinds.includes('action'));
 
-// The bot names an action's category with a schema label key; a page that never loaded those words would show
-// the raw key, so the picker brings them itself, with the words a search finds an action by.
-const wordsReady = ref(!props.kinds.includes('action'));
-
-if (!wordsReady.value) {
-  void Promise.all([ensureWords(schemaWords), ensureWords(pipelineWords)]).then(() => {
-    wordsReady.value = true;
-  });
-}
+const { groups, wordsReady } = useStepGroups(actionList, props.kinds.includes('action'));
 
 const open = ref(false);
-
-const groups = computed(() =>
-  wordsReady.value
-    ? actionGroups(actionList.value, {
-        t,
-        te,
-        text,
-      })
-    : []);
 
 const descriptor = computed(() =>
   actionList.value.find((action) =>

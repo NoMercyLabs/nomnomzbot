@@ -40,6 +40,27 @@ const calls: Call[] = [];
 let tokens: Body[] = [];
 const held: string[] = ['automation:tokens:read', 'automation:tokens:write'];
 
+const step = (type: string, category: string) => ({
+  type,
+  category: { key: `pipeline.category.${category}` },
+  description: { key: `pipeline.${type}.description` },
+  fields: [],
+}) as const satisfies Body;
+
+const catalog = {
+  actions: [
+    step('music_play', 'music'),
+    step('obs_set_scene', 'obs'),
+    step('send_message', 'chat'),
+  ],
+  conditions: [],
+} as const satisfies Body;
+
+// What the bot answers to a new key and to a changed list of steps.
+let createAnswer: Answer | undefined;
+let stepsAnswer: Answer | undefined;
+let catalogFails = false;
+
 const ok = (data: unknown): Answer => ({ data: { data }, response: { status: 200, ok: true } });
 const token = (id: string, name: string, extra: Body = {}) => ({
   id,

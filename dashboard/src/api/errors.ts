@@ -281,6 +281,7 @@ export const apiOperations = {
   'create automation token': 'settings',
   'rotate automation token': 'settings',
   'revoke automation token': 'settings',
+  'change automation token steps': 'settings',
   'automation event catalog': 'settings',
   'mint pairing code': 'settings',
   'pending device': 'settings',
