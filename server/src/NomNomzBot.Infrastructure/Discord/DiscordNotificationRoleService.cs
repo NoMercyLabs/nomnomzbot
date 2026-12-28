@@ -82,6 +82,39 @@ public sealed class DiscordNotificationRoleService : IDiscordNotificationRoleSer
         return Result.Success(dtos);
     }
 
+    public async Task<Result<Guid>> FindRoleIdAsync(
+        Guid broadcasterId,
+        string guildId,
+        string discordRoleId,
+        CancellationToken ct = default
+    )
+    {
+        DiscordGuildConnection? link = await _db.DiscordGuildConnections.FirstOrDefaultAsync(
+            connection =>
+                connection.BroadcasterId == broadcasterId && connection.GuildId == guildId,
+            ct
+        );
+        Result active = DiscordLinkState.RequireActive(link);
+        if (link is null || active.IsFailure)
+            return Result.Failure<Guid>(active.ErrorMessage, active.ErrorCode);
+
+        DiscordNotificationRole? role = await _db.DiscordNotificationRoles.FirstOrDefaultAsync(
+            candidate =>
+                candidate.BroadcasterId == broadcasterId
+                && candidate.GuildConnectionId == link.Id
+                && candidate.DiscordRoleId == discordRoleId,
+            ct
+        );
+        return role switch
+        {
+            null => Result.Failure<Guid>(
+                "That Discord role is not on your Discord page yet. Add it there as a role viewers can pick.",
+                "NOT_FOUND"
+            ),
+            _ => Result.Success(role.Id),
+        };
+    }
+
     public async Task<Result<DiscordNotificationRoleDto>> CreateRoleAsync(
         Guid broadcasterId,
         Guid connectionId,
@@ -223,6 +256,13 @@ public sealed class DiscordNotificationRoleService : IDiscordNotificationRoleSer
         if (role is null)
             return Errors.NotFound<DiscordNotificationRoleDto>("Discord role", roleId.ToString());
 
+        Result active = await RequireActiveLinkAsync(role, ct);
+        if (active.IsFailure)
+            return Result.Failure<DiscordNotificationRoleDto>(
+                active.ErrorMessage,
+                active.ErrorCode
+            );
+
         // Without the key the bot refuses every click, so a posted button would be dead.
         if (!_interactions.IsConfigured)
             return Result.Failure<DiscordNotificationRoleDto>(
@@ -281,6 +321,10 @@ public sealed class DiscordNotificationRoleService : IDiscordNotificationRoleSer
         DiscordNotificationRole? role = await FindAsync(broadcasterId, roleId, ct);
         if (role is null)
             return Errors.NotFound<object>("Discord role", roleId.ToString());
+
+        Result active = await RequireActiveLinkAsync(role, ct);
+        if (active.IsFailure)
+            return active;
 
         // An opted-in person gets direct messages, so a stranger must never be recorded.
         Result onOwnServer = await DiscordServerMembership.RequireMemberAsync(
@@ -405,6 +449,19 @@ public sealed class DiscordNotificationRoleService : IDiscordNotificationRoleSer
         _db.DiscordNotificationRoles.FirstOrDefaultAsync(
             r => r.Id == roleId && r.BroadcasterId == broadcasterId,
             ct
+        );
+
+    private async Task<Result> RequireActiveLinkAsync(
+        DiscordNotificationRole role,
+        CancellationToken ct
+    ) =>
+        DiscordLinkState.RequireActive(
+            await _db.DiscordGuildConnections.FirstOrDefaultAsync(
+                connection =>
+                    connection.Id == role.GuildConnectionId
+                    && connection.BroadcasterId == role.BroadcasterId,
+                ct
+            )
         );
 
     private Task<int> ActiveOptInCountAsync(Guid roleId, CancellationToken ct) =>

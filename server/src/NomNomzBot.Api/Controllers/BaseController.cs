@@ -400,7 +400,10 @@ public abstract class BaseController : ControllerBase
             // Discord upstream results are never our fault (500). An invalid/expired bot token or a missing
             // connection is an actionable "reconnect the Discord bot" state → 409, so the client shows a
             // reconnect prompt instead of a generic failure; other upstream conditions map to their true class.
-            "DISCORD_UNAUTHORIZED" or "DISCORD_NOT_CONNECTED" => ConflictResponse(
+            "DISCORD_UNAUTHORIZED"
+            or "DISCORD_NOT_CONNECTED"
+            or "DISCORD_SERVER_NOT_LINKED"
+            or "DISCORD_LINK_INACTIVE" => ConflictResponse(
                 WithDetail(result.ErrorMessage, result.ErrorDetail),
                 result.ErrorCode
             ),

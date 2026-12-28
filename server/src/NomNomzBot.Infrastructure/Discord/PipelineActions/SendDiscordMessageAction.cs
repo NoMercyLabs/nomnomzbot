@@ -28,9 +28,7 @@ namespace NomNomzBot.Infrastructure.Discord.PipelineActions;
 /// </summary>
 public sealed class SendDiscordMessageAction : ICommandAction
 {
-    private const string Approved = "approved";
     private const string NotPostableCode = "DISCORD_CHANNEL_NOT_POSTABLE";
-    private const string LinkInactiveCode = "DISCORD_LINK_INACTIVE";
 
     private readonly IApplicationDbContext _db;
     private readonly IDiscordGuildDirectoryService _directory;
@@ -157,12 +155,9 @@ public sealed class SendDiscordMessageAction : ICommandAction
             )
             .FirstOrDefaultAsync(ct);
 
-        Result? linkProblem = LinkProblem(link);
-        if (linkProblem is not null)
-            return Result.Failure<DiscordPostableChannelDto>(
-                linkProblem.ErrorMessage!,
-                linkProblem.ErrorCode
-            );
+        Result active = DiscordLinkState.RequireActive(link);
+        if (active.IsFailure)
+            return Result.Failure<DiscordPostableChannelDto>(active.ErrorMessage, active.ErrorCode);
 
         Result<IReadOnlyList<DiscordPostableChannelDto>> channels =
             await _directory.GetPostableGuildChannelsAsync(broadcasterId, link!.Id, ct);
@@ -189,24 +184,6 @@ public sealed class SendDiscordMessageAction : ICommandAction
             _ => Result.Success(channel),
         };
     }
-
-    private static Result? LinkProblem(DiscordGuildConnection? link) =>
-        link switch
-        {
-            null => Result.Failure(
-                "This Discord server is not linked to the channel.",
-                "DISCORD_SERVER_NOT_LINKED"
-            ),
-            { ServerConsentStatus: not Approved } => Result.Failure(
-                "The Discord server admin has not approved this link, or revoked it.",
-                LinkInactiveCode
-            ),
-            { StreamerEnabled: false } => Result.Failure(
-                "This Discord server link is switched off in the Discord integration settings.",
-                LinkInactiveCode
-            ),
-            _ => null,
-        };
 
     private async Task<DiscordEmbedDto?> BuildEmbedAsync(
         ActionDefinition action,

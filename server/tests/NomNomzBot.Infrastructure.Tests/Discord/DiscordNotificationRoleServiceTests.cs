@@ -186,6 +186,42 @@ public sealed class DiscordNotificationRoleServiceTests
         gateway.Buttons.Should().ContainSingle().Which.ChannelId.Should().Be("chan-1");
     }
 
+    [Theory]
+    [InlineData("pending", true)]
+    [InlineData("approved", false)]
+    public async Task Nothing_happens_on_a_server_that_is_not_approved_or_is_switched_off(
+        string consent,
+        bool enabled
+    )
+    {
+        using DiscordSqliteTestDatabase database = DiscordSqliteTestDatabase.Open();
+        Guid channel = await SeedChannelAsync(database);
+        Guid connectionId = await SeedConnectionAsync(database, channel);
+        Guid roleId = await SeedRoleAsync(database, channel, connectionId, "discord-role-9");
+        RecordingGateway gateway = new();
+        RecordingEventBus bus = new();
+        await using DiscordTestDbContext db = database.NewContext();
+        DiscordGuildConnection link = await db.DiscordGuildConnections.SingleAsync();
+        link.ServerConsentStatus = consent;
+        link.StreamerEnabled = enabled;
+        await db.SaveChangesAsync();
+        DiscordNotificationRoleService service = NewService(db, gateway, bus);
+
+        Result<DiscordNotificationRoleDto> button = await service.PostOptInButtonAsync(
+            channel,
+            roleId,
+            "chan-1"
+        );
+        Result optIn = await service.OptInMemberAsync(channel, roleId, "member-1", "button");
+
+        button.ErrorCode.Should().Be("DISCORD_LINK_INACTIVE");
+        optIn.ErrorCode.Should().Be("DISCORD_LINK_INACTIVE");
+        gateway.Buttons.Should().BeEmpty();
+        gateway.RoleAdds.Should().BeEmpty();
+        (await db.DiscordMemberOptIns.AnyAsync()).Should().BeFalse();
+        bus.Published.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task A_person_who_is_not_on_the_server_is_never_opted_in()
     {

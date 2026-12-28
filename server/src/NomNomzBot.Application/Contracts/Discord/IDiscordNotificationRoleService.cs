@@ -27,6 +27,18 @@ public interface IDiscordNotificationRoleService
     );
 
     /// <summary>
+    /// The notify role a pipeline step names by its Discord server and Discord role. <c>DISCORD_SERVER_NOT_LINKED</c>
+    /// or <c>DISCORD_LINK_INACTIVE</c> when the bot may not act on that server; <c>NOT_FOUND</c> when the role is not
+    /// on the channel's Discord page.
+    /// </summary>
+    Task<Result<Guid>> FindRoleIdAsync(
+        Guid broadcasterId,
+        string guildId,
+        string discordRoleId,
+        CancellationToken ct = default
+    );
+
+    /// <summary>
     /// Registers a Discord role as the per-streamer notify role. <c>ALREADY_EXISTS</c> if
     /// (GuildConnectionId, DiscordRoleId) exists. Does NOT post the button.
     /// </summary>
@@ -53,7 +65,8 @@ public interface IDiscordNotificationRoleService
 
     /// <summary>
     /// Posts (or re-posts) the bot opt-in button to <paramref name="buttonChannelId"/> via the gateway; records
-    /// the returned <c>ButtonMessageId</c> on the role row.
+    /// the returned <c>ButtonMessageId</c> on the role row. <c>DISCORD_LINK_INACTIVE</c> when the server link is not
+    /// approved or switched off.
     /// </summary>
     Task<Result<DiscordNotificationRoleDto>> PostOptInButtonAsync(
         Guid broadcasterId,
@@ -64,7 +77,8 @@ public interface IDiscordNotificationRoleService
 
     /// <summary>
     /// Records a member opt-in (idempotent on (role, member)); assigns the Discord role via the gateway;
-    /// publishes <c>DiscordMemberOptInChangedEvent(true)</c>.
+    /// publishes <c>DiscordMemberOptInChangedEvent(true)</c>. <c>DISCORD_LINK_INACTIVE</c> when the server link is
+    /// not approved or switched off.
     /// </summary>
     Task<Result> OptInMemberAsync(
         Guid broadcasterId,
