@@ -9,11 +9,13 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
+using System.Text.Json;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.CustomCode;
 using NomNomzBot.Application.DevPlatform.Dtos;
@@ -27,6 +29,7 @@ using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.Content.Widgets;
 using NomNomzBot.Infrastructure.Widgets;
 using NomNomzBot.Infrastructure.Widgets.Bundling;
+using NomNomzBot.Infrastructure.Widgets.PipelineActions;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Widgets;
@@ -113,6 +116,60 @@ public sealed class WidgetServiceCustomSettingsTests : IClassFixture<VueSfcCompi
         if (settingsJson is not null)
             files["settings.json"] = settingsJson;
         return new(files, new("index.html", "widget", "vanilla", []));
+    }
+
+    [Theory]
+    [InlineData("accent", "#00ff00", "#00ff00")]
+    [InlineData("accent", "greenish", "#111111")]
+    [InlineData("unknown", "#00ff00", "#111111")]
+    public async Task SetWidgetSetting_ChangesOnlyThatSetting_AndOnlyToAValueThatFits(
+        string setting,
+        string value,
+        string accentAfter
+    )
+    {
+        using WidgetSqliteTestDatabase database = WidgetSqliteTestDatabase.Open();
+        (Guid channel, Guid widget) = await SeedAsync(database);
+        await using WidgetTestDbContext db = database.NewContext();
+        WidgetService service = NewService(db);
+        await service.SaveProjectAsync(
+            channel.ToString(),
+            widget.ToString(),
+            Project(Declaration)
+        );
+        await service.UpdateAsync(
+            channel.ToString(),
+            widget.ToString(),
+            new() { Settings = new() { ["accent"] = "#111111", ["title"] = "Welcome" } }
+        );
+        SetWidgetSettingAction step = new(Substitute.For<IChannelRegistry>(), service);
+
+        ActionResult result = await step.ExecuteAsync(
+            new()
+            {
+                BroadcasterId = channel,
+                TriggeredByUserId = "u1",
+                TriggeredByDisplayName = "Viewer",
+                MessageId = "msg-1",
+                RawMessage = "!color",
+            },
+            new()
+            {
+                Type = "set_widget_setting",
+                Parameters = new Dictionary<string, JsonElement>
+                {
+                    ["widget_id"] = JsonSerializer.SerializeToElement(widget.ToString()),
+                    ["setting"] = JsonSerializer.SerializeToElement(setting),
+                    ["value"] = JsonSerializer.SerializeToElement(value),
+                },
+            }
+        );
+
+        result.Succeeded.Should().Be(accentAfter == value, result.ErrorMessage);
+        await using WidgetTestDbContext fresh = database.NewContext();
+        Widget stored = await fresh.Widgets.SingleAsync(saved => saved.Id == widget);
+        stored.Settings["accent"].ToString().Should().Be(accentAfter);
+        stored.Settings["title"].ToString().Should().Be("Welcome");
     }
 
     [Fact]

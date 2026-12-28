@@ -23,7 +23,7 @@ internal sealed partial class OverlayThemeColorService(IApplicationDbContext db)
     : IOverlayThemeColorService
 {
     [GeneratedRegex("^#[0-9a-fA-F]{6}$")]
-    private static partial Regex HexColor();
+    internal static partial Regex HexColor();
 
     public async Task<Result<OverlayThemeColor>> GetAsync(
         Guid broadcasterId,

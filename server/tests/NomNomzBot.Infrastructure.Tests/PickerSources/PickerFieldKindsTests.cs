@@ -105,6 +105,7 @@ public sealed class PickerFieldKindsTests
             { "playlist_add", "track_uri", PipelineActionFieldKind.MusicTrack },
             { "wait_for_event", "event_name", PipelineActionFieldKind.EventName },
             { "widget_event", "event_type", PipelineActionFieldKind.WidgetEventType },
+            { "set_widget_setting", "setting", PipelineActionFieldKind.WidgetSetting },
         };
 
     [Theory]

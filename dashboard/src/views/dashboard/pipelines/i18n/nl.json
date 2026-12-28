@@ -617,6 +617,7 @@
             "switch_chat_trigger": "trigger aanzetten, trigger uitzetten, inschakelen, uitschakelen",
             "switch_voice_trigger": "spraaktrigger aanzetten, spraaktrigger uitzetten, gesproken woord, spraak",
             "switch_widget": "overlay aanzetten, overlay uitzetten, widget, verbergen, tonen",
+            "set_widget_setting": "kleur van overlay, tekst van overlay, widgetinstelling, overlay aanpassen, thema",
             "switch_builtin": "ingebouwd aanzetten, ingebouwd uitzetten, inschakelen, uitschakelen",
             "switch_feature": "functie aanzetten, functie uitzetten, emotes, linkvoorbeeld",
             "reward_update": "beloning aanzetten, beloning uitzetten, beloning pauzeren, prijs, kosten, kanaalpunten",

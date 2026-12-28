@@ -481,7 +481,12 @@ Pick the thing, and set **State** to **On**, **Off** or **The other way**, which
 A later step can say what happened with `{switch.name}` and `{switch.state}`.
 A command that a timer, reward or trigger still uses cannot go off, so the step fails and says so.
 
-**Change reward**, under **Rewards**, does the same for a channel point reward.
+**Change overlay setting** changes one setting of an overlay, such as a color or a text, and keeps the others.
+Pick the overlay, then the setting, and type the new value.
+A value that does not fit the setting makes the step fail, and nothing changes.
+A setting that holds a list is not offered.
+
+**Change reward**, under **Rewards**, does the same as the switch steps for a channel point reward.
 It can also pause the reward, resume it, or give it a new price.
 It works only for a reward the bot made.
 

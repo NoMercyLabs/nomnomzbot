@@ -450,6 +450,7 @@ export const PICKER_KINDS = [
   'permit_token',
   'event_name',
   'widget_event_type',
+  'widget_setting',
   'webhook_event_type',
   'vts_request_type',
   'vts_art_mesh_tag',

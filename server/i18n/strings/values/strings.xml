@@ -3057,6 +3057,12 @@
     <string name="pipeline_switch_widget_description">Switch one overlay on or off</string>
     <string name="pipeline_switch_widget_widget_id_help">The overlay to switch. An overlay that is open in OBS follows at once.</string>
     <string name="pipeline_switch_widget_state_help">On, off, or the other way: on becomes off, and off becomes on.</string>
+    <string name="pipelines_block_set_widget_setting">Change overlay setting</string>
+    <string name="pipelines_field_setting">Setting</string>
+    <string name="pipeline_set_widget_setting_description">Change one setting of an overlay. The other settings stay as they are</string>
+    <string name="pipeline_set_widget_setting_widget_id_help">The overlay to change. An overlay that is open in OBS follows at once.</string>
+    <string name="pipeline_set_widget_setting_setting_help">The setting to change. Choose the overlay first. A setting that holds a list is not in here.</string>
+    <string name="pipeline_set_widget_setting_value_help">The new value: on or off, a number, a color like #ff8800, or a text. A value that does not fit changes nothing.</string>
     <string name="pipelines_field_server">Discord server</string>
     <string name="pipelines_field_role">Role</string>
     <string name="pipelines_field_member">Member</string>

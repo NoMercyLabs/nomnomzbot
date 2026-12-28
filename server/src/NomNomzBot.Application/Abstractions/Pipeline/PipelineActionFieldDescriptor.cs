@@ -147,6 +147,9 @@ public enum PipelineActionFieldKind
     /// <summary>One event type the chosen widget listens to; the saved value is the event type.</summary>
     WidgetEventType,
 
+    /// <summary>One setting of the overlay in the sibling <c>widget_id</c> field; the saved value is the setting's key.</summary>
+    WidgetSetting,
+
     /// <summary>One subscribable outbound webhook event type; the saved value is the event type.</summary>
     WebhookEventType,
 
@@ -318,6 +321,7 @@ public static class PipelineActionFieldKindExtensions
             PipelineActionFieldKind.PermitToken => "permit_token",
             PipelineActionFieldKind.EventName => "event_name",
             PipelineActionFieldKind.WidgetEventType => "widget_event_type",
+            PipelineActionFieldKind.WidgetSetting => "widget_setting",
             PipelineActionFieldKind.WebhookEventType => "webhook_event_type",
             PipelineActionFieldKind.VtsRequestType => "vts_request_type",
             PipelineActionFieldKind.VtsArtMeshTag => "vts_art_mesh_tag",

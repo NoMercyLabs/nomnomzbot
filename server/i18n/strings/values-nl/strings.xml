@@ -3052,6 +3052,12 @@
     <string name="pipeline_switch_widget_description">Zet één overlay aan of uit</string>
     <string name="pipeline_switch_widget_widget_id_help">De overlay om te schakelen. Een overlay die in OBS openstaat, volgt meteen.</string>
     <string name="pipeline_switch_widget_state_help">Aan, uit, of andersom: aan wordt uit, en uit wordt aan.</string>
+    <string name="pipelines_block_set_widget_setting">Overlay-instelling wijzigen</string>
+    <string name="pipelines_field_setting">Instelling</string>
+    <string name="pipeline_set_widget_setting_description">Wijzig één instelling van een overlay. De andere instellingen blijven zoals ze zijn</string>
+    <string name="pipeline_set_widget_setting_widget_id_help">De overlay om te wijzigen. Een overlay die in OBS openstaat, volgt meteen.</string>
+    <string name="pipeline_set_widget_setting_setting_help">De instelling om te wijzigen. Kies eerst de overlay. Een instelling met een lijst staat hier niet bij.</string>
+    <string name="pipeline_set_widget_setting_value_help">De nieuwe waarde: on (aan) of off (uit), een getal, een kleur zoals #ff8800, of een tekst. Een waarde die niet past, wijzigt niets.</string>
     <string name="pipelines_field_server">Discord-server</string>
     <string name="pipelines_field_role">Rol</string>
     <string name="pipelines_field_member">Lid</string>
