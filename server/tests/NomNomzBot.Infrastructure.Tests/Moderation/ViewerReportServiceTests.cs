@@ -16,6 +16,7 @@ using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Moderation;
@@ -128,6 +129,60 @@ public sealed class ViewerReportServiceTests
                 Arg.Any<string>(),
                 Arg.Any<CancellationToken>()
             );
+    }
+
+    // The call the dashboard page makes: the same service, with no pipeline in between.
+    [Theory]
+    [InlineData("1001", "CANNOT_MODERATE_BROADCASTER")]
+    [InlineData("2002", "CANNOT_MODERATE_BOT")]
+    [InlineData("4004", "CANNOT_MODERATE_MODERATOR")]
+    public async Task FileReportAsync_RefusesTheStreamerTheBotAndAModerator(
+        string targetTwitchUserId,
+        string code
+    )
+    {
+        (ViewerReportService service, ModerationServiceTestDbContext db, IUserService users) =
+            await BuildAsync();
+        Guid moderator = Guid.CreateVersion7();
+        db.BotAccounts.Add(
+            new()
+            {
+                IdentityType = "platform",
+                Platform = AuthEnums.Platform.Twitch,
+                BotUserId = "2002",
+                BotUsername = "thebot",
+                IsActive = true,
+            }
+        );
+        db.Users.Add(
+            new()
+            {
+                Id = moderator,
+                TwitchUserId = "4004",
+                Username = "mod",
+                UsernameNormalized = "mod",
+                DisplayName = "mod",
+            }
+        );
+        db.ChannelModerators.Add(new() { ChannelId = Tenant, UserId = moderator });
+        await db.SaveChangesAsync();
+
+        Result<ViewerReportDto> result = await service.FileReportAsync(
+            BroadcasterId,
+            new()
+            {
+                ReportedTwitchUserId = targetTwitchUserId,
+                ReportedUsername = "someone",
+                Reason = "spam",
+            },
+            reporterUserId: null
+        );
+
+        result.IsFailure.Should().BeTrue();
+        result.ErrorCode.Should().Be(code);
+        result.ErrorMessage.Should().Contain("can't be reported");
+        (await db.ViewerReports.CountAsync()).Should().Be(0);
+        users.ReceivedCalls().Should().BeEmpty();
     }
 
     [Fact]

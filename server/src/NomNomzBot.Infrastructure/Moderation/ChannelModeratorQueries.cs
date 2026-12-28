@@ -19,6 +19,9 @@ namespace NomNomzBot.Infrastructure.Moderation;
 /// <summary>Asks the bot's own moderator list about an account on a platform.</summary>
 internal static class ChannelModeratorQueries
 {
+    /// <summary>The refusal code of an action that may not target a moderator of the channel.</summary>
+    public const string RefusalCode = "CANNOT_MODERATE_MODERATOR";
+
     public static async Task<bool> IsChannelModeratorAsync(
         this IApplicationDbContext db,
         Guid broadcasterId,

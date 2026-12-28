@@ -238,7 +238,7 @@ public sealed class PipelineViewerRecordService(
         {
             true => Result.Failure<Guid>(
                 $"{person.DisplayName} is a moderator, and a step never restricts a moderator",
-                "CANNOT_MODERATE_MODERATOR"
+                ChannelModeratorQueries.RefusalCode
             ),
             false => signer,
         };

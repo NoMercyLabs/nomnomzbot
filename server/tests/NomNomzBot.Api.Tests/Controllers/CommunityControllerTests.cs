@@ -1694,6 +1694,7 @@ public sealed class CommunityControllerTests
     [InlineData("VALIDATION_FAILED", 400)]
     [InlineData("CANNOT_MODERATE_BOT", 403)]
     [InlineData("CANNOT_MODERATE_BROADCASTER", 403)]
+    [InlineData("CANNOT_MODERATE_MODERATOR", 403)]
     public async Task BanUser_surfaces_a_twitch_moderation_failure_instead_of_a_blanket_success(
         string errorCode,
         int status

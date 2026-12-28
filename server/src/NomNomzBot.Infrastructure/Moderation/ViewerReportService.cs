@@ -16,6 +16,7 @@ using NomNomzBot.Application.Identity.Dtos;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
@@ -88,6 +89,14 @@ public sealed class ViewerReportService : IViewerReportService
         bool channelExists = await _db.Channels.AnyAsync(c => c.Id == tenantId, cancellationToken);
         if (!channelExists)
             return Errors.ChannelNotFound<ViewerReportDto>(broadcasterId);
+
+        Result allowed = await EnsureReportableAsync(
+            tenantId,
+            request.ReportedTwitchUserId,
+            cancellationToken
+        );
+        if (allowed.IsFailure)
+            return Result.Failure<ViewerReportDto>(allowed.ErrorMessage!, allowed.ErrorCode!);
 
         // Resolve (get-or-create) the reported chatter — viewers ARE users, so a report ties to a real Users row.
         Result<UserDto> reported = await _users.GetOrCreateAsync(
@@ -214,6 +223,40 @@ public sealed class ViewerReportService : IViewerReportService
             cancellationToken
         );
         return Result.Success(ToDto(report, names.GetValueOrDefault(report.ReportedUserId), names));
+    }
+
+    /// <summary>The streamer, the bot and the channel's moderators are never the target of a report.</summary>
+    private async Task<Result> EnsureReportableAsync(
+        Guid broadcasterId,
+        string twitchUserId,
+        CancellationToken ct
+    )
+    {
+        Result unprotected = await ProtectedAccounts.EnsureNotProtectedAsync(
+            _db,
+            broadcasterId,
+            AuthEnums.Platform.Twitch,
+            twitchUserId,
+            "reported",
+            ct
+        );
+        if (unprotected.IsFailure)
+            return unprotected;
+
+        bool isModerator = await _db.IsChannelModeratorAsync(
+            broadcasterId,
+            AuthEnums.Platform.Twitch,
+            twitchUserId,
+            ct
+        );
+        return isModerator switch
+        {
+            true => Result.Failure(
+                "A moderator of the channel can't be reported.",
+                ChannelModeratorQueries.RefusalCode
+            ),
+            false => Result.Success(),
+        };
     }
 
     /// <summary>An escalated report is a validated one: it goes on the reported viewer's history.</summary>
