@@ -373,91 +373,24 @@ public sealed class SavingsJarService(
             return Result.Failure<JarMovementDto>("Jar not found.", "NOT_FOUND");
         if (!jar.IsOpen)
             return Result.Failure<JarMovementDto>("Jar is not open.", "JAR_NOT_OPEN");
-        if (membership.ContributionCapPerStream is { } cap)
-        {
-            DateTime? streamStart = await EconomyStreamWindow.CurrentStreamStartAsync(
-                db,
-                broadcasterId,
-                ct
-            );
-            long alreadyThisStream = streamStart switch
-            {
-                { } since => await db
-                    .JarContributions.Where(c =>
-                        c.JarId == request.JarId
-                        && c.SourceBroadcasterId == broadcasterId
-                        && c.MovementType == JarMovementType.Contribute
-                        && c.CreatedAt >= since
-                    )
-                    .SumAsync(c => (long?)c.Amount, ct)
-                    ?? 0,
-                _ => 0,
-            };
-            if (alreadyThisStream + request.Amount > cap)
-                return Result.Failure<JarMovementDto>(
-                    "Contribution would exceed the per-stream cap.",
-                    "JAR_CAP_EXCEEDED"
-                );
-        }
+        Result withinCap = await CheckContributionCapAsync(membership, request.Amount, ct);
+        if (withinCap.IsFailure)
+            return Result.Failure<JarMovementDto>(withinCap.ErrorMessage, withinCap.ErrorCode);
 
-        bool crossedGoal =
-            jar.GoalAmount is { } goal
-            && jar.Balance < goal
-            && jar.Balance + request.Amount >= goal;
-        Guid jarId = jar.Id;
-        long contributeAmount = request.Amount;
-        // Credit the jar BEFORE debiting the contributor. The jar's Balance is the shared, contended row
-        // here (every concurrent contributor writes it); the contributor's own CurrencyAccount row is not.
-        // The increment (ExecuteUpdateAsync, an atomic `SET Balance = Balance + x`) and the balance
-        // read-back are wrapped in ONE transaction so the read observes exactly the write this call just
-        // made, with no window for another concurrent contribute/withdraw to land in between.
-        long jarBalanceAfter = await AdjustJarBalanceAsync(jarId, contributeAmount, ct);
-
-        Result<CurrencyLedgerEntryDto> debit = await accounts.PostLedgerEntryAsync(
-            broadcasterId,
-            new(
-                request.ContributorUserId,
-                -request.Amount,
-                nameof(CurrencyEntryType.JarContribute),
-                nameof(CurrencyLedgerSourceType.SavingsJar),
-                request.JarId,
-                EventId: null,
-                Reason: null,
-                ActorUserId: null,
-                IdempotencyKey: null
-            ),
+        Result<JarContribution> recorded = await accounts.InOneStepAsync(
+            token => PutIntoJarAsync(membership, request, token),
             ct
         );
-        if (debit.IsFailure)
-        {
-            // Compensate: reverse the jar credit we already applied before the debit failed.
-            await AdjustJarBalanceAsync(jarId, -contributeAmount, ct);
-            return Result.Failure<JarMovementDto>(debit.ErrorMessage, debit.ErrorCode);
-        }
+        if (recorded.IsFailure)
+            return Result.Failure<JarMovementDto>(recorded.ErrorMessage, recorded.ErrorCode);
 
-        jar.Balance = jarBalanceAfter;
-        if (db is DbContext dbContext)
-            // Accept jarBalanceAfter as the property's new baseline WITHOUT letting a later
-            // SaveChangesAsync in this request re-persist it. Setting OriginalValue alone is not enough —
-            // EF's per-property "modified" flag was already latched when CurrentValue diverged from
-            // OriginalValue and does not get cleared just by rewriting OriginalValue; IsModified = false,
-            // applied AFTER OriginalValue already matches CurrentValue, is a value no-op but correctly
-            // clears the flag.
-            SyncWithoutPersisting(dbContext.Entry(jar).Property(j => j.Balance), jarBalanceAfter);
-        JarContribution movement = new()
-        {
-            JarId = request.JarId,
-            SourceBroadcasterId = broadcasterId,
-            ContributorAccountId = debit.Value.AccountId,
-            ContributorUserId = request.ContributorUserId,
-            Amount = request.Amount,
-            MovementType = JarMovementType.Contribute,
-            JarBalanceAfter = jarBalanceAfter,
-            LedgerEntryId = debit.Value.Id,
-            CreatedAt = clock.GetUtcNow().UtcDateTime,
-        };
-        db.JarContributions.Add(movement);
-        await db.SaveChangesAsync(ct);
+        JarContribution movement = recorded.Value;
+        long jarBalanceAfter = movement.JarBalanceAfter;
+        AcceptStoredBalance(jar, jarBalanceAfter);
+        bool crossedGoal =
+            jar.GoalAmount is { } goal
+            && jarBalanceAfter - request.Amount < goal
+            && jarBalanceAfter >= goal;
 
         await eventBus.PublishAsync(
             new JarContributedEvent
@@ -484,6 +417,94 @@ public sealed class SavingsJarService(
                 ct
             );
         return Result.Success(ToDto(movement, jarBalanceAfter));
+    }
+
+    /// <summary>
+    /// The debit, the jar balance and the movement row, inside one points step. The debit comes first: it locks
+    /// the ledger of the channel, so the cap after it counts every contribution made before this one.
+    /// </summary>
+    private async Task<Result<JarContribution>> PutIntoJarAsync(
+        SavingsJarMembership membership,
+        JarContributeRequest request,
+        CancellationToken ct
+    )
+    {
+        Result<CurrencyLedgerEntryDto> debit = await accounts.PostLedgerEntryAsync(
+            membership.MemberBroadcasterId,
+            new(
+                request.ContributorUserId,
+                -request.Amount,
+                nameof(CurrencyEntryType.JarContribute),
+                nameof(CurrencyLedgerSourceType.SavingsJar),
+                request.JarId,
+                EventId: null,
+                Reason: null,
+                ActorUserId: null,
+                IdempotencyKey: null
+            ),
+            ct
+        );
+        if (debit.IsFailure)
+            return Result.Failure<JarContribution>(debit.ErrorMessage, debit.ErrorCode);
+        Result withinCap = await CheckContributionCapAsync(membership, request.Amount, ct);
+        if (withinCap.IsFailure)
+            return Result.Failure<JarContribution>(withinCap.ErrorMessage, withinCap.ErrorCode);
+        if (await MoveJarBalanceAsync(request.JarId, request.Amount, ct) is not { } jarBalanceAfter)
+            return Result.Failure<JarContribution>("Jar not found.", "NOT_FOUND");
+
+        JarContribution movement = new()
+        {
+            JarId = request.JarId,
+            SourceBroadcasterId = membership.MemberBroadcasterId,
+            ContributorAccountId = debit.Value.AccountId,
+            ContributorUserId = request.ContributorUserId,
+            Amount = request.Amount,
+            MovementType = JarMovementType.Contribute,
+            JarBalanceAfter = jarBalanceAfter,
+            LedgerEntryId = debit.Value.Id,
+            CreatedAt = clock.GetUtcNow().UtcDateTime,
+        };
+        db.JarContributions.Add(movement);
+        await db.SaveChangesAsync(ct);
+        return Result.Success(movement);
+    }
+
+    /// <summary>The cap per stream on what a channel puts into the jar. No cap applies between streams.</summary>
+    private async Task<Result> CheckContributionCapAsync(
+        SavingsJarMembership membership,
+        long amount,
+        CancellationToken ct
+    )
+    {
+        if (membership.ContributionCapPerStream is not { } cap)
+            return Result.Success();
+
+        DateTime? streamStart = await EconomyStreamWindow.CurrentStreamStartAsync(
+            db,
+            membership.MemberBroadcasterId,
+            ct
+        );
+        long alreadyThisStream = streamStart switch
+        {
+            { } since => await db
+                .JarContributions.Where(movement =>
+                    movement.JarId == membership.JarId
+                    && movement.SourceBroadcasterId == membership.MemberBroadcasterId
+                    && movement.MovementType == JarMovementType.Contribute
+                    && movement.CreatedAt >= since
+                )
+                .SumAsync(movement => (long?)movement.Amount, ct)
+                ?? 0,
+            _ => 0,
+        };
+        return (alreadyThisStream + amount > cap) switch
+        {
+            true => Result.Failure(
+                "Contribution would exceed the per-stream cap.",
+                "JAR_CAP_EXCEEDED"
+            ),
+            false => Result.Success(),
+        };
     }
 
     public Task<Result<JarMovementDto>> WithdrawAsync(
@@ -653,6 +674,29 @@ public sealed class SavingsJarService(
         db.SavingsJars.FirstOrDefaultAsync(j => j.Id == jarId && j.DeletedAt == null, ct);
 
     /// <summary>
+    /// Moves the stored jar balance inside the open points step and returns the new balance. Null when the jar
+    /// is gone or does not hold enough: the WHERE runs on the stored row at write time.
+    /// </summary>
+    private async Task<long?> MoveJarBalanceAsync(Guid jarId, long delta, CancellationToken ct)
+    {
+        int moved = await db
+            .SavingsJars.Where(jar =>
+                jar.Id == jarId && jar.DeletedAt == null && jar.Balance + delta >= 0
+            )
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(jar => jar.Balance, jar => jar.Balance + delta),
+                ct
+            );
+        if (moved == 0)
+            return null;
+        return await db
+            .SavingsJars.Where(jar => jar.Id == jarId)
+            .AsNoTracking()
+            .Select(jar => jar.Balance)
+            .FirstAsync(ct);
+    }
+
+    /// <summary>
     /// Atomically adds <paramref name="delta"/> to a jar's balance (unconditional — used for credits and
     /// for reversing a decrement whose paired currency write failed) and returns the resulting balance.
     /// The increment and the read-back run in one transaction so the read can never observe a different
@@ -741,6 +785,17 @@ public sealed class SavingsJarService(
     {
         property.OriginalValue = currentValue;
         property.IsModified = false;
+    }
+
+    /// <summary>Gives the loaded jar the balance that the committed step stored, without saving it again.</summary>
+    private void AcceptStoredBalance(SavingsJar jar, long storedBalance)
+    {
+        jar.Balance = storedBalance;
+        if (db is DbContext context)
+            SyncWithoutPersisting(
+                context.Entry(jar).Property(tracked => tracked.Balance),
+                storedBalance
+            );
     }
 
     private Task<SavingsJarMembership?> FindMembershipAsync(
