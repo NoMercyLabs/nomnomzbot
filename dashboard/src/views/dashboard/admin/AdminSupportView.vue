@@ -145,6 +145,7 @@ function metaOf(row: SupportPerson): string {
           :placeholder="t('dashboard.admin.support.search')"
           :count="t('dashboard.admin.support.list.count', { count: rows.length })"
           :state="listState"
+          :searched="ready ? typed : ''"
           :empty-text="emptyText"
           :error-text="listError"
           @retry="people.refetch()"

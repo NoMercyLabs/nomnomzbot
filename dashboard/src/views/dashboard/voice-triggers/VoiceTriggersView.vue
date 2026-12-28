@@ -190,6 +190,7 @@ function removeTrigger(item: VoiceTrigger): void {
         :placeholder="$t('dashboard.voiceTriggers.list.search')"
         :count="$t('dashboard.voiceTriggers.list.count', { count: rows.length })"
         :state="panel"
+        :row-count="rows.length"
         :error-text="$t('dashboard.voiceTriggers.list.error')"
         :error="triggers.error.value"
         @retry="triggers.refetch()"
@@ -206,14 +207,8 @@ function removeTrigger(item: VoiceTrigger): void {
             </template>
           </EmptyState>
         </template>
-        <EmptyState
-          v-if="rows.length === 0"
-          kind="noMatch"
-          :description="$t('dashboard.voiceTriggers.list.noMatch')"
-        />
         <SummaryRow
           v-for="item in rows"
-          v-else
           :key="item.id"
           :pick="canWrite"
           :selected="canWrite && item.id === selected"

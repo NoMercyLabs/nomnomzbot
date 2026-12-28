@@ -130,6 +130,7 @@ const creating = ref(false);
       :placeholder="$t('dashboard.pipelines.list.search')"
       :count="$t('dashboard.pipelines.list.count', { count: rows.length })"
       :state="panel"
+      :row-count="rows.length"
       :error-text="$t('dashboard.pipelines.list.error')"
       :error="pipelines.error.value"
       @retry="pipelines.refetch()"
@@ -146,14 +147,8 @@ const creating = ref(false);
           </template>
         </EmptyState>
       </template>
-      <EmptyState
-        v-if="rows.length === 0"
-        kind="noMatch"
-        :description="$t('dashboard.pipelines.list.noMatch')"
-      />
       <SummaryRow
         v-for="row in rows"
-        v-else
         :key="row.id"
         pick
         chevron

@@ -10,29 +10,39 @@
 -->
 <script setup lang="ts">
 // The one empty state of a panel. kind says why nothing is shown: none = nothing made yet,
-// noMatch = a search found nothing, filtered = a filter hides every row, gated = the person may not see it.
+// noMatch = a search found nothing, filtered = a filter hides every row, gated = the person may not see it,
+// done = the work of this list is finished (an empty queue).
 // The action slot holds the one primary action (the "make the first" button); the icon stays neutral.
 import type { Component } from 'vue';
 
+import CheckCircle from '~icons/nnz/check-circle';
 import Inbox from '~icons/nnz/inbox';
 import Locked from '~icons/nnz/locked';
 import SearchMagnifyingGlass from '~icons/nnz/search-magnifying-glass';
 import SettingsFader from '~icons/nnz/settings-fader';
 
-type EmptyKind = 'none' | 'noMatch' | 'filtered' | 'gated';
+import { Button } from '@/components/ui/button';
+
+type EmptyKind = 'none' | 'noMatch' | 'filtered' | 'gated' | 'done';
 
 const KIND_ICON = {
   none: Inbox,
   noMatch: SearchMagnifyingGlass,
   filtered: SettingsFader,
   gated: Locked,
+  done: CheckCircle,
 } as const satisfies Record<EmptyKind, Component>;
 
 const props = withDefaults(
   defineProps<{
     kind?: EmptyKind;
+    // Absent: a search names its query and done says all is done; the other kinds then show no title.
     title?: string;
     description?: string;
+    // What the person searched for (kind noMatch).
+    query?: string;
+    // Offers the button that takes the search or the filter away; the owner of the list acts on clear.
+    clearable?: boolean;
     // A component replaces the icon of the kind; false shows no icon (a plain text empty).
     icon?: Component | false;
     // Inline in a flat list: left aligned, no padding, no icon.
@@ -42,10 +52,14 @@ const props = withDefaults(
     kind: 'none',
     title: undefined,
     description: undefined,
+    query: undefined,
+    clearable: false,
     icon: undefined,
     bare: false,
   },
 );
+
+defineEmits<{ clear: [] }>();
 </script>
 
 <template>
@@ -61,12 +75,31 @@ const props = withDefaults(
       class="size-8 text-muted-foreground/70"
       aria-hidden="true"
     />
-    <div v-if="title || description" class="flex max-w-prose flex-col gap-1">
-      <p v-if="title" class="text-sm font-medium text-foreground">{{ title }}</p>
+    <div v-if="title || description || query || kind === 'done'" class="flex max-w-prose flex-col gap-1">
+      <p v-if="title || query || kind === 'done'" class="text-sm font-medium wrap-anywhere text-foreground">
+        <template v-if="title">{{ title }}</template>
+        <template v-else-if="query">{{ $t('common.panel.noMatch', { query }) }}</template>
+        <template v-else>{{ $t('common.panel.done') }}</template>
+      </p>
       <p v-if="description">{{ description }}</p>
     </div>
     <slot />
-    <div v-if="$slots.action" data-slot="panel-empty-action" class="flex flex-wrap justify-center gap-2">
+    <div
+      v-if="clearable || $slots.action"
+      data-slot="panel-empty-action"
+      class="flex flex-wrap gap-2"
+      :class="bare ? 'mt-2' : 'justify-center'"
+    >
+      <Button
+        v-if="clearable"
+        type="button"
+        size="sm"
+        variant="outline"
+        data-empty-clear
+        @click="$emit('clear')"
+      >
+        {{ kind === 'filtered' ? $t('common.panel.clearFilters') : $t('common.panel.clearSearch') }}
+      </Button>
       <slot name="action" />
     </div>
   </div>

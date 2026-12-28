@@ -95,6 +95,7 @@ function toggle(row: EventResponse): void {
       :placeholder="$t('dashboard.eventResponses.list.search')"
       :count="$t('dashboard.eventResponses.list.count', { count: rows.length })"
       :state="state"
+      :row-count="rows.length"
       :empty-text="$t('dashboard.eventResponses.list.empty')"
       :error-text="$t('dashboard.eventResponses.list.error')"
       :error="responses.error.value"
@@ -103,12 +104,8 @@ function toggle(row: EventResponse): void {
       <template v-if="sortInHead" #actions>
         <ListSort v-bind="sort.control.value" />
       </template>
-      <p v-if="rows.length === 0" class="p-4 text-center text-sm text-muted-foreground">
-        {{ $t('dashboard.eventResponses.list.noMatch') }}
-      </p>
       <SummaryRow
         v-for="row in rows"
-        v-else
         :key="row.eventType"
         pick
         :selected="row.eventType === selected"

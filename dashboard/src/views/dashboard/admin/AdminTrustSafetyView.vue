@@ -268,6 +268,7 @@ function run(current: Step): Promise<void> {
         :title="$t('dashboard.admin.trustSafety.review.title')"
         :description="$t('dashboard.admin.trustSafety.review.description')"
         :state="queueState"
+        empty-kind="done"
         :empty-text="$t('dashboard.admin.trustSafety.review.empty')"
         :error-text="$t('dashboard.admin.trustSafety.error')"
         @retry="queue.refetch()"

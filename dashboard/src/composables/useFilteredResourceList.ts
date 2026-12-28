@@ -111,6 +111,11 @@ export function useFilteredResourceList<T extends { id: string }, K extends stri
       ? visible.value?.length ?? 0
       : undefined);
 
+  // Back to the first tab, for an open tab that hides every item.
+  function clearFilters(): void {
+    view.value = tabValues[0];
+  }
+
   const pane = useQueryPane(options.paneKey);
   const asked = computed<string>(() => pane.id.value ?? '');
   const selected = computed<T | null>(() => {
@@ -128,6 +133,7 @@ export function useFilteredResourceList<T extends { id: string }, K extends stri
     visible,
     panelState,
     empty,
+    clearFilters,
     count,
     pane,
     asked,

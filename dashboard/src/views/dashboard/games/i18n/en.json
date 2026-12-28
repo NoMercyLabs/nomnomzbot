@@ -40,11 +40,11 @@
       },
       "configs": {
         "title": "Mini-games",
-        "empty": "No mini-games are set up.",
+        "empty": "The bot has no mini-games set up for this channel.",
         "error": "The mini-games could not be loaded.",
         "search": "Search mini-games",
         "count": "{count} mini-game | {count} mini-games",
-        "noMatch": "No mini-game matches your search.",
+        "emptyTitle": "No mini-games here",
         "pickTitle": "No mini-game open",
         "pick": "Pick a mini-game to edit it.",
         "age": "18+",

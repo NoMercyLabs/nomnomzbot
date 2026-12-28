@@ -96,6 +96,7 @@ function settle(): void {
       tier="lead"
       :title="$t('dashboard.settings.unbanRequests.listTitle')"
       :state="missing ? 'ready' : state"
+      empty-kind="done"
       :empty-text="$t('dashboard.settings.unbanRequests.empty')"
       :error-text="$t('dashboard.settings.unbanRequests.loadError')"
       :error="requests.error.value"

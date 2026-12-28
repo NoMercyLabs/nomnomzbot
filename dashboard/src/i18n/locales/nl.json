@@ -363,6 +363,10 @@
     },
     "panel": {
       "empty": "Hier is nog niets.",
+      "noMatch": "Geen resultaten voor \"{query}\"",
+      "done": "Alles klaar",
+      "clearSearch": "Zoekopdracht wissen",
+      "clearFilters": "Filters wissen",
       "error": "Dit paneel kon niet laden.",
       "retry": "Probeer opnieuw"
     },

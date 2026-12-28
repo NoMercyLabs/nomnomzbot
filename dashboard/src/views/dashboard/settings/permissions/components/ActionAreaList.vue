@@ -46,6 +46,7 @@ const state = usePanelState(matrix, (rows) =>
     :title="$t('dashboard.settings.permissions.areas.title')"
     :placeholder="$t('dashboard.settings.permissions.areas.search')"
     :state="state"
+    :row-count="areas.length"
     :empty-text="$t('dashboard.settings.permissions.matrix.empty')"
     :error-text="$t('dashboard.settings.permissions.matrix.loadFailed')"
     :count="$t('dashboard.settings.permissions.areas.areaCount', { count: areas.length })"
@@ -55,12 +56,8 @@ const state = usePanelState(matrix, (rows) =>
     <template v-if="sortInHead" #actions>
       <ListSort v-bind="sort.control.value" />
     </template>
-    <p v-if="areas.length === 0" class="p-4 text-center text-sm text-muted-foreground">
-      {{ $t('dashboard.settings.permissions.areas.noMatch') }}
-    </p>
     <SummaryRow
       v-for="group in areas"
-      v-else
       :key="group.area"
       pick
       chevron

@@ -857,7 +857,7 @@ describe('PeopleView', () => {
     await typeSearch('zzz');
 
     expect(results()).toHaveLength(0);
-    expect(text()).toContain('Nobody matches "zzz".');
+    expect(text()).toContain('No results for "zzz"');
     expect(lookupButton()).toBeDefined();
     expect(lookupButton()!.getAttribute('data-variant')).toBe('outline');
   });
@@ -1037,7 +1037,7 @@ describe('PeopleView', () => {
     await open('/app/people?view=subscriber');
     await typeSearch('zzz');
 
-    expect(text()).toContain('Nobody matches "zzz".');
+    expect(text()).toContain('No results for "zzz"');
   });
 
   it('opens the Subscribers tab on the people Twitch lists and marks a gifted sub without naming the gifter in the row', async () => {

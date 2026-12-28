@@ -47,8 +47,11 @@ const props = withDefaults(
     // On a phone the actions come after the description, as a row's action comes after its text.
     actionsLastOnPhone?: boolean;
     state?: PanelState;
+    // The headline of the empty state (a few words); emptyText is the sentence under it.
+    emptyTitle?: string;
     emptyText?: string;
-    // Why nothing shows: a search found nothing (noMatch), a filter hides every row (filtered), the person may not see it (gated).
+    // Why nothing shows: a search found nothing (noMatch), a filter hides every row (filtered), the person may not
+    // see it (gated), a queue is worked off (done).
     emptyKind?: InstanceType<typeof EmptyState>['$props']['kind'];
     errorText?: string;
     // The failed load behind state="error": the reason the server gave shows under the error text.
@@ -66,6 +69,7 @@ const props = withDefaults(
     cutTitle: false,
     actionsLastOnPhone: false,
     state: 'ready',
+    emptyTitle: undefined,
     emptyText: undefined,
     emptyKind: 'none',
     errorText: undefined,
@@ -229,7 +233,8 @@ watch(
         v-else-if="state === 'empty'"
         :kind="emptyKind"
         :bare="bare"
-        :icon="false"
+        :icon="emptyKind === 'done' ? undefined : false"
+        :title="emptyTitle"
         :description="emptyText ?? $t('common.panel.empty')"
       />
       <div

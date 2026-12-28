@@ -107,6 +107,7 @@ function removeTrigger(item: ChatTrigger): void {
         :placeholder="$t('dashboard.timers.triggers.list.search')"
         :count="$t('dashboard.timers.triggers.list.count', { count: rows.length })"
         :state="panel"
+        :row-count="rows.length"
         :error-text="$t('dashboard.timers.triggers.list.error')"
         :error="triggers.error.value"
         @retry="triggers.refetch()"
@@ -123,14 +124,8 @@ function removeTrigger(item: ChatTrigger): void {
             </template>
           </EmptyState>
         </template>
-        <EmptyState
-          v-if="rows.length === 0"
-          kind="noMatch"
-          :description="$t('dashboard.timers.triggers.list.noMatch')"
-        />
         <SummaryRow
           v-for="item in rows"
-          v-else
           :key="item.id"
           pick
           clamp

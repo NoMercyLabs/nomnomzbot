@@ -587,7 +587,7 @@ describe('ScriptsView', () => {
 
     await typeSearch('zzz');
     expect(rowNames()).toEqual([]);
-    expect(text()).toContain('No script matches "zzz".');
+    expect(text()).toContain('No results for "zzz"');
     expect(document.body.querySelector('[data-empty-kind="noMatch"]')).not.toBeNull();
   });
 

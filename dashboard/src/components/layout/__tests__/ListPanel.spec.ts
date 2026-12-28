@@ -41,6 +41,7 @@ const Page = defineComponent({
         },
         title: 'Commands',
         placeholder: 'Search commands',
+        rowCount: rows.value.length,
         headless: props.headless,
       },
       {
@@ -111,6 +112,20 @@ describe('the list panel', () => {
     await flushPromises();
 
     expect(rows()).toEqual(['!hug']);
+  });
+
+  it('names a search without a hit, and its clear button brings every row back', async () => {
+    mounted = mount(Page, { attachTo: document.body, global: { plugins: [i18n] } });
+
+    await mounted.get('input[type="search"]').setValue('zzz');
+
+    expect(rows()).toEqual([]);
+    expect(mounted.get('[data-empty-kind="noMatch"]').text()).toContain('No results for "zzz"');
+
+    await mounted.get('[data-empty-clear]').trigger('click');
+
+    expect(rows()).toEqual(['!so', '!hug', '!lurk']);
+    expect(document.activeElement).toBe(mounted.get('input[type="search"]').element);
   });
 
   it('focuses the search on the key "/"', () => {

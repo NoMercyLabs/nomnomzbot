@@ -52,6 +52,7 @@ const attention = computed(() =>
     :class="SHRINK_WHEN_EMPTY"
     :title="t('dashboard.home.attention.title')"
     :state="attentionState"
+    empty-kind="done"
     :empty-text="t('dashboard.home.attention.empty')"
     :error-text="t('dashboard.home.attention.error')"
     :error="attentionQuery.error.value"
