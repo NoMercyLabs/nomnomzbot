@@ -34,10 +34,14 @@ const mockup = ledger as Ledger;
 // one Tenants list now.
 const mergedAway: ReadonlySet<string> = new Set(['Channels', 'Users']);
 
-function withoutMerged(groups: Ledger[NavMode]): Ledger[NavMode] {
+// Mockup pages that are not built yet: no menu entry until WP-SHR-46 and WP-OVL-39 give them a page.
+const notBuiltYet: ReadonlySet<string> = new Set(['Gallery', 'Library']);
+
+function withoutHidden(groups: Ledger[NavMode]): Ledger[NavMode] {
   return groups.map((group) => ({
     ...group,
-    entries: group.entries.filter((entry) => !mergedAway.has(entry.label)),
+    entries: group.entries.filter((entry) =>
+      !mergedAway.has(entry.label) && !notBuiltYet.has(entry.label)),
   }));
 }
 
@@ -68,9 +72,9 @@ function withMoves(mode: NavMode, groups: Ledger[NavMode]): Ledger[NavMode] {
 }
 
 const planned: Ledger = {
-  dashboard: withMoves('dashboard', withoutMerged(mockup.dashboard)),
-  admin: withMoves('admin', withoutMerged(mockup.admin)),
-  settings: withMoves('settings', withoutMerged(mockup.settings)),
+  dashboard: withMoves('dashboard', withoutHidden(mockup.dashboard)),
+  admin: withMoves('admin', withoutHidden(mockup.admin)),
+  settings: withMoves('settings', withoutHidden(mockup.settings)),
 };
 // The viewer pages sit under /me/:channel with their own navigation (views/viewer/nav), not in a sidebar here.
 const MODES = ['dashboard', 'admin', 'settings'] as const satisfies readonly NavMode[];
@@ -187,17 +191,27 @@ beforeEach(() => {
 afterEach(() => localStorage.clear());
 
 describe('every planned page is reachable from its sidebar', () => {
-  it('plans 63 sidebar pages in the ledger', () => {
+  it('plans 61 built sidebar pages in the ledger', () => {
     const total = MODES.reduce(
       (sum, mode) => sum + planned[mode].reduce((n, group) => n + group.entries.length, 0),
       0,
     );
 
-    expect(total).toBe(63);
+    expect(total).toBe(61);
   });
 
   for (const mode of MODES) {
     describe(`the ${mode} sidebar`, () => {
+      it('offers no entry that opens a "Coming soon" page', async () => {
+        const router = realRouter();
+        const navigation = await openMode(router, mode);
+        const planned = navigation.entries.value
+          .filter((entry) => router.resolve({ name: entry.route }).meta.comingSoon !== undefined)
+          .map((entry) => entry.route);
+
+        expect(planned).toEqual([]);
+      });
+
       it('has a route in the right mode for every planned entry, in the mockup order', async () => {
         const router = realRouter();
         const navigation = await openMode(router, mode);

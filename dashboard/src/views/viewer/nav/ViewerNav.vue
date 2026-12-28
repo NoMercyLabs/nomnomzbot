@@ -10,33 +10,39 @@
 -->
 <!-- list-sort-exempt: fixed navigation, its authored order is the layout of the viewer area. -->
 <script setup lang="ts">
-// The viewer's navigation for one channel: the seven pages under /me/<channel>. A row of links under the header
+// The viewer's navigation for one channel: the built pages under /me/<channel>. A row of links under the header
 // on a wide screen, a bar along the bottom edge on a narrow one (one element, two places, no second list).
 import { useMediaQuery } from '@vueuse/core';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 
 import { Button } from '@/components/ui/button';
+import { isPlannedPage } from '@/router/plannedPages';
 
 import ViewerNavMore from './ViewerNavMore.vue';
 import { viewerNavEntries } from './viewerNavigation';
 
 const { t } = useI18n();
 const route = useRoute();
+const router = useRouter();
 
 // The phone bar shows the one-word labels; the row from the tablet width up has room for the full ones.
 const phone = useMediaQuery('(max-width: 767px)');
 const channel = computed(() => String(route.params.channel ?? ''));
 
-// The phone bar holds four pages and More (ui-expectations 1.15); the row from the tablet width up holds all seven.
+const built = computed(() =>
+  viewerNavEntries.filter((entry) =>
+    !isPlannedPage(router, { name: entry.route, params: { channel: channel.value } })));
+
+// The phone bar holds the bottom pages and More (ui-expectations 1.15); from the tablet width up it holds all.
 const shown = computed(() =>
   phone.value
-    ? viewerNavEntries.filter((entry) => entry.bottom)
-    : viewerNavEntries);
+    ? built.value.filter((entry) => entry.bottom)
+    : built.value);
 const more = computed(() =>
   phone.value
-    ? viewerNavEntries.filter((entry) => !entry.bottom)
+    ? built.value.filter((entry) => !entry.bottom)
     : []);
 const current = computed<string>(() => String(route.name ?? ''));
 </script>

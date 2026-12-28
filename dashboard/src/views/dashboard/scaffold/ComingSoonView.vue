@@ -17,16 +17,26 @@ import Hourglass from '~icons/nnz/hourglass';
 
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
+import { Button } from '@/components/ui/button';
 import {
   Empty,
+  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty';
+import { pageLocation, routeChannel } from '@/router/channelRoutes';
 
 const { t, te } = useI18n();
 const route = useRoute();
+
+// No menu offers this page, so it names its own way out: the dashboard home of the channel in the address, or
+// the viewer's channel page (a viewer route has no sidebar mode).
+const home = computed(() =>
+  route.meta.navMode === undefined
+    ? { name: 'viewer-me' }
+    : pageLocation('dashboard-home', routeChannel(route)));
 
 const title = computed(() => t(`frame.nav.${route.meta.comingSoon ?? 'home'}`));
 
@@ -49,6 +59,11 @@ const description = computed(() => {
         <EmptyTitle>{{ t('frame.comingSoon.title') }}</EmptyTitle>
         <EmptyDescription>{{ description }}</EmptyDescription>
       </EmptyHeader>
+      <EmptyContent>
+        <Button variant="outline" as-child>
+          <RouterLink :to="home" class="no-underline!">{{ t('frame.comingSoon.back') }}</RouterLink>
+        </Button>
+      </EmptyContent>
     </Empty>
   </PageBody>
 </template>

@@ -1372,6 +1372,7 @@
     },
     "comingSoon": {
       "title": "Binnenkort",
+      "back": "Terug naar de startpagina",
       "description": "{page} is gepland en nog niet gebouwd. De pagina verschijnt hier als hij klaar is.",
       "about": {
         "games": "Draai chatspellen voor je kijkers en bekijk hoe ze spelen.",

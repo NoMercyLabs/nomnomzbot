@@ -17,6 +17,8 @@ import en from '@/i18n/locales/en.json';
 import { viewerRoutes } from '@/router/viewer';
 
 import ViewerNav from '../ViewerNav.vue';
+import ViewerNavMore from '../ViewerNavMore.vue';
+import { viewerNavEntries } from '../viewerNavigation';
 
 async function mountAt(path: string) {
   const router = createRouter({ history: createMemoryHistory(), routes: [viewerRoutes] });
@@ -33,27 +35,15 @@ async function mountAt(path: string) {
 }
 
 describe('ViewerNav', () => {
-  it('shows one link per page, each under the channel in the address', async () => {
+  it('links every built page under the channel in the address, and no "Coming soon" page', async () => {
     const wrapper = await mountAt('/me/stoney_eagle/chat');
     const links = wrapper.findAll('a');
 
-    expect(links.map((link) => link.text())).toEqual([
-      'My channel',
-      'Chat',
-      'Now playing',
-      'Leaderboards',
-      'Points and store',
-      'Games',
-      'Me',
-    ]);
+    expect(links.map((link) => link.text())).toEqual(['My channel', 'Chat', 'Me']);
 
     expect(links.map((link) => link.attributes('href'))).toEqual([
       '/me/stoney_eagle',
       '/me/stoney_eagle/chat',
-      '/me/stoney_eagle/now-playing',
-      '/me/stoney_eagle/leaderboards',
-      '/me/stoney_eagle/points-store',
-      '/me/stoney_eagle/games',
       '/me/stoney_eagle/me',
     ]);
   });
@@ -65,10 +55,10 @@ describe('ViewerNav', () => {
   });
 
   it('marks only the open page as current', async () => {
-    const wrapper = await mountAt('/me/stoney_eagle/leaderboards');
+    const wrapper = await mountAt('/me/stoney_eagle/chat');
     const current = wrapper.findAll('a[aria-current="page"]');
 
-    expect(current.map((link) => link.text())).toEqual(['Leaderboards']);
+    expect(current.map((link) => link.text())).toEqual(['Chat']);
   });
 
   it('keeps My channel current on its own address only', async () => {
@@ -83,8 +73,7 @@ describe('ViewerNav', () => {
       vi.unstubAllGlobals();
     });
 
-    // Ui-expectations 1.15: a narrow screen shows a bottom bar with four entries and More (fault 29: it showed 7).
-    it('keeps four pages and More in the bar, each with a short label fitting a fifth of the bar', async () => {
+    it('shows the built pages with short labels, and no More tab while nothing is left over', async () => {
       vi.stubGlobal('matchMedia', (query: string) => ({
         matches: query.includes('max-width'),
         media: query,
@@ -97,32 +86,37 @@ describe('ViewerNav', () => {
       const wrapper = await mountAt('/me/stoney_eagle/chat');
       const labels = wrapper.findAll('a').map((link) => link.text());
 
-      expect(labels).toEqual(['Home', 'Chat', 'Music', 'Me']);
-
-      const more = wrapper.findAll('button').filter((button) => button.text() === 'More');
-
-      expect(more).toHaveLength(1);
-      // The More tab reads as a tab, like the four links beside it: no underline.
-      expect(more[0]?.classes()).toContain('no-underline!');
+      expect(labels).toEqual(['Home', 'Chat', 'Me']);
+      expect(wrapper.findAll('button')).toEqual([]);
 
       const hidden = wrapper.findAll('a span').filter((span) => span.classes().includes('max-md:sr-only'));
 
       expect(hidden).toEqual([]);
     });
 
-    it('puts the other three pages in the More sheet, each a link to its channel page', async () => {
-      vi.stubGlobal('matchMedia', (query: string) => ({
-        matches: query.includes('max-width'),
-        media: query,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-        addListener: () => undefined,
-        removeListener: () => undefined,
-      }));
+    it('puts the pages the bar has no room for in the More sheet, each a link to its channel page', async () => {
+      const router = createRouter({ history: createMemoryHistory(), routes: [viewerRoutes] });
 
-      const wrapper = await mountAt('/me/stoney_eagle/chat');
+      await router.push('/me/stoney_eagle/chat');
 
-      await wrapper.findAll('button').find((button) => button.text() === 'More')!.trigger('click');
+      const i18n = createI18n({
+        legacy: false,
+        locale: 'en',
+        messages: { en },
+      });
+      const wrapper = mount(ViewerNavMore, {
+        props: {
+          entries: viewerNavEntries.filter((entry) => !entry.bottom),
+          channel: 'stoney_eagle',
+          current: 'viewer-chat',
+        },
+        global: { plugins: [router, i18n] },
+      });
+
+      // The More tab reads as a tab, like the links beside it: no underline.
+      expect(wrapper.get('button').classes()).toContain('no-underline!');
+
+      await wrapper.get('button').trigger('click');
       await flushPromises();
 
       const sheet = document.querySelector('[data-slot="more-drawer"]');
