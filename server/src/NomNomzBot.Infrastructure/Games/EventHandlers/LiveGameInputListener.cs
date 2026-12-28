@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.Extensions.DependencyInjection;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Authorization;
@@ -23,19 +24,22 @@ using NomNomzBot.Domain.Identity;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Chat;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Games.EventHandlers;
 
 /// <summary>
 /// The engine's SINGLE chat subscription (live-games.md D6) — one dispatcher over the canonical chat fact,
-/// never a listener per game. The hot path is a lock-free registry lookup plus a first-token keyword match;
-/// only a matching message in an active round resolves the viewer and enters the engine.
+/// never a listener per game. The hot path is a first-token keyword match; only a line that opens with the
+/// word of a game looks up the round, which is the one of the streamer's main channel for every linked chat,
+/// and only a matching line resolves the viewer and enters the engine.
 /// </summary>
 public sealed class LiveGameInputListener(
     LiveGameSessionRegistry registry,
     ILiveGameCatalog catalog,
     IServiceScopeFactory scopeFactory,
-    IUserService userService
+    IUserService userService,
+    IChannelRegistry? channels = null
 ) : IEventHandler<ChatMessageReceivedEvent>
 {
     public async Task HandleAsync(
@@ -47,8 +51,18 @@ public sealed class LiveGameInputListener(
             return;
 
         string first = @event.Message.TrimStart().Split(' ', 2)[0];
+        if (!catalog.All.Values.Any(manifest => IsKeyword(manifest, first)))
+            return;
+
+        await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
+        Guid mainChannelId = await ConfigOwner.ResolveAsync(
+            channels,
+            scope.ServiceProvider.GetRequiredService<IApplicationDbContext>(),
+            @event.BroadcasterId,
+            cancellationToken
+        );
         ILiveGame? autoStart = null;
-        if (registry.TryGet(@event.BroadcasterId, out LiveGameSessionRuntime? runtime))
+        if (registry.TryGet(mainChannelId, out LiveGameSessionRuntime? runtime))
         {
             if (
                 runtime.Terminal
@@ -74,7 +88,6 @@ public sealed class LiveGameInputListener(
         if (user.IsFailure || !Guid.TryParse(user.Value.Id, out Guid viewerUserId))
             return;
 
-        await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
         LiveGameEngine engine = scope.ServiceProvider.GetRequiredService<LiveGameEngine>();
         int roleLevel = await RoleLevelAsync(
             scope.ServiceProvider.GetRequiredService<IRoleResolver>(),
@@ -86,22 +99,23 @@ public sealed class LiveGameInputListener(
         if (
             autoStart is not null
             && !await engine.TryAutoStartAsync(
-                @event.BroadcasterId,
+                mainChannelId,
                 autoStart,
-                new(viewerUserId, roleLevel, chatName),
+                new(viewerUserId, roleLevel, chatName, @event.BroadcasterId),
                 cancellationToken
             )
         )
             return;
         await engine.HandleChatInputAsync(
-            @event.BroadcasterId,
+            mainChannelId,
             viewerUserId,
             @event.UserDisplayName,
             @event.Message,
             cancellationToken,
             chatName,
-            new(user.Value.ProfileImageUrl, [.. Emotes(@event.Fragments)]),
-            roleLevel
+            new(user.Value.ProfileImageUrl, [.. Emotes(@event)]),
+            roleLevel,
+            @event.BroadcasterId
         );
     }
 
@@ -149,18 +163,18 @@ public sealed class LiveGameInputListener(
 
     /// <summary>
     /// Each emote of the message with its image link: the decorated emote's largest image when the decoration
-    /// step resolved it, otherwise the Twitch CDN link built from the emote id EventSub gave.
+    /// step resolved it, otherwise the Twitch CDN link built from the emote id EventSub gave. An emote id of
+    /// another platform names a different picture there, so it gets no link.
     /// </summary>
-    private static IEnumerable<LiveGameInputEmote> Emotes(
-        IReadOnlyList<ChatMessageFragment> fragments
-    )
+    private static IEnumerable<LiveGameInputEmote> Emotes(ChatMessageReceivedEvent @event)
     {
-        foreach (ChatMessageFragment fragment in fragments)
+        bool fromTwitch = @event.Provider == AuthEnums.Platform.Twitch;
+        foreach (ChatMessageFragment fragment in @event.Fragments)
         {
             if (fragment.Type != "emote" || string.IsNullOrEmpty(fragment.Text))
                 continue;
             string? url = LargestUrl(fragment.Emote?.Urls);
-            if (url is null && fragment.EmoteId is not null)
+            if (url is null && fromTwitch && fragment.EmoteId is not null)
                 url = LargestUrl(
                     TwitchEmoteMapper.BuildUrls(
                         fragment.EmoteId,

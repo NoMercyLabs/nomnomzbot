@@ -37,13 +37,13 @@ public sealed class LiveGameAnnouncer(
     private const string MinPlayersUnmet = "min_players_unmet";
 
     public Task AnnounceOpenedAsync(
-        Guid broadcasterId,
+        LiveGameAudience audience,
         LiveGameManifest manifest,
         long minBet,
         CancellationToken ct = default
     ) =>
         SayAsync(
-            broadcasterId,
+            audience,
             manifest.RequiresEntryFee switch
             {
                 true => BuiltinResponseSlots.LiveGame.OpenedBet,
@@ -61,7 +61,7 @@ public sealed class LiveGameAnnouncer(
         );
 
     public Task AnnounceSettledAsync(
-        Guid broadcasterId,
+        LiveGameAudience audience,
         LiveGameManifest manifest,
         LiveGameSummary summary,
         CancellationToken ct = default
@@ -73,7 +73,7 @@ public sealed class LiveGameAnnouncer(
             _ => string.Join(", ", summary.WinnerNames),
         };
         return SayAsync(
-            broadcasterId,
+            audience,
             BuiltinResponseSlots.LiveGame.Settled,
             $"{manifest.DisplayName} is over. Winners: {names}. Paid out: {summary.TotalPaidOut}.",
             new()
@@ -88,13 +88,13 @@ public sealed class LiveGameAnnouncer(
     }
 
     public Task AnnounceCancelledAsync(
-        Guid broadcasterId,
+        LiveGameAudience audience,
         LiveGameManifest manifest,
         string reason,
         CancellationToken ct = default
     ) =>
         SayAsync(
-            broadcasterId,
+            audience,
             (reason == MinPlayersUnmet) switch
             {
                 true => BuiltinResponseSlots.LiveGame.CancelledFewPlayers,
@@ -106,13 +106,13 @@ public sealed class LiveGameAnnouncer(
         );
 
     public Task AnnounceWaitAsync(
-        Guid broadcasterId,
+        LiveGameAudience audience,
         LiveGameManifest manifest,
         int seconds,
         CancellationToken ct = default
     ) =>
         SayAsync(
-            broadcasterId,
+            audience,
             BuiltinResponseSlots.LiveGame.Wait,
             $"Next drop in {seconds} s.",
             new() { ["game.name"] = manifest.DisplayName, ["game.wait"] = seconds.ToString() },
@@ -127,7 +127,7 @@ public sealed class LiveGameAnnouncer(
     }
 
     private async Task SayAsync(
-        Guid broadcasterId,
+        LiveGameAudience audience,
         string slot,
         string neutralFallback,
         Dictionary<string, string> variables,
@@ -139,13 +139,13 @@ public sealed class LiveGameAnnouncer(
         {
             string? stored = await db
                 .Channels.AsNoTracking()
-                .Where(c => c.Id == broadcasterId)
+                .Where(c => c.Id == audience.MainChannelId)
                 .Select(c => c.Personality)
                 .FirstOrDefaultAsync(ct);
             string line = await composer.ComposeAsync(
                 new()
                 {
-                    BroadcasterId = broadcasterId,
+                    BroadcasterId = audience.MainChannelId,
                     Personality = PersonalityTone.Normalize(stored),
                     BuiltinKey = BuiltinResponseSlots.LiveGame.Key,
                     Slot = slot,
@@ -154,17 +154,35 @@ public sealed class LiveGameAnnouncer(
                 },
                 ct
             );
-            if (!string.IsNullOrWhiteSpace(line))
-                await chat.SendMessageAsync(broadcasterId, line, ct);
+            if (string.IsNullOrWhiteSpace(line))
+                return;
+            foreach (Guid chatChannelId in audience.Chats)
+                await SendAsync(chatChannelId, line, slot, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogWarning(
-                ex,
-                "Live game announcement {Slot} failed for {BroadcasterId}",
-                slot,
-                broadcasterId
-            );
+            LogFailure(ex, slot, audience.MainChannelId);
         }
     }
+
+    // One chat that cannot be reached must not keep the line from the other chats.
+    private async Task SendAsync(Guid chatChannelId, string line, string slot, CancellationToken ct)
+    {
+        try
+        {
+            await chat.SendMessageAsync(chatChannelId, line, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogFailure(ex, slot, chatChannelId);
+        }
+    }
+
+    private void LogFailure(Exception ex, string slot, Guid channelId) =>
+        logger.LogWarning(
+            ex,
+            "Live game announcement {Slot} failed for {BroadcasterId}",
+            slot,
+            channelId
+        );
 }

@@ -13,6 +13,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Commands.Dtos;
@@ -26,8 +27,10 @@ using NomNomzBot.Domain.Chat.Interfaces;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Commands;
+using NomNomzBot.Infrastructure.Platform.Auth;
 using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Platform.Templating;
@@ -61,7 +64,8 @@ public sealed class EventResponseTestServiceTests
     private static async Task<Rig> BuildAsync(
         bool overlayAttached = true,
         bool readUsernames = true,
-        ICommandInvoker? invoker = null
+        ICommandInvoker? invoker = null,
+        ICurrentTenantService? requestTenant = null
     )
     {
         SupporterTestDbContext db = SupporterTestDbContext.New();
@@ -112,7 +116,8 @@ public sealed class EventResponseTestServiceTests
             invoker ?? Substitute.For<ICommandInvoker>(),
             presence,
             NullLogger<EventResponseExecutor>.Instance,
-            ttsConfig: TtsSettings(readUsernames)
+            ttsConfig: TtsSettings(readUsernames),
+            tenant: requestTenant
         );
         return new(service, db, chat, engine, overlay, tts, presence);
     }
@@ -387,6 +392,46 @@ public sealed class EventResponseTestServiceTests
                 )
             );
     }
+
+    [Fact]
+    public async Task A_test_on_a_linked_Kick_channel_runs_without_the_filter_that_hides_the_main_channel()
+    {
+        CurrentTenantService tenant = new();
+        tenant.SetTenant(Tenant);
+        Rig rig = await BuildAsync(requestTenant: tenant);
+        Guid streamer = Guid.CreateVersion7();
+        AddChannel(rig.Db, Tenant, AuthEnums.Platform.Kick, streamer);
+        AddChannel(rig.Db, Guid.CreateVersion7(), AuthEnums.Platform.Twitch, streamer);
+        await SeedPipelineResponseAsync(rig);
+        List<Guid?> filterDuringRun = [];
+        rig.Engine.When(engine =>
+                engine.ExecuteAsync(Arg.Any<PipelineRequest>(), Arg.Any<CancellationToken>())
+            )
+            .Do(_ => filterDuringRun.Add(tenant.BroadcasterId));
+
+        await rig.Service.FireAsync(Tenant, "channel.raid", Caller);
+
+        filterDuringRun.Should().Equal([null]);
+        tenant.BroadcasterId.Should().Be(Tenant, "the request keeps its own channel afterwards");
+    }
+
+    private static void AddChannel(
+        SupporterTestDbContext db,
+        Guid id,
+        string provider,
+        Guid streamer
+    ) =>
+        db.Channels.Add(
+            new()
+            {
+                Id = id,
+                OwnerUserId = streamer,
+                Provider = provider,
+                ExternalChannelId = id.ToString(),
+                Name = id.ToString(),
+                NameNormalized = id.ToString(),
+            }
+        );
 
     [Fact]
     public async Task A_spoken_response_has_one_accepted_speech_line()

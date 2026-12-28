@@ -338,8 +338,9 @@ public sealed class ChatMessageHandler
         // typed mid-heist), it means JOIN the round — not run a same-named authored command. The event fans
         // out independently to LiveGameInputListener, which is the authoritative consumer for that message,
         // so the command path stands down here to avoid a double-fire. This is a read-only lookup against the
-        // same singleton registry the listener uses (no cross-handler "handled" flag).
-        if (IsClaimedByActiveGame(@event.BroadcasterId, text))
+        // same singleton registry the listener uses (no cross-handler "handled" flag). The round of a linked
+        // chat is the one of the main channel.
+        if (IsClaimedByActiveGame(ctx?.ConfigBroadcasterId ?? @event.BroadcasterId, text))
             return;
 
         string commandName;

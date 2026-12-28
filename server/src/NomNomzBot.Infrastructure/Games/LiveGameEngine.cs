@@ -25,6 +25,7 @@ using NomNomzBot.Domain.Economy.Entities;
 using NomNomzBot.Domain.Economy.Enums;
 using NomNomzBot.Domain.Economy.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Games;
 
@@ -34,6 +35,7 @@ namespace NomNomzBot.Infrastructure.Games;
 /// live-game methods (D4), overlay frames via the existing widget push (D5), and the domain events — so a
 /// game stays pure logic. The scoped engine shares live state with the runner and the chat listener through
 /// the singleton <see cref="LiveGameSessionRegistry"/>; per-session mutation serializes on the runtime gate.
+/// A streamer has one round for all chats: it belongs to the main channel, whichever linked chat asks for it.
 /// </summary>
 public sealed class LiveGameEngine(
     IApplicationDbContext db,
@@ -71,13 +73,8 @@ public sealed class LiveGameEngine(
                 "UNKNOWN_GAME"
             );
 
-        GameConfig? config = await db.GameConfigs.FirstOrDefaultAsync(
-            g =>
-                g.BroadcasterId == broadcasterId
-                && g.GameType == game.GameKey
-                && g.DeletedAt == null,
-            ct
-        );
+        Guid mainChannelId = await ConfigOwner.ResolveAsync(db, broadcasterId, ct);
+        GameConfig? config = await FindConfigAsync(mainChannelId, game.GameKey, ct);
         if (config is null)
             return Result.Failure<GameSessionDto>(
                 $"No game config exists for '{game.GameKey}' on this channel.",
@@ -88,14 +85,14 @@ public sealed class LiveGameEngine(
 
         // D7 — the overlay shows one game at a time. Both the in-memory registry (this node) and the DB
         // (any node / pre-sweep leftovers) must be clear.
-        if (registry.TryGet(broadcasterId, out _))
+        if (registry.TryGet(mainChannelId, out _))
             return Result.Failure<GameSessionDto>(
                 "A live game session is already active.",
                 "SESSION_ALREADY_ACTIVE"
             );
         bool hasNonTerminal = await db.GameSessions.AnyAsync(
             s =>
-                s.BroadcasterId == broadcasterId
+                s.BroadcasterId == mainChannelId
                 && s.DeletedAt == null
                 && NonTerminal.Contains(s.Status),
             ct
@@ -108,12 +105,12 @@ public sealed class LiveGameEngine(
 
         LiveGameManifest manifest = game.Manifest;
         Guid? overlayWidgetId = await overlayResolver.ResolveAsync(
-            broadcasterId,
+            mainChannelId,
             manifest.OverlayWidgetKey,
             ct
         );
         Result gate = await startGate.CheckAsync(
-            broadcasterId,
+            mainChannelId,
             manifest.DisplayName,
             overlayWidgetId,
             ct
@@ -125,7 +122,7 @@ public sealed class LiveGameEngine(
         GameConfigView configView = ToConfigView(config);
         GameSession session = new()
         {
-            BroadcasterId = broadcasterId,
+            BroadcasterId = mainChannelId,
             GameConfigId = config.Id,
             GameType = game.GameKey,
             Status = GameSessionStatus.Lobby,
@@ -139,7 +136,7 @@ public sealed class LiveGameEngine(
         LiveGameSessionRuntime runtime = new()
         {
             SessionId = session.Id,
-            BroadcasterId = broadcasterId,
+            BroadcasterId = mainChannelId,
             Game = game,
             GameConfigId = config.Id,
             Config = configView,
@@ -147,6 +144,7 @@ public sealed class LiveGameEngine(
             OverlayWidgetId = overlayWidgetId,
             NextTickAt = manifest.TickInterval is { } tick ? now + tick : null,
         };
+        runtime.Chats.Add(broadcasterId);
 
         // The round's game type is read once here and kept in the round state, so a settings change made during
         // the round cannot change it; the next round reads the setting again.
@@ -165,7 +163,7 @@ public sealed class LiveGameEngine(
         await eventBus.PublishAsync(
             new LiveGameStartedEvent
             {
-                BroadcasterId = broadcasterId,
+                BroadcasterId = mainChannelId,
                 SessionId = session.Id,
                 GameType = game.GameKey,
                 StartedByUserId = command.StartedByUserId,
@@ -174,7 +172,12 @@ public sealed class LiveGameEngine(
         );
         // A self-started round opens on a viewer's own drop, so an "is open" line would only echo it.
         if (!runtime.Terminal && !manifest.AutoStartOnInput)
-            await announcer.AnnounceOpenedAsync(broadcasterId, manifest, config.MinBet ?? 1, ct);
+            await announcer.AnnounceOpenedAsync(
+                new(mainChannelId, [broadcasterId]),
+                manifest,
+                config.MinBet ?? 1,
+                ct
+            );
         return Result.Success(ToDto(session));
     }
 
@@ -182,7 +185,8 @@ public sealed class LiveGameEngine(
     /// Opens a round for a self-starting game when a viewer types its join keyword and no round runs. It
     /// opens only when the channel shows the game's overlay widget, the game is enabled, and the restart
     /// cooldown since the last round has passed. A viewer the game's limits refuse opens no round and is told
-    /// why. Returns whether a round is open afterwards.
+    /// why. Returns whether a round is open afterwards. <paramref name="broadcasterId"/> is the main channel;
+    /// the chat the viewer typed in is on the <paramref name="starter"/>.
     /// </summary>
     internal async Task<bool> TryAutoStartAsync(
         Guid broadcasterId,
@@ -204,7 +208,7 @@ public sealed class LiveGameEngine(
                 return false;
 
             Result<GameSessionDto> started = await StartAsync(
-                broadcasterId,
+                starter.ChatChannelId,
                 new(game.GameKey, starter.UserId),
                 ct
             );
@@ -249,6 +253,7 @@ public sealed class LiveGameEngine(
             !await MayJoinAsync(
                 broadcasterId,
                 new(config.Id, starter.UserId, starter.RoleLevel),
+                starter.ChatChannelId,
                 starter.ChatName,
                 ct
             )
@@ -272,10 +277,10 @@ public sealed class LiveGameEngine(
         if (remaining <= TimeSpan.Zero)
             return true;
 
-        // One reply per wait: viewers who type the join word early are told once, not once each.
-        if (registry.TryMarkWaitAnnounced(broadcasterId, lastEnded.Value))
+        // One reply per wait in each chat: viewers who type the join word early are told once, not once each.
+        if (registry.TryMarkWaitAnnounced(starter.ChatChannelId, lastEnded.Value))
             await announcer.AnnounceWaitAsync(
-                broadcasterId,
+                new(broadcasterId, [starter.ChatChannelId]),
                 game.Manifest,
                 (int)Math.Ceiling(remaining.TotalSeconds),
                 ct
@@ -299,8 +304,9 @@ public sealed class LiveGameEngine(
         CancellationToken ct = default
     )
     {
+        Guid mainChannelId = await ConfigOwner.ResolveAsync(db, broadcasterId, ct);
         GameSession? session = await db.GameSessions.FirstOrDefaultAsync(
-            s => s.BroadcasterId == broadcasterId && s.Id == sessionId && s.DeletedAt == null,
+            s => s.BroadcasterId == mainChannelId && s.Id == sessionId && s.DeletedAt == null,
             ct
         );
         if (session is null)
@@ -309,7 +315,7 @@ public sealed class LiveGameEngine(
             return Result.Failure("Session is not active.", "SESSION_NOT_ACTIVE");
 
         if (
-            registry.TryGet(broadcasterId, out LiveGameSessionRuntime? runtime)
+            registry.TryGet(mainChannelId, out LiveGameSessionRuntime? runtime)
             && runtime.SessionId == sessionId
         )
         {
@@ -317,7 +323,11 @@ public sealed class LiveGameEngine(
             try
             {
                 if (!runtime.Terminal)
+                {
+                    // The chat that asked for the cancel hears it too.
+                    runtime.Chats.Add(broadcasterId);
                     await CancelInternalAsync(runtime, session, "host_cancel", ct);
+                }
             }
             finally
             {
@@ -327,7 +337,7 @@ public sealed class LiveGameEngine(
         }
 
         // Not on this node's registry (restart leftovers): still refund + close the row, no frame to push.
-        await games.RefundLiveGameAsync(broadcasterId, sessionId, ct);
+        await games.RefundLiveGameAsync(mainChannelId, sessionId, ct);
         session.Status = GameSessionStatus.Cancelled;
         session.CancelReason = "host_cancel";
         session.ResolvedAt = clock.GetUtcNow().UtcDateTime;
@@ -335,7 +345,7 @@ public sealed class LiveGameEngine(
         await PublishCancelledAsync(session, "host_cancel", ct);
         if (catalog.TryGet(session.GameType, out ILiveGame? orphanGame))
             await announcer.AnnounceCancelledAsync(
-                broadcasterId,
+                new(mainChannelId, [broadcasterId]),
                 orphanGame.Manifest,
                 "host_cancel",
                 ct
@@ -348,10 +358,11 @@ public sealed class LiveGameEngine(
         CancellationToken ct = default
     )
     {
+        Guid mainChannelId = await ConfigOwner.ResolveAsync(db, broadcasterId, ct);
         GameSession? session = await db
             .GameSessions.AsNoTracking()
             .Where(s =>
-                s.BroadcasterId == broadcasterId
+                s.BroadcasterId == mainChannelId
                 && s.DeletedAt == null
                 && NonTerminal.Contains(s.Status)
             )
@@ -371,9 +382,10 @@ public sealed class LiveGameEngine(
         CancellationToken ct = default
     )
     {
+        Guid mainChannelId = await ConfigOwner.ResolveAsync(db, broadcasterId, ct);
         IQueryable<GameSession> query = db
             .GameSessions.AsNoTracking()
-            .Where(s => s.BroadcasterId == broadcasterId && s.DeletedAt == null);
+            .Where(s => s.BroadcasterId == mainChannelId && s.DeletedAt == null);
         if (!string.IsNullOrWhiteSpace(filter.GameType))
             query = query.Where(s => s.GameType == filter.GameType);
         if (
@@ -404,6 +416,8 @@ public sealed class LiveGameEngine(
     /// Routes one matched chat message into the active session (D6): first-time chatters are held against the
     /// game's limits, staked (when the manifest demands a fee) and added as participants; the input then runs
     /// the game's <c>OnInputAsync</c> under the session gate. A refused joiner is told why in chat.
+    /// <paramref name="broadcasterId"/> is the main channel; <paramref name="chatChannelId"/> is the chat the
+    /// viewer typed in, when that is another one.
     /// </summary>
     public async Task HandleChatInputAsync(
         Guid broadcasterId,
@@ -413,9 +427,11 @@ public sealed class LiveGameEngine(
         CancellationToken ct = default,
         string? chatName = null,
         LiveGameInputMedia? media = null,
-        int roleLevel = 0
+        int roleLevel = 0,
+        Guid? chatChannelId = null
     )
     {
+        Guid replyChannelId = chatChannelId ?? broadcasterId;
         if (
             !registry.TryGet(broadcasterId, out LiveGameSessionRuntime? runtime) || runtime.Terminal
         )
@@ -459,6 +475,7 @@ public sealed class LiveGameEngine(
                     !await MayJoinAsync(
                         broadcasterId,
                         new(runtime.GameConfigId, viewerUserId, roleLevel),
+                        replyChannelId,
                         chatName ?? displayName,
                         ct
                     )
@@ -478,7 +495,7 @@ public sealed class LiveGameEngine(
                     if (staked.IsFailure)
                     {
                         await SayCannotJoinAsync(
-                            broadcasterId,
+                            replyChannelId,
                             chatName ?? displayName,
                             staked.ErrorMessage,
                             ct
@@ -490,6 +507,7 @@ public sealed class LiveGameEngine(
                 }
                 player = new(viewerUserId, accountId, displayName, stakeAmount);
                 runtime.Participants.Add(player);
+                runtime.Chats.Add(replyChannelId);
             }
 
             LiveGameTransition transition = await runtime.Game.OnInputAsync(
@@ -719,7 +737,7 @@ public sealed class LiveGameEngine(
         if (manifest.AutoStartOnInput)
             return;
         await announcer.AnnounceSettledAsync(
-            runtime.BroadcasterId,
+            new(runtime.BroadcasterId, runtime.Chats),
             manifest,
             new(winnerCount, winnerNames, totalPaidOut),
             ct
@@ -772,7 +790,7 @@ public sealed class LiveGameEngine(
             ct
         );
         await announcer.AnnounceCancelledAsync(
-            runtime.BroadcasterId,
+            new(runtime.BroadcasterId, runtime.Chats),
             runtime.Game.Manifest,
             reason,
             ct
@@ -840,24 +858,25 @@ public sealed class LiveGameEngine(
     private async Task<bool> MayJoinAsync(
         Guid broadcasterId,
         LiveGameJoinCheck check,
+        Guid chatChannelId,
         string chatName,
         CancellationToken ct
     )
     {
         Result allowed = await games.CheckLiveGameJoinAsync(broadcasterId, check, ct);
         if (allowed.IsFailure)
-            await SayCannotJoinAsync(broadcasterId, chatName, allowed.ErrorMessage, ct);
+            await SayCannotJoinAsync(chatChannelId, chatName, allowed.ErrorMessage, ct);
         return allowed.IsSuccess;
     }
 
     // A refused joiner must know why they are not in the round — silence reads as a swallowed message,
     // not a fair outcome.
     private Task SayCannotJoinAsync(
-        Guid broadcasterId,
+        Guid chatChannelId,
         string chatName,
         string? reason,
         CancellationToken ct
-    ) => chat.SendMessageAsync(broadcasterId, $"@{chatName} you can't join — {reason}", ct);
+    ) => chat.SendMessageAsync(chatChannelId, $"@{chatName} you can't join — {reason}", ct);
 
     /// <summary>The first numeric token clamped to the config's bet bounds; absent → <c>MinBet</c> (floor 1).</summary>
     private static long ResolveStake(string[] tokens, GameConfigView config)
@@ -907,5 +926,10 @@ public sealed class LiveGameEngine(
         };
 }
 
-/// <summary>The viewer whose join word may open a self-starting round.</summary>
-internal sealed record LiveGameStarter(Guid UserId, int RoleLevel, string ChatName);
+/// <summary>The viewer whose join word may open a self-starting round, and the chat they typed it in.</summary>
+internal sealed record LiveGameStarter(
+    Guid UserId,
+    int RoleLevel,
+    string ChatName,
+    Guid ChatChannelId
+);

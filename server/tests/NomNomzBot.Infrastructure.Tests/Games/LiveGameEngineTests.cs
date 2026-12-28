@@ -1228,6 +1228,7 @@ public sealed class LiveGameEngineTests
             .Returns(Result.Success(0));
         ServiceProvider services = new ServiceCollection()
             .AddSingleton(h.Engine)
+            .AddSingleton<IApplicationDbContext>(h.Db)
             .AddSingleton(roles)
             .BuildServiceProvider();
         LiveGameInputListener listener = new(

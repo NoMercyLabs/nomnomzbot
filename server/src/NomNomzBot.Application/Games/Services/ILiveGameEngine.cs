@@ -18,7 +18,8 @@ namespace NomNomzBot.Application.Games.Services;
 /// The generic live-game orchestrator (live-games.md §3.1): one engine runs every discovered
 /// <see cref="ILiveGame"/> — lobby window, ticks, chat-input routing, resolution, and crash recovery. The
 /// engine brokers ALL side effects (DB, currency via <c>IGameService</c>, overlay frames, events) so games
-/// stay pure logic.
+/// stay pure logic. Every channel id may be a linked Kick or YouTube channel: the round, its settings and its
+/// wallets are those of the streamer's main channel, and the given channel is the chat that gets the answer.
 /// </summary>
 public interface ILiveGameEngine
 {

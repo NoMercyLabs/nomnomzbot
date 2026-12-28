@@ -13,6 +13,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NomNomzBot.Api.Authorization;
+using NomNomzBot.Api.Middleware;
 using NomNomzBot.Api.Models;
 using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Common.Models;
@@ -25,11 +26,13 @@ namespace NomNomzBot.Api.Controllers.V1;
 /// <summary>
 /// Live overlay game sessions (live-games.md §5) — the round lifecycle: start, watch, cancel, history, and
 /// the discovered-game catalog. Moderator live-ops throughout; per-game CONFIG (odds/bets/enable) is not
-/// here — it stays economy's <c>/economy/games</c> surface.
+/// here — it stays economy's <c>/economy/games</c> surface. A streamer has one round for all chats, so a linked
+/// channel is served the main channel's.
 /// </summary>
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/channels/{channelId}/games/sessions")]
 [Authorize]
+[StreamerSettings]
 [Tags("Games — Live Sessions")]
 public class GameSessionsController(
     ILiveGameEngine engine,

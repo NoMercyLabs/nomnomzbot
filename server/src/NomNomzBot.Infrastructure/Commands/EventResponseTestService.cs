@@ -11,6 +11,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
@@ -29,6 +30,7 @@ using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Infrastructure.Commands.TestFire;
+using NomNomzBot.Infrastructure.Platform;
 using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Infrastructure.Commands;
@@ -55,6 +57,7 @@ public sealed class EventResponseTestService : IEventResponseTestService
     private readonly IHeldTextService? _heldText;
     private readonly ITtsConfigService? _ttsConfig;
     private readonly ITwitchBotIdentity? _botIdentity;
+    private readonly ICurrentTenantService? _tenant;
 
     public EventResponseTestService(
         IApplicationDbContext db,
@@ -69,9 +72,11 @@ public sealed class EventResponseTestService : IEventResponseTestService
         ILogger<EventResponseExecutor> logger,
         IHeldTextService? heldText = null,
         ITtsConfigService? ttsConfig = null,
-        ITwitchBotIdentity? botIdentity = null
+        ITwitchBotIdentity? botIdentity = null,
+        ICurrentTenantService? tenant = null
     )
     {
+        _tenant = tenant;
         _heldText = heldText;
         _ttsConfig = ttsConfig;
         _botIdentity = botIdentity;
@@ -152,7 +157,13 @@ public sealed class EventResponseTestService : IEventResponseTestService
         }
 
         return Result.Success(
-            await RunAsync(broadcasterId, eventType, actor, sample, warnings, live, ct)
+            await LinkedChannelRun.RunAsync(
+                _tenant,
+                _db,
+                broadcasterId,
+                () => RunAsync(broadcasterId, eventType, actor, sample, warnings, live, ct),
+                ct
+            )
         );
     }
 

@@ -18,15 +18,18 @@ public sealed record LiveGameSummary(
     long TotalPaidOut
 );
 
+/// <summary>Who hears a line: the main channel, whose wording it uses, and the chats that get it.</summary>
+public sealed record LiveGameAudience(Guid MainChannelId, IReadOnlyCollection<Guid> Chats);
+
 /// <summary>
-/// Tells the channel's chat about a live round in the channel's personality: a round opened (and which
+/// Tells the chats of a live round about it in the main channel's personality: a round opened (and which
 /// word joins it), paid out, or was cancelled. A failed announcement never fails the round.
 /// </summary>
 public interface ILiveGameAnnouncer
 {
     /// <summary>Chat line for a freshly opened lobby: game name, join word, lobby seconds, minimum bet.</summary>
     Task AnnounceOpenedAsync(
-        Guid broadcasterId,
+        LiveGameAudience audience,
         LiveGameManifest manifest,
         long minBet,
         CancellationToken ct = default
@@ -34,7 +37,7 @@ public interface ILiveGameAnnouncer
 
     /// <summary>Chat line for a paid-out round: who won and total paid.</summary>
     Task AnnounceSettledAsync(
-        Guid broadcasterId,
+        LiveGameAudience audience,
         LiveGameManifest manifest,
         LiveGameSummary summary,
         CancellationToken ct = default
@@ -42,7 +45,7 @@ public interface ILiveGameAnnouncer
 
     /// <summary>Chat line for a cancelled round; <c>min_players_unmet</c> gets its own wording.</summary>
     Task AnnounceCancelledAsync(
-        Guid broadcasterId,
+        LiveGameAudience audience,
         LiveGameManifest manifest,
         string reason,
         CancellationToken ct = default
@@ -50,7 +53,7 @@ public interface ILiveGameAnnouncer
 
     /// <summary>Chat line for a join that came inside the restart wait: seconds until the next round.</summary>
     Task AnnounceWaitAsync(
-        Guid broadcasterId,
+        LiveGameAudience audience,
         LiveGameManifest manifest,
         int seconds,
         CancellationToken ct = default

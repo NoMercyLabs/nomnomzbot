@@ -33,6 +33,9 @@ public sealed class LiveGameSessionRuntime
 
     public SemaphoreSlim Gate { get; } = new(1, 1);
     public List<LiveGameParticipant> Participants { get; } = [];
+
+    /// <summary>The chats that hear how the round ends: where it was started and where someone joined.</summary>
+    public HashSet<Guid> Chats { get; } = [];
     public Dictionary<Guid, LiveGameStakeResult> Stakes { get; } = [];
     public Dictionary<string, object?> Data { get; } = [];
     public LiveGamePhase Phase { get; set; } = LiveGamePhase.Lobby;
@@ -58,18 +61,18 @@ public sealed class LiveGameSessionRegistry
 
     /// <summary>
     /// True the first time it is called for one wait (identified by when the last round ended); false for every
-    /// later call in that same wait, so an early join word is answered once per wait.
+    /// later call in that same wait, so an early join word is answered once per wait in each chat.
     /// </summary>
-    public bool TryMarkWaitAnnounced(Guid broadcasterId, DateTime waitStartedAt)
+    public bool TryMarkWaitAnnounced(Guid chatChannelId, DateTime waitStartedAt)
     {
         lock (_announcedWaits)
         {
             if (
-                _announcedWaits.TryGetValue(broadcasterId, out DateTime marked)
+                _announcedWaits.TryGetValue(chatChannelId, out DateTime marked)
                 && marked == waitStartedAt
             )
                 return false;
-            _announcedWaits[broadcasterId] = waitStartedAt;
+            _announcedWaits[chatChannelId] = waitStartedAt;
             return true;
         }
     }
