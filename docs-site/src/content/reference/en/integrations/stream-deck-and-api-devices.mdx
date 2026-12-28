@@ -77,8 +77,8 @@ The key list shows that start and the four characters after it, which tell your 
 ## Connect the Stream Deck plugin
 
 A Stream Deck connects by pairing: the plugin fetches its own key, and you never copy one by hand.
-There are two plugins: **NomNomzBot Music** for the music player and **NomNomzBot OBS** for OBS.
-Both need the Stream Deck software 6.5 or later, on Windows 10 or later or on macOS 10.15 or later.
+There are three plugins: **NomNomzBot Music** for the music player, **NomNomzBot OBS** for OBS, and **NomNomzBot Steps** for [any other pipeline step](#run-any-step-from-a-key).
+They need the Stream Deck software 6.5 or later, on Windows 10 or later or on macOS 10.15 or later.
 
 Pairing gives the plugin access to the bot, and nothing more.
 The buttons only work once the bot itself can reach the thing they control, so connect your music service on [Spotify](/reference/integrations/spotify) and OBS on [OBS](/reference/integrations/obs) first.
@@ -109,6 +109,22 @@ The plugin page can keep showing the code even though the pairing worked, so clo
 
 The plugin's key lasts 30 days, and the plugin renews it by itself before then, so a Stream Deck that stays in use never needs to pair again.
 Each renewal sets the day under **Ends** to 30 days after the renewal.
+
+## Run any step from a key
+
+The **NomNomzBot Steps** plugin has one button, **Run any step**.
+It runs one [pipeline](/reference/commands/pipelines) step, such as sending a chat message, without a pipeline around it.
+
+1. Drag **Run any step** onto a key in the Stream Deck software.
+2. Type in **Find a step** to search, and choose a step in **Step**.
+   The list shows only the steps this Stream Deck may run now.
+3. Fill in the form under the list.
+   Fields marked "(required)" must have a value.
+4. Press the key.
+
+A check mark on the key means the bot accepted the step.
+The alert sign means the step was refused or the bot did not answer; select the key in the Stream Deck software to read why.
+When a step is taken away from the Stream Deck, the settings of the key say so.
 
 ## Read the key list
 
