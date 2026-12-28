@@ -238,12 +238,24 @@ When data comes in, its line changes from **No data yet** to **Last data** with 
 ### Connect HypeRate or Pulsoid
 
 For **Listen on a socket**, **Start from a service** offers **HypeRate (Heart Rate)** and **Pulsoid (Heart Rate)**.
-Choosing one fills in the address and the fields, so you only add your **Secret**:
+Choosing one fills in the address and the fields:
 
 | Service | **Address** | **Field name** and **Path in the data** |
 | --- | --- | --- |
-| HypeRate | `wss://app.hyperate.io/socket/websocket?token=` | `bpm`, `$.hr` |
+| HypeRate | `wss://app.hyperate.io/socket/websocket?device=&token=` | `bpm`, `$.payload.hr` |
 | Pulsoid | `wss://dev.pulsoid.net/api/v1/data/real_time?access_token=` | `bpm`, `$.data.heart_rate` |
+
+For Pulsoid, you only add your **Secret**.
+
+For HypeRate, you add two things:
+
+1. Your device code. The HypeRate app shows it.
+   Type it in the **Address** directly after `device=`, for example `?device=abc123&token=`.
+2. An API key. Ask HypeRate for one on [hyperate.io/api](https://www.hyperate.io/api); HypeRate decides who gets one.
+   Paste it as the **Secret**.
+
+A HypeRate feed made earlier says that it has no usable address.
+Open it, change the **Address** and the **Path in the data** to the ones in the table, add your device code, and save.
 
 ### Check that data arrives
 

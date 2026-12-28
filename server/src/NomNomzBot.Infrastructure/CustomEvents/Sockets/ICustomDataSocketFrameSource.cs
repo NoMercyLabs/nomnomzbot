@@ -35,6 +35,9 @@ internal interface ICustomDataSocketConnection : IAsyncDisposable
 {
     /// <summary>The inbound text messages; null stands for a message that cannot be read.</summary>
     IAsyncEnumerable<string?> ReceiveAsync(CancellationToken ct);
+
+    /// <summary>Sends one text message. Throws when the line is broken.</summary>
+    Task SendAsync(string message, CancellationToken ct);
 }
 
 /// <summary>The production transport: one <see cref="ClientWebSocket"/> per connection.</summary>
@@ -64,8 +67,7 @@ internal sealed class ClientWebSocketDataFrameSource : ICustomDataSocketFrameSou
 /// custom-events.md D4) so a runaway stream can never hand an unbounded — or truncated — payload to ingest.
 /// Binary frames are skipped (every supported provider speaks text).
 /// </summary>
-internal sealed class ClientWebSocketDataConnection(ClientWebSocket socket)
-    : ICustomDataSocketConnection
+internal sealed class ClientWebSocketDataConnection(WebSocket socket) : ICustomDataSocketConnection
 {
     private const int ReceiveBufferBytes = 16 * 1024;
 
@@ -76,6 +78,14 @@ internal sealed class ClientWebSocketDataConnection(ClientWebSocket socket)
         socket.Dispose();
         return ValueTask.CompletedTask;
     }
+
+    public Task SendAsync(string message, CancellationToken ct) =>
+        socket.SendAsync(
+            new ArraySegment<byte>(Encoding.UTF8.GetBytes(message)),
+            WebSocketMessageType.Text,
+            endOfMessage: true,
+            ct
+        );
 
     public async IAsyncEnumerable<string?> ReceiveAsync(
         [EnumeratorCancellation] CancellationToken ct

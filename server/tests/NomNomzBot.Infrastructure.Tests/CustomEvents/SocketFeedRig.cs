@@ -18,6 +18,8 @@ using NomNomzBot.Application.CustomEvents.Services;
 using NomNomzBot.Domain.CustomEvents.Entities;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.CustomEvents;
+using NomNomzBot.Infrastructure.CustomEvents.Presets;
+using NomNomzBot.Infrastructure.CustomEvents.Sockets;
 using NomNomzBot.Infrastructure.Tests.Egress;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Tests.Seeding;
@@ -41,8 +43,11 @@ internal sealed class SocketFeedRig : IAsyncDisposable
     public required RecordingEventBus Bus { get; init; }
     public required ScriptedSocketSource Sockets { get; init; }
     public required ManualClock Clock { get; init; }
+    public required ListLogger<CustomDataSocketHostedService> Log { get; init; }
 
-    public static async Task<SocketFeedRig> BuildAsync()
+    public static async Task<SocketFeedRig> BuildAsync(
+        ICustomDataSocketFrameSource? transport = null
+    )
     {
         AuthDbContext db = AuthTestBuilder.NewContext();
         db.HttpEgressAllowlists.Add(ApprovedHosts.Row(Channel, PulsoidHost));
@@ -67,13 +72,15 @@ internal sealed class SocketFeedRig : IAsyncDisposable
         ManualClock clock = new() { RunnerLog = runnerLog };
         CustomDataSocketHostedService service = new(
             provider.GetRequiredService<IServiceScopeFactory>(),
-            sockets,
+            transport ?? sockets,
+            [new HypeRatePreset(), new PulsoidPreset()],
             clock,
             log
         );
         return new()
         {
             Service = service,
+            Log = log,
             Db = db,
             Bus = bus,
             Sockets = sockets,
