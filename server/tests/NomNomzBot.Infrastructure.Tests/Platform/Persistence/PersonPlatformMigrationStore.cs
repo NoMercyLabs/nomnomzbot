@@ -104,7 +104,7 @@ internal sealed class PersonPlatformMigrationStore : IDisposable
         return values;
     }
 
-    private AppDbContext NewContext()
+    public AppDbContext NewContext()
     {
         DbContextOptions<AppDbContext> options = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlite(
