@@ -974,6 +974,7 @@
     "pipeline.draw_giveaway.description",
     "pipeline.draw_giveaway.giveaway_id.help",
     "pipeline.end_lockdown.description",
+    "pipeline.extend_lockdown.description",
     "pipeline.end_chat_poll.description",
     "pipeline.end_poll.description",
     "pipeline.end_poll.hide_result.help",

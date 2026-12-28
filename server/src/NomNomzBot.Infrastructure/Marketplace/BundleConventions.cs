@@ -201,6 +201,7 @@ internal static class BundleConventions
         ("set_chat_mode", "changes who can chat"),
         ("set_shield_mode", "changes who can chat"),
         ("start_lockdown", "changes who can chat"),
+        ("extend_lockdown", "changes who can chat"),
         ("end_lockdown", "changes who can chat"),
         ("set_blocked_term", "changes the blocked terms"),
         ("grant_currency", "moves channel currency"),

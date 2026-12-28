@@ -103,6 +103,18 @@ public sealed class PipelineRoomService(
         );
     }
 
+    public async Task<Result<LockdownWindowStatus>> ExtendLockdownAsync(
+        Guid broadcasterId,
+        CancellationToken ct = default
+    )
+    {
+        Result<Guid> signer = await TwitchOnlyAsync(broadcasterId, "A lockdown", ct);
+        if (signer.IsFailure)
+            return signer.WithValue<LockdownWindowStatus>(default!);
+
+        return await lockdown.AddTimeAsync(broadcasterId, AuthEnums.Platform.Twitch, ct);
+    }
+
     public Task<Result<LockdownWindowStatus>> EndLockdownAsync(
         Guid broadcasterId,
         CancellationToken ct = default

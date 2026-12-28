@@ -52,6 +52,15 @@ public interface IPipelineRoomService
         CancellationToken ct = default
     );
 
+    /// <summary>
+    /// Adds the channel's lockdown length to the running lockdown, up to the longest the spam settings allow. Never
+    /// starts one.
+    /// </summary>
+    Task<Result<LockdownWindowStatus>> ExtendLockdownAsync(
+        Guid broadcasterId,
+        CancellationToken ct = default
+    );
+
     /// <summary>Ends the lockdown and puts the room back. Always allowed, so a room never stays tightened.</summary>
     Task<Result<LockdownWindowStatus>> EndLockdownAsync(
         Guid broadcasterId,

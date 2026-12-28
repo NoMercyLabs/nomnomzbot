@@ -109,6 +109,25 @@ public sealed class RoomStepTests : IDisposable
         result.ErrorCode.Should().Be("LOCKDOWN_NOT_APPLIED");
     }
 
+    [Fact]
+    public async Task ExtendLockdown_WithoutARunningOne_FailsAndNeverStartsOne()
+    {
+        _lockdown
+            .AddTimeAsync(Tenant, AuthEnums.Platform.Twitch, Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Failure<LockdownWindowStatus>(
+                    "No lockdown window is active here.",
+                    "NOT_FOUND"
+                )
+            );
+        ExtendLockdownAction step = new(RoomOf(AuthEnums.Platform.Twitch), TimeProvider.System);
+
+        ActionResult result = await step.ExecuteAsync(Run(), Step("extend_lockdown", new()));
+
+        result.ErrorCode.Should().Be("NOT_FOUND");
+        _lockdown.ReceivedCalls().Should().ContainSingle("only the extension is asked");
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("{args}")]

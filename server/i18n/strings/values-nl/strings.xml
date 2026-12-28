@@ -3018,6 +3018,7 @@
     <string name="pipelines_block_set_chat_mode">Chatmodus instellen</string>
     <string name="pipelines_block_set_shield_mode">Shield Mode instellen</string>
     <string name="pipelines_block_start_lockdown">Lockdown starten</string>
+    <string name="pipelines_block_extend_lockdown">Lockdown verlengen</string>
     <string name="pipelines_block_end_lockdown">Lockdown stoppen</string>
     <string name="pipelines_block_set_blocked_term">Geblokkeerde term instellen</string>
     <string name="pipelines_block_shoutout">Shoutout</string>
@@ -6247,6 +6248,7 @@
     <string name="pipeline_set_chat_mode_description">Zet langzame modus, alleen volgers, alleen abonnees of alleen emotes aan of uit in je Twitch-chat</string>
     <string name="pipeline_set_shield_mode_description">Zet Shield Mode van Twitch aan of uit</string>
     <string name="pipeline_start_lockdown_description">Maak je Twitch-chat een tijdje strenger, en houd meldingen stil tot het stopt</string>
+    <string name="pipeline_extend_lockdown_description">Laat de lopende lockdown langer duren, met de lockdownduur uit je spaminstellingen</string>
     <string name="pipeline_end_lockdown_description">Stop de lockdown en zet je chatinstellingen terug</string>
     <string name="pipeline_set_blocked_term_description">Voeg een woord toe aan de geblokkeerde termen van Twitch, of verwijder het</string>
     <string name="pipeline_break_description">Breek uit de omsluitende lus</string>
