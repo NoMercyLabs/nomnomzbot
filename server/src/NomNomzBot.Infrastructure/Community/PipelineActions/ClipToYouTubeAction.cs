@@ -97,7 +97,7 @@ public sealed class ClipToYouTubeAction(
             RequestOf(action),
             ctx.CancellationToken
         );
-        if (upload.IsSuccess && upload.Value.Outcome == YouTubeClipUploadOutcome.Uploaded)
+        if (upload is { IsSuccess: true, Value.Outcome: YouTubeClipUploadOutcome.Uploaded })
         {
             string url = upload.Value.Url ?? string.Empty;
             ctx.Variables["youtube.video.id"] = upload.Value.VideoId ?? string.Empty;

@@ -322,31 +322,56 @@ It also marks every optional field with a `?`, so you can tell them apart there 
 
 | Action | Parameters |
 | --- | --- |
+| `add_quote` | **`quote_text`**, `quoted_person` |
+| `add_viewer_note` | **`user_id`**, **`note`** |
 | `adjust_counter` | **`key`**, `delta` |
+| `adjust_currency` | **`user_id`**, **`direction`**, **`amount`**, `reason` |
 | `adjust_viewer_data` | **`key`**, `delta`, `target` |
 | `announce` | **`message`**, `color` |
+| `answer_held_message` | **`user_id`**, **`answer`** |
+| `answer_unban_request` | **`user_id`**, **`answer`**, `note` |
 | `ban` | `user_id`, `reason` |
 | `break` | None |
 | `cancel_live_game` | None |
 | `cancel_raid` | None |
+| `change_pick_list` | **`list`**, **`change`**, **`entry`** |
 | `check_balance` | `set_var`, `min` |
 | `clear_chat` | None |
 | `clear_viewer_data` | **`key`** |
+| `clip_to_youtube` | **`clip`**, **`title`**, `video_description`, `privacy` |
+| `close_giveaway` | `giveaway_id` |
 | `continue` | None |
 | `create_clip` | None |
 | `create_marker` | `note` |
 | `deduct_currency` | **`amount`**, `reason` |
 | `delete_message` | `message_id` |
+| `delete_quote` | **`number`** |
+| `delete_viewer_data` | **`key`**, `target` |
+| `discord_role` | **`change`**, **`server`**, **`role`**, **`member`** |
+| `discord_role_button` | **`server`**, **`role`**, **`channel`** |
+| `dismiss_shoutout_suggestion` | **`user_id`** |
 | `draw_giveaway` | `giveaway_id` |
+| `edit_quote` | **`number`**, `quote_text`, `quoted_person` |
 | `end_chat_poll` | None |
 | `end_lockdown` | None |
 | `end_poll` | `hide_result` |
 | `end_prediction` | **`result`**, `winner` |
 | `enter_giveaway` | `giveaway_id` |
+| `extend_lockdown` | None |
+| `freeze_wallet` | **`user_id`**, **`state`** |
 | `grant_currency` | **`amount`**, `reason` |
+| `guest_star_invite` | **`command`**, **`user_id`** |
+| `guest_star_session` | **`command`** |
+| `guest_star_settings` | `group_layout`, `slot_count`, `moderator_send_live`, `browser_audio` |
+| `guest_star_slot` | **`command`**, **`user_id`**, `slot`, `reinvite` |
+| `guest_star_slot_settings` | **`user_id`**, `live`, `audio`, `video`, `volume` |
 | `jar_contribute` | **`jar_id`**, **`amount`** |
+| `jar_withdraw` | **`jar_id`**, **`user_id`**, **`amount`** |
 | `lookup_user` | **`user`** |
+| `media_move` | **`media_item`**, **`position`** |
 | `media_playback` | **`command`**, `value` |
+| `media_remove` | **`media_item`** |
+| `media_review` | **`decision`**, `media_item` |
 | `music_add_to_playlist` | **`playlistId`**, `provider` |
 | `music_cycle_repeat` | None |
 | `music_follow_artist` | None |
@@ -354,6 +379,7 @@ It also marks every optional field with a `?`, so you can tell them apart there 
 | `music_pause` | None |
 | `music_play` | None |
 | `music_play_pause` | None |
+| `music_play_playlist` | **`playlistId`** |
 | `music_previous` | None |
 | `music_remove_from_playlist` | **`playlistId`**, `provider` |
 | `music_save_track` | None |
@@ -401,9 +427,17 @@ It also marks every optional field with a `?`, so you can tell them apart there 
 | `play_tts` | `text`, `segments`, `voice`, `provider`, `share`, `as`, `rate`, `mode`, `scene_token` |
 | `playlist_add` | **`playlist_id`**, `provider`, `track_uri`, `message`, `already_message` |
 | `post_quote` | `number` |
-| `redemption_fulfill` | None |
-| `redemption_refund` | None |
+| `purchase_item` | **`item_id`**, `input_args` |
+| `redemption_fulfill` | `viewer`, `redemption_id` |
+| `redemption_refund` | `viewer`, `redemption_id` |
+| `redemption_timer` | **`command`**, `viewer`, `redemption_id` |
+| `redraw_giveaway` | `giveaway_id`, `target` |
+| `refund_purchase` | `purchase_id`, `reason` |
+| `replay_activity` | None |
+| `report_viewer` | **`user_id`**, **`reason`** |
 | `require_tier` | **`min_tier`**, `denied_message` |
+| `reset_escalation` | **`user_id`** |
+| `restore_follow_bots` | None |
 | `return_value` | `value` |
 | `reward_update` | **`reward`**, `state`, `cost` |
 | `run_ad` | **`length_seconds`** |
@@ -419,21 +453,30 @@ It also marks every optional field with a `?`, so you can tell them apart there 
 | `send_reply` | **`message`** |
 | `send_webhook` | **`endpoint`**, `event_type` |
 | `send_whisper` | **`recipient`**, **`message`** |
+| `set_audio_mix` | `master_volume`, `tts_volume`, `music_duck_percent`, `muted` |
+| `set_auto_shoutout` | **`state`** |
+| `set_automod_level` | **`automod_level`** |
 | `set_blocked_term` | **`term`**, **`change`** |
+| `set_chat_color` | **`color`** |
 | `set_chat_mode` | **`mode`**, **`state`**, `slow_seconds`, `follow_minutes` |
 | `set_counter` | **`key`**, **`value`** |
 | `set_moderator` | **`user_id`**, **`state`** |
+| `set_overlay_color` | `color` |
 | `set_pronoun` | **`username`**, **`pronoun`** |
 | `set_shield_mode` | **`state`** |
+| `set_standing` | **`user_id`**, **`standing`**, `reason` |
 | `set_stream_info` | `title`, `category`, `tags`, `language`, `labels_on`, `labels_off`, `branded_content` |
+| `set_suspicious` | **`user_id`**, **`mark`** |
+| `set_trust` | **`user_id`**, **`level`** |
 | `set_variable` | **`name`**, `value` |
 | `set_viewer_data` | **`key`**, `value`, `target` |
 | `set_vip` | **`user_id`**, **`state`** |
+| `set_widget_setting` | **`widget_id`**, **`setting`**, `value` |
 | `shoutout` | **`user_id`**, `cooldown_minutes`, `global_cooldown_minutes`, `tts`, `priority`, `clip`, `template` |
 | `show_media` | `asset`, `urls`, `x`, `y`, `width`, `height`, `fit`, `animation`, `duration_ms`, `volume` |
 | `show_raid_recap` | None |
 | `snooze_ad` | None |
-| `song_ban` | `reason` |
+| `song_ban` | `song`, `reason` |
 | `song_clear_requester` | **`requester`** |
 | `song_current` | None |
 | `song_move` | **`song`**, **`position`** |
@@ -443,11 +486,13 @@ It also marks every optional field with a `?`, so you can tell them apart there 
 | `song_queue` | `max` |
 | `song_queue_close` | None |
 | `song_queue_open` | None |
+| `song_remove` | **`song`** |
 | `song_request` | **`query`** |
 | `song_request_favorite` | `user_id` |
 | `song_restore` | `song` |
 | `song_resume` | None |
 | `song_skip` | None |
+| `song_unban` | `song` |
 | `song_volume` | **`volume`** |
 | `song_wrong` | None |
 | `stage_effect` | **`preset`**, `text`, `duration_ms`, `intensity`, `color` |
@@ -464,13 +509,22 @@ It also marks every optional field with a `?`, so you can tell them apart there 
 | `switch_chat_trigger` | **`trigger`**, **`state`** |
 | `switch_command` | **`command`**, **`state`** |
 | `switch_feature` | **`feature`**, **`state`** |
+| `switch_game` | **`game_type`**, **`state`** |
+| `switch_greetings` | **`greeting`**, **`state`** |
+| `switch_media_share` | **`state`** |
+| `switch_sound` | **`clip`**, **`state`** |
 | `switch_timer` | **`timer`**, **`state`** |
+| `switch_voice_trigger` | **`voice_trigger`**, **`state`** |
+| `switch_widget` | **`widget_id`**, **`state`** |
 | `timeout` | `user_id`, **`duration`**, `reason` |
+| `transfer_currency` | **`from_user_id`**, **`to_user_id`**, **`amount`**, `reason` |
 | `tts_clear_voice` | `target_variable` |
 | `tts_playback` | **`command`** |
+| `tts_review` | **`decision`**, `viewer`, `line_id` |
 | `tts_set_voice` | **`voice_id`**, `target_variable` |
 | `tts_synthesize` | **`text`**, `voice`, `rate`, `pitch`, `play_on_audio` |
 | `unban` | **`user_id`** |
+| `undo_spam_catch` | **`catch`**, `user_id` |
 | `unpermit` | `target_variable`, `role_or_capability` |
 | `unwhitelist` | `target_variable` |
 | `vts_color_tint` | **`r`**, **`g`**, **`b`**, `a`, `art_mesh_tag` |

@@ -74,15 +74,9 @@ public sealed class ModerationControllerRemovedScopeTests
     {
         await _twitch
             .DidNotReceiveWithAnyArgs()
-            .BanAsOperatorAsync(default, default!, default!, default, default);
-        await _twitch
-            .DidNotReceiveWithAnyArgs()
-            .UnbanAsOperatorAsync(default, default!, default!, default);
-        await _moderationService
-            .DidNotReceiveWithAnyArgs()
-            .BanAsync(default!, default, default!, default, default!, default);
-        await _moderationService
-            .DidNotReceiveWithAnyArgs()
-            .UnbanAsync(default!, default, default!, default!, default);
+            .BanAsOperatorAsync(default, default!, default!, default);
+        await _twitch.DidNotReceiveWithAnyArgs().UnbanAsOperatorAsync(default, default!, default!);
+        await _moderationService.DidNotReceiveWithAnyArgs().BanAsync(default!, default, default!);
+        await _moderationService.DidNotReceiveWithAnyArgs().UnbanAsync(default!, default, default!);
     }
 }

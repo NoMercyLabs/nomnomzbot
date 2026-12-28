@@ -456,6 +456,9 @@ public class ObsController(
     ) => ResultResponse(await delays.SaveAsync(channelId, delay, ct));
 
     /// <summary>Forgets the sound delay of one source for one scene. OBS itself does not change.</summary>
+    [NotDestructive(
+        "Takes one source out of one saved JSON list; nothing refers to it, OBS keeps its own delay, and the same button saves it again."
+    )]
     [HttpDelete("scene-sound-delays")]
     [RequireAction("obs:control")]
     [ProducesResponseType<StatusResponseDto<object>>(StatusCodes.Status200OK)]
