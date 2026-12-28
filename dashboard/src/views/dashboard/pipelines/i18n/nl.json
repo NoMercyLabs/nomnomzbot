@@ -571,7 +571,12 @@
             "switch_chat_trigger": "trigger aanzetten, trigger uitzetten, inschakelen, uitschakelen",
             "switch_builtin": "ingebouwd aanzetten, ingebouwd uitzetten, inschakelen, uitschakelen",
             "switch_feature": "functie aanzetten, functie uitzetten, emotes, linkvoorbeeld",
-            "reward_update": "beloning aanzetten, beloning uitzetten, beloning pauzeren, prijs, kosten, kanaalpunten"
+            "reward_update": "beloning aanzetten, beloning uitzetten, beloning pauzeren, prijs, kosten, kanaalpunten",
+            "adjust_currency": "punten geven, punten afnemen, punten toevoegen, saldo",
+            "transfer_currency": "punten verplaatsen, punten overmaken, kijker betalen",
+            "freeze_wallet": "punten bevriezen, uitgeven blokkeren, saldo vastzetten, vrijgeven",
+            "jar_withdraw": "uit de pot halen, pot legen, spaarpot, punten opnemen",
+            "refund_purchase": "punten teruggeven, aankoop ongedaan maken, terugbetaling"
           }
         },
         "draft": {

@@ -571,7 +571,12 @@
             "switch_chat_trigger": "turn on trigger, turn off trigger, enable, disable",
             "switch_builtin": "turn on built-in, turn off built-in, enable, disable",
             "switch_feature": "turn on feature, turn off feature, emotes, link preview",
-            "reward_update": "turn on reward, turn off reward, pause reward, price, cost, channel points"
+            "reward_update": "turn on reward, turn off reward, pause reward, price, cost, channel points",
+            "adjust_currency": "give points, take points, add points, remove points, balance",
+            "transfer_currency": "move points, send points, pay a viewer, gift points",
+            "freeze_wallet": "freeze points, block spending, lock balance, unfreeze",
+            "jar_withdraw": "take from jar, empty jar, savings jar, withdraw points",
+            "refund_purchase": "give points back, undo purchase, store refund"
           }
         },
         "draft": {
