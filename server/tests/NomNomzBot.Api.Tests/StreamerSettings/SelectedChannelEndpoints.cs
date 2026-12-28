@@ -107,7 +107,11 @@ internal static class SelectedChannelEndpoints
             ["dashboard/{channelId}/*"] = OwnRecords,
 
             [$"{Channel}/webhooks/*"] = OwnConnection,
-            [$"{Channel}/integrations/*"] = OwnConnection,
+            [$"{Channel}/integrations"] = OwnConnection,
+            [$"{Channel}/integrations/status"] = OwnConnection,
+            [$"{Channel}/integrations/spotify/*"] = OwnConnection,
+            [$"{Channel}/integrations/{{integrationId}}/*"] = OwnConnection,
+            [$"{Channel}/integrations/{{provider}}/*"] = OwnConnection,
             ["supporters/*"] = OwnConnection,
 
             [$"{Channel}/viewer/me/*"] = OwnPerson,
@@ -146,9 +150,6 @@ internal static class SelectedChannelEndpoints
             [$"{Channel}/platform-templates/{{definitionId}}/copies/{{rowId}}/update"] =
                 "the service checks the write right of the kind it updates",
             [$"{Channel}/economy/accounts/me"] = "a viewer reads only their own points",
-            [$"{Channel}/economy/leaderboards/configs"] = "every viewer may see the leaderboards",
-            ["sound-clips/stream/{*storageKey}"] =
-                "the overlay plays the file by its key, without a sign-in",
         };
 
     /// <summary>Whether a key of these tables covers the endpoint.</summary>

@@ -103,7 +103,23 @@ public class TenantResolutionMiddleware
                 )
                     return;
 
-                tenantService.SetTenant(requestedChannelGuid);
+                Guid publicChannel = await ServedChannelAsync(context, db, requestedChannelGuid);
+                if (publicChannel != requestedChannelGuid)
+                {
+                    if (
+                        await RefuseIfSuspendedAsync(
+                            context,
+                            db,
+                            publicChannel,
+                            context.RequestAborted
+                        )
+                    )
+                        return;
+
+                    ServeMainChannel(context, publicChannel);
+                }
+
+                tenantService.SetTenant(publicChannel);
             }
             else
             {
@@ -126,8 +142,7 @@ public class TenantResolutionMiddleware
                     )
                         return;
 
-                    context.Request.RouteValues["channelId"] = servedChannel.ToString();
-                    context.Items[MainChannelItem] = servedChannel;
+                    ServeMainChannel(context, servedChannel);
                 }
 
                 tenantService.SetTenant(servedChannel);
@@ -194,6 +209,12 @@ public class TenantResolutionMiddleware
             return requestedChannel;
 
         return await ConfigOwner.ResolveAsync(db, requestedChannel, context.RequestAborted);
+    }
+
+    private static void ServeMainChannel(HttpContext context, Guid mainChannel)
+    {
+        context.Request.RouteValues["channelId"] = mainChannel.ToString();
+        context.Items[MainChannelItem] = mainChannel;
     }
 
     /// <summary>
