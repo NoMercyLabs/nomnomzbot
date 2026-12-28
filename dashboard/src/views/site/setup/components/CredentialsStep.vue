@@ -18,7 +18,6 @@ import InlineNotice from '@/components/layout/InlineNotice.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Spinner } from '@/components/ui/spinner';
 
 const props = defineProps<{ step: SetupStep }>();
 
@@ -56,19 +55,18 @@ const canSave = () =>
         <Button
           type="submit"
           :variant="step.complete ? 'outline' : 'default'"
-          :disabled="!canSave() || save.isPending.value"
+          :loading="save.isPending.value"
+          :disabled-reason="canSave() ? undefined : $t('common.off.fillIn')"
         >
-          <Spinner v-if="save.isPending.value" />
           {{ $t('site.setup.saveCredentials') }}
         </Button>
         <Button
           v-if="step.useSharedAction"
           type="button"
           variant="outline"
-          :disabled="useShared.isPending.value"
+          :loading="useShared.isPending.value"
           @click="useShared.mutate()"
         >
-          <Spinner v-if="useShared.isPending.value" />
           {{ $t('site.setup.useShared') }}
         </Button>
       </div>

@@ -92,7 +92,7 @@ const wantedChannel = before?.role === 'broadcaster';
 
 // False until the first answer says that the person stays here.
 const stays = ref(false);
-const busy = ref<'set-up' | 'watch' | null>(null);
+const busy = ref<'set-up' | 'watch' | 'sign-out' | null>(null);
 const problem = ref<'failed' | 'noPermissions' | 'twoAccounts' | 'channelDeleted' | null>(null);
 // What a 'failed' step threw, so the notice can say why.
 const failure = shallowRef<Error | null>(null);
@@ -196,8 +196,16 @@ async function watchOnly(): Promise<void> {
 }
 
 async function signOutHere(): Promise<void> {
-  await signOut();
-  await goTo('/login');
+  if (locked.value) return;
+
+  busy.value = 'sign-out';
+
+  try {
+    await signOut();
+    await goTo('/login');
+  } finally {
+    busy.value = null;
+  }
 }
 
 function codeApproved(): void {
@@ -311,7 +319,12 @@ const title = computed<string>(() =>
         <InlineNotice v-if="problem" tone="error" :error="problem === 'failed' ? failure : null">
           {{ $t(`site.welcome.${problem}`, { platform: platformName }) }}
           <template v-if="problem === 'twoAccounts'" #action>
-            <Button variant="outline" size="sm" data-action="sign-out" @click="signOutHere">
+            <Button variant="outline"
+                    size="sm"
+                    data-action="sign-out"
+                    :loading="busy === 'sign-out'"
+                    @click="signOutHere"
+            >
               {{ $t('frame.channel.deleted.signOut') }}
             </Button>
           </template>

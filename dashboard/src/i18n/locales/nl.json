@@ -144,7 +144,9 @@
       "listFull": "Deze lijst is vol. Verwijder er eerst één.",
       "copyStep": "Kopieer eerst een stap.",
       "saveVersion": "Sla eerst een versie van dit script op.",
-      "fixData": "Herstel eerst de fout in de gegevens."
+      "fixData": "Herstel eerst de fout in de gegevens.",
+      "finishStep": "Rond eerst deze stap af.",
+      "secureAddress": "Open deze pagina eerst op een beveiligd adres (https)."
     },
     "missingSources": {
       "titleOne": "Er ontbreekt één ding",

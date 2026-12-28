@@ -26,7 +26,6 @@ import InlineNotice from '@/components/layout/InlineNotice.vue';
 import StatusBadge from '@/components/layout/StatusBadge.vue';
 import TwitchRegrantDialog from '@/components/layout/TwitchRegrantDialog.vue';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 
 import PublicWait from '../../components/PublicWait.vue';
 
@@ -104,8 +103,7 @@ const tone = computed(() =>
       </Button>
 
       <div v-else-if="verdict.state !== 'ok'">
-        <Button variant="outline" :disabled="reconcile.isPending.value" @click="reconcile.mutate()">
-          <Spinner v-if="reconcile.isPending.value" />
+        <Button variant="outline" :loading="reconcile.isPending.value" @click="reconcile.mutate()">
           {{ $t('site.setup.feed.reconcile') }}
         </Button>
         <InlineNotice

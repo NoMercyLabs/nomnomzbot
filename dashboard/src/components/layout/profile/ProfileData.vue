@@ -11,7 +11,7 @@
 <script setup lang="ts">
 // The Data tab: what the bot keeps for this person beyond chat. Their consent and permits, the lines the bot
 // uses for them, their command use, the quotes about them and any free-form data the channel saved.
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from 'vue-sonner';
 

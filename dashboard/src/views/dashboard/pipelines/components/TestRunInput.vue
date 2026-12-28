@@ -138,7 +138,9 @@ function setValue(definition: PipelineInput, event: Event): void {
     :title="$t('dashboard.pipelines.workbench.run.inputDialog.title')"
     :description="$t('dashboard.pipelines.workbench.run.inputDialog.description')"
     :action="$t('dashboard.pipelines.workbench.run.inputDialog.action')"
-    :disabled="cannotRun"
+    :disabled-reason="cannotRun
+      ? $t(Object.values(invalid).some(Boolean) ? 'common.off.fixFields' : 'common.off.fillIn')
+      : undefined"
     @submit="submit"
   >
     <div class="flex flex-col gap-3">

@@ -24,7 +24,6 @@ import { signInUrl } from '@/api/signIn';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import PlatformLogo from '@/components/layout/PlatformLogo.vue';
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 import { rememberInviteGift } from '@/composables/useInviteOutcome';
 
 import PublicTaskShell from '../components/PublicTaskShell.vue';
@@ -90,7 +89,7 @@ const description = computed<string | undefined>(() => {
     : t('site.invite.unusable.body');
 });
 
-// The browser leaves for Twitch: the button shows the shared Spinner and stays disabled until the page is gone.
+// The browser leaves for Twitch: the button stays busy until the page is gone.
 const leaving = ref(false);
 
 useEventListener(window, 'pageshow', () => {
@@ -122,9 +121,8 @@ function signIn(): void {
       <template v-else-if="usable">
         <InviteRedeem v-if="signedIn" :code="code" :gift="gift" />
         <TaskActions v-else>
-          <Button data-action="sign-in" :disabled="leaving" @click="signIn">
-            <Spinner v-if="leaving" />
-            <PlatformLogo v-else platform="twitch" mono />
+          <Button data-action="sign-in" :loading="leaving" @click="signIn">
+            <PlatformLogo v-if="!leaving" platform="twitch" mono />
             {{ $t('site.invite.signIn') }}
           </Button>
         </TaskActions>

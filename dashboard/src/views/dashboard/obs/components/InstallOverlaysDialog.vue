@@ -152,7 +152,7 @@ function submit(): void {
       ? $t('dashboard.obs.install.done')
       : $t('dashboard.obs.install.submit')"
     :pending="install.isPending.value"
-    :disabled="!result && !canSend"
+    :disabled-reason="result || canSend ? undefined : $t('common.off.pick')"
     @submit="submit"
   >
     <template v-if="result">
