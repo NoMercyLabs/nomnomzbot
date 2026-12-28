@@ -127,16 +127,11 @@ internal static class SelectedChannelEndpoints
 
             [$"{Channel}/chat-polls/*"] = OneForAllPlatformsLater,
             [$"{Channel}/client-flags"] = OneForAllPlatformsLater,
-            [$"{Channel}/egress-allowlist/*"] = OneForAllPlatformsLater,
-            [$"{Channel}/features/*"] = OneForAllPlatformsLater,
             [$"{Channel}/moderation/shoutout-overrides/*"] = OneForAllPlatformsLater,
             [$"{Channel}/music/*"] = OneForAllPlatformsLater,
             [$"{Channel}/obs/*"] = OneForAllPlatformsLater,
             [$"{Channel}/tts/*"] = OneForAllPlatformsLater,
-            [$"{Channel}/voice-triggers/*"] = OneForAllPlatformsLater,
             [$"{Channel}/vts/*"] = OneForAllPlatformsLater,
-            ["engagement/*"] = OneForAllPlatformsLater,
-            ["quotes/*"] = OneForAllPlatformsLater,
             ["viewers/{viewerId}/data/*"] = OneForAllPlatformsLater,
         };
 

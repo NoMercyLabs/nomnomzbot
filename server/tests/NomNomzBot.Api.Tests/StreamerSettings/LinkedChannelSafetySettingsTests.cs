@@ -95,7 +95,7 @@ public sealed class LinkedChannelSafetySettingsTests : IAsyncLifetime
             StreamerSettingsHost.LinkedHelper,
             StreamerSettingsHost.Kick,
             setting.SaveMethod,
-            setting.Path,
+            setting.SavePath,
             setting.Body
         );
 
@@ -133,7 +133,7 @@ public sealed class LinkedChannelSafetySettingsTests : IAsyncLifetime
                 StreamerSettingsHost.Stranger,
                 channel,
                 setting.SaveMethod,
-                setting.Path,
+                setting.SavePath,
                 setting.Body
             );
             save.StatusCode.Should().Be(HttpStatusCode.Forbidden);
@@ -274,7 +274,7 @@ public sealed class LinkedChannelSafetySettingsTests : IAsyncLifetime
             caller,
             channel,
             setting.SaveMethod,
-            setting.Path,
+            setting.SavePath,
             setting.Body
         );
         response.IsSuccessStatusCode.Should().BeTrue(await response.Content.ReadAsStringAsync());

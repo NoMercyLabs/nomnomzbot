@@ -34,6 +34,7 @@ using NomNomzBot.Domain.Tts.Entities;
 using NomNomzBot.Domain.Webhooks.Entities;
 using NomNomzBot.Domain.Widgets.Entities;
 using NomNomzBot.Infrastructure.Platform.Persistence.Extensions;
+using NomNomzBot.Infrastructure.Tests.Platform;
 using DomainStream = NomNomzBot.Domain.Stream.Entities.Stream;
 using DomainTimer = NomNomzBot.Domain.Commands.Entities.Timer;
 using RecordEntity = NomNomzBot.Domain.Platform.Entities.Record;
@@ -120,6 +121,7 @@ internal sealed class EngagementTestDbContext : DbContext, IApplicationDbContext
             e.Ignore(x => x.Pronoun);
             e.Ignore(x => x.AltPronoun);
         });
+        b.MapChannelOnly();
 
         foreach (Type entity in UnmappedEntities)
             b.Ignore(entity);
@@ -148,6 +150,7 @@ internal sealed class EngagementTestDbContext : DbContext, IApplicationDbContext
         typeof(ViewerEngagementState),
         typeof(DomainStream),
         typeof(User),
+        typeof(Channel),
     ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
@@ -166,7 +169,7 @@ internal sealed class EngagementTestDbContext : DbContext, IApplicationDbContext
     public DbSet<UserIdentity> UserIdentities => throw new NotSupportedException();
     public DbSet<ConsentRecord> ConsentRecords => throw new NotSupportedException();
     public DbSet<ErasureRequest> ErasureRequests => throw new NotSupportedException();
-    public DbSet<Channel> Channels => throw new NotSupportedException();
+    public DbSet<Channel> Channels => Set<Channel>();
     public DbSet<TenantLimitOverride> TenantLimitOverrides => throw new NotSupportedException();
     public DbSet<EntitlementGrant> EntitlementGrants => throw new NotSupportedException();
     public DbSet<PlatformConnection> PlatformConnections => throw new NotSupportedException();

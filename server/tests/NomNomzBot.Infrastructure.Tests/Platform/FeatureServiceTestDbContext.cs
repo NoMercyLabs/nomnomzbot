@@ -100,6 +100,7 @@ internal sealed class FeatureServiceTestDbContext : DbContext, IApplicationDbCon
             e.HasKey(p => p.Id);
             e.Ignore(p => p.Channel);
         });
+        b.MapChannelOnly();
 
         // EF discovers entity types from the DbSet<T> property declarations regardless of the throwing getter
         // bodies; ignore every entity these tests do not exercise so the model stays minimal + provider-agnostic.
@@ -109,7 +110,12 @@ internal sealed class FeatureServiceTestDbContext : DbContext, IApplicationDbCon
         b.ApplySqliteCompatibility();
     }
 
-    private static readonly HashSet<Type> Mapped = [typeof(ChannelFeature), typeof(Permission)];
+    private static readonly HashSet<Type> Mapped =
+    [
+        typeof(ChannelFeature),
+        typeof(Permission),
+        typeof(Channel),
+    ];
 
     private static readonly IReadOnlyList<Type> UnmappedEntities =
     [
@@ -128,7 +134,7 @@ internal sealed class FeatureServiceTestDbContext : DbContext, IApplicationDbCon
     public DbSet<UserIdentity> UserIdentities => throw new NotSupportedException();
     public DbSet<ConsentRecord> ConsentRecords => throw new NotSupportedException();
     public DbSet<ErasureRequest> ErasureRequests => throw new NotSupportedException();
-    public DbSet<Channel> Channels => throw new NotSupportedException();
+    public DbSet<Channel> Channels => Set<Channel>();
     public DbSet<TenantLimitOverride> TenantLimitOverrides => throw new NotSupportedException();
     public DbSet<EntitlementGrant> EntitlementGrants => throw new NotSupportedException();
     public DbSet<PlatformConnection> PlatformConnections => throw new NotSupportedException();

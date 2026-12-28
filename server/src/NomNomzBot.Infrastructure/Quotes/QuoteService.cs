@@ -22,13 +22,15 @@ using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Domain.Quotes.Entities;
 using NomNomzBot.Domain.Quotes.Events;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Quotes;
 
 /// <summary>
 /// The quote library service (quotes.md §3). Adds run under a transaction so the per-channel number
-/// allocation (<see cref="ITenantSequenceAllocator"/>) commits atomically with the row insert; reads/edits
-/// stay scoped to the tenant and respect the soft-delete filter.
+/// allocation (<see cref="ITenantSequenceAllocator"/>) commits atomically with the row insert. A streamer has
+/// one library for all platforms (D1): every call takes the chat's channel and works on the main channel's
+/// quotes. Only the person a quote names is looked up in the chat itself.
 /// </summary>
 public sealed class QuoteService : IQuoteService
 {
@@ -40,15 +42,18 @@ public sealed class QuoteService : IQuoteService
     private readonly IUnitOfWork _unitOfWork;
     private readonly IEventBus _eventBus;
     private readonly TimeProvider _timeProvider;
+    private readonly IChannelRegistry? _channels;
 
     public QuoteService(
         IApplicationDbContext db,
         ITenantSequenceAllocator sequences,
         IUnitOfWork unitOfWork,
         IEventBus eventBus,
-        TimeProvider timeProvider
+        TimeProvider timeProvider,
+        IChannelRegistry? channels = null
     )
     {
+        _channels = channels;
         _db = db;
         _sequences = sequences;
         _unitOfWork = unitOfWork;
@@ -75,6 +80,7 @@ public sealed class QuoteService : IQuoteService
         bool channelExists = await _db.Channels.AnyAsync(c => c.Id == broadcasterId, ct);
         if (!channelExists)
             return Errors.ChannelNotFound<QuoteDto>(broadcasterId.ToString());
+        Guid mainId = await MainChannelAsync(broadcasterId, ct);
 
         // The number allocation and the row insert must land together: allocate inside the transaction so a
         // crash between the two never burns a number or hands out a duplicate (the allocator row-locks the
@@ -85,11 +91,7 @@ public sealed class QuoteService : IQuoteService
         Result<QuoteDto> allocated = await _unitOfWork.ExecuteInTransactionAsync(
             async token =>
             {
-                Result<long> next = await _sequences.NextAsync(
-                    broadcasterId,
-                    QuoteNumberSequence,
-                    token
-                );
+                Result<long> next = await _sequences.NextAsync(mainId, QuoteNumberSequence, token);
                 if (next.IsFailure)
                     return Result.Failure<QuoteDto>(next.ErrorMessage, next.ErrorCode);
 
@@ -103,7 +105,7 @@ public sealed class QuoteService : IQuoteService
                 Quote quote = new()
                 {
                     Id = Guid.CreateVersion7(),
-                    BroadcasterId = broadcasterId,
+                    BroadcasterId = mainId,
                     Number = (int)next.Value,
                     Text = text,
                     QuotedDisplayName = quotedDisplayName,
@@ -128,23 +130,14 @@ public sealed class QuoteService : IQuoteService
         await _eventBus.PublishAsync(
             new QuoteAddedEvent
             {
-                BroadcasterId = broadcasterId,
+                BroadcasterId = mainId,
                 QuoteId = created.Id,
                 Number = created.Number,
                 CreatedByUserId = request.CreatedByUserId,
             },
             ct
         );
-        await _eventBus.PublishAsync(
-            new ChannelConfigChangedEvent
-            {
-                BroadcasterId = broadcasterId,
-                Domain = "quotes",
-                EntityId = created.Id.ToString(),
-                Action = "created",
-            },
-            ct
-        );
+        await AnnounceAsync(mainId, created.Id, "created", ct);
 
         return allocated;
     }
@@ -155,10 +148,7 @@ public sealed class QuoteService : IQuoteService
         CancellationToken ct = default
     )
     {
-        Quote? quote = await _db.Quotes.FirstOrDefaultAsync(
-            q => q.BroadcasterId == broadcasterId && q.Number == number,
-            ct
-        );
+        Quote? quote = await FindAsync(await MainChannelAsync(broadcasterId, ct), number, ct);
 
         if (quote is null)
             return Errors.NotFound<QuoteDto>("Quote", $"#{number}");
@@ -171,14 +161,15 @@ public sealed class QuoteService : IQuoteService
         CancellationToken ct = default
     )
     {
-        // The soft-delete global filter already excludes deleted rows; count then pick a uniform offset so the
-        // selection is uniform over the live set without materialising every quote.
-        IQueryable<Quote> query = _db.Quotes.Where(q => q.BroadcasterId == broadcasterId);
+        // Count then pick a uniform offset, so the selection is uniform over the live set without
+        // materialising every quote.
+        Guid mainId = await MainChannelAsync(broadcasterId, ct);
+        IQueryable<Quote> query = QuotesOf(mainId);
         int total = await query.CountAsync(ct);
         if (total == 0)
             return Result.Failure<QuoteDto>("This channel has no quotes yet.", "QUOTES_EMPTY");
 
-        int offset = NoImmediateRepeatPicker.NextIndex(total, $"quote:{broadcasterId}");
+        int offset = NoImmediateRepeatPicker.NextIndex(total, $"quote:{mainId}");
         Quote quote = await query.OrderBy(q => q.Number).Skip(offset).Take(1).FirstAsync(ct);
 
         return Result.Success(ToDto(quote));
@@ -191,7 +182,7 @@ public sealed class QuoteService : IQuoteService
         CancellationToken ct = default
     )
     {
-        IQueryable<Quote> query = _db.Quotes.Where(q => q.BroadcasterId == broadcasterId);
+        IQueryable<Quote> query = QuotesOf(await MainChannelAsync(broadcasterId, ct));
 
         if (!string.IsNullOrWhiteSpace(search.Term))
         {
@@ -273,17 +264,15 @@ public sealed class QuoteService : IQuoteService
             }
         }
 
-        IQueryable<Quote> query = _db.Quotes.Where(q =>
-            q.BroadcasterId == broadcasterId
-            && (
+        IQueryable<Quote> query = QuotesOf(await MainChannelAsync(broadcasterId, ct))
+            .Where(q =>
                 q.UserId == userId
                 || (
                     q.UserId == null
                     && q.QuotedDisplayName != null
                     && names.Contains(q.QuotedDisplayName.ToLower())
                 )
-            )
-        );
+            );
 
         int total = await query.CountAsync(ct);
 
@@ -325,32 +314,23 @@ public sealed class QuoteService : IQuoteService
                 "VALIDATION_FAILED"
             );
 
-        Quote? quote = await _db.Quotes.FirstOrDefaultAsync(
-            q => q.BroadcasterId == broadcasterId && q.Number == number,
-            ct
-        );
+        Quote? quote = await FindAsync(await MainChannelAsync(broadcasterId, ct), number, ct);
 
         if (quote is null)
             return Errors.NotFound<QuoteDto>("Quote", $"#{number}");
 
         // Number is immutable (quotes.md §3) — only the body and attribution change.
         quote.Text = text;
-        quote.QuotedDisplayName = request.QuotedDisplayName?.Trim();
-        quote.UserId = await ResolveQuotedUserIdAsync(broadcasterId, quote.QuotedDisplayName, ct);
+        string? quotedDisplayName = request.QuotedDisplayName?.Trim();
+        // A person found in one chat is unknown in another, so new words under the same name keep the person.
+        if (quote.UserId is null || quote.QuotedDisplayName != quotedDisplayName)
+            quote.UserId = await ResolveQuotedUserIdAsync(broadcasterId, quotedDisplayName, ct);
+        quote.QuotedDisplayName = quotedDisplayName;
         quote.ContextGame = request.ContextGame?.Trim();
         quote.QuotedAt = request.QuotedAt ?? quote.QuotedAt;
 
         await _db.SaveChangesAsync(ct);
-        await _eventBus.PublishAsync(
-            new ChannelConfigChangedEvent
-            {
-                BroadcasterId = broadcasterId,
-                Domain = "quotes",
-                EntityId = quote.Id.ToString(),
-                Action = "updated",
-            },
-            ct
-        );
+        await AnnounceAsync(quote.BroadcasterId, quote.Id, "updated", ct);
 
         return Result.Success(ToDto(quote));
     }
@@ -361,10 +341,7 @@ public sealed class QuoteService : IQuoteService
         CancellationToken ct = default
     )
     {
-        Quote? quote = await _db.Quotes.FirstOrDefaultAsync(
-            q => q.BroadcasterId == broadcasterId && q.Number == number,
-            ct
-        );
+        Quote? quote = await FindAsync(await MainChannelAsync(broadcasterId, ct), number, ct);
 
         if (quote is null)
             return Errors.NotFound<QuoteDto>("Quote", $"#{number}");
@@ -373,19 +350,34 @@ public sealed class QuoteService : IQuoteService
         // never reused (D1).
         _db.Quotes.Remove(quote);
         await _db.SaveChangesAsync(ct);
-        await _eventBus.PublishAsync(
-            new ChannelConfigChangedEvent
-            {
-                BroadcasterId = broadcasterId,
-                Domain = "quotes",
-                EntityId = quote.Id.ToString(),
-                Action = "deleted",
-            },
-            ct
-        );
+        await AnnounceAsync(quote.BroadcasterId, quote.Id, "deleted", ct);
 
         return Result.Success();
     }
+
+    private Task<Guid> MainChannelAsync(Guid broadcasterId, CancellationToken ct) =>
+        ConfigOwner.ResolveAsync(_channels, _db, broadcasterId, ct);
+
+    // Past the tenant filter: the request of a linked channel hides the main channel's rows.
+    private IQueryable<Quote> QuotesOf(Guid mainId) =>
+        _db
+            .Quotes.IgnoreQueryFilters()
+            .Where(q => q.BroadcasterId == mainId && q.DeletedAt == null);
+
+    private Task<Quote?> FindAsync(Guid mainId, int number, CancellationToken ct) =>
+        QuotesOf(mainId).FirstOrDefaultAsync(q => q.Number == number, ct);
+
+    private Task AnnounceAsync(Guid mainId, Guid quoteId, string action, CancellationToken ct) =>
+        _eventBus.PublishAsync(
+            new ChannelConfigChangedEvent
+            {
+                BroadcasterId = mainId,
+                Domain = "quotes",
+                EntityId = quoteId.ToString(),
+                Action = action,
+            },
+            ct
+        );
 
     /// <summary>
     /// Best-effort attribution (owner punch list 2026-09-08 §3): matches <paramref name="displayName"/>

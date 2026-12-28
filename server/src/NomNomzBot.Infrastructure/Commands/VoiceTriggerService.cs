@@ -19,6 +19,7 @@ using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Events;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Commands;
 
@@ -253,10 +254,11 @@ public sealed class VoiceTriggerService : IVoiceTriggerService
             await _db.SaveChangesAsync(cancellationToken);
         }
 
+        // The words, their counts and stickers are the streamer's, saved on the main channel (D1); what was
+        // said and what fired belong to the channel that heard it.
+        Guid mainId = await ConfigOwner.ResolveAsync(_db, broadcasterId, cancellationToken);
         List<VoiceTrigger> enabled = await _db
-            .VoiceTriggers.Where(trigger =>
-                trigger.BroadcasterId == broadcasterId && trigger.IsEnabled
-            )
+            .VoiceTriggers.Where(trigger => trigger.BroadcasterId == mainId && trigger.IsEnabled)
             .ToListAsync(cancellationToken);
 
         IReadOnlyList<VoiceTrigger> matches = TriggerOrder.Sort(
@@ -283,13 +285,13 @@ public sealed class VoiceTriggerService : IVoiceTriggerService
         match.CurrentCount += 1;
         match.LastFiredAt = now.UtcDateTime;
         await _db.SaveChangesAsync(cancellationToken);
-        await AnnounceAsync(broadcasterId, match.Id, "updated", cancellationToken);
+        await AnnounceAsync(mainId, match.Id, "updated", cancellationToken);
 
         string? stickerUrl = null;
         if (match.StickerAssetId is { } assetId)
         {
             Result<ChannelAssetDto> asset = await _assets.GetAsync(
-                broadcasterId,
+                mainId,
                 assetId,
                 cancellationToken
             );

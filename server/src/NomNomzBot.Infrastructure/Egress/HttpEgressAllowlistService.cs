@@ -18,6 +18,7 @@ using NomNomzBot.Application.DTOs.Egress;
 using NomNomzBot.Domain.Platform.Entities;
 using NomNomzBot.Domain.Webhooks.Entities;
 using NomNomzBot.Infrastructure.CustomCode;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Egress;
 
@@ -123,11 +124,12 @@ public sealed class HttpEgressAllowlistService(IApplicationDbContext db, TimePro
         if (row is null)
             return Result.Failure<BlastRadiusDto>("Host not found.", "NOT_FOUND");
 
-        List<string> endpointNames = await OutboundUsing(row)
+        List<Guid> channels = await ConfigOwner.ChannelsRunningAsync(db, row.BroadcasterId, ct);
+        List<string> endpointNames = await OutboundUsing(row, channels)
             .OrderBy(e => e.Name)
             .Select(e => e.Name)
             .ToListAsync(ct);
-        List<string> sourceNames = await SourcesUsingAsync(row, ct);
+        List<string> sourceNames = await SourcesUsingAsync(row, channels, ct);
         IReadOnlyList<string> scriptNames = await new ScriptFetchHostAudit(
             db
         ).FindScriptNamesCallingAsync(broadcasterId, row.Fqdn, ct);
@@ -173,7 +175,9 @@ public sealed class HttpEgressAllowlistService(IApplicationDbContext db, TimePro
         DateTime now = clock.GetUtcNow().UtcDateTime;
         // Every send checks the list, so nothing reaches the host either way. The endpoints are switched off in
         // the same save so the page shows them as off, with the reason.
-        List<OutboundWebhookEndpoint> dependents = await OutboundUsing(row).ToListAsync(ct);
+        List<Guid> channels = await ConfigOwner.ChannelsRunningAsync(db, row.BroadcasterId, ct);
+        List<OutboundWebhookEndpoint> dependents = await OutboundUsing(row, channels)
+            .ToListAsync(ct);
         // A host may be 253 characters and the column holds 255, so the longest names are cut.
         string reason = string.Concat(
             $"The host {row.Fqdn} was removed from the approved hosts.".Take(255)
@@ -201,13 +205,21 @@ public sealed class HttpEgressAllowlistService(IApplicationDbContext db, TimePro
             ct
         );
 
-    /// <summary>Live outbound endpoints of the row's channel that point at it, by link or by host name.</summary>
-    private IQueryable<OutboundWebhookEndpoint> OutboundUsing(HttpEgressAllowlist row) =>
-        db.OutboundWebhookEndpoints.Where(e =>
-            e.BroadcasterId == row.BroadcasterId
-            && e.DeletedAt == null
-            && (e.HttpEgressAllowlistId == row.Id || e.Fqdn == row.Fqdn)
-        );
+    /// <summary>
+    /// Live outbound endpoints that point at the row, by link or by host name, on every channel that uses this
+    /// list. Past the tenant filter: the request is for the main channel, and a linked channel has its own webhooks.
+    /// </summary>
+    private IQueryable<OutboundWebhookEndpoint> OutboundUsing(
+        HttpEgressAllowlist row,
+        List<Guid> channels
+    ) =>
+        db
+            .OutboundWebhookEndpoints.IgnoreQueryFilters()
+            .Where(e =>
+                channels.Contains(e.BroadcasterId)
+                && e.DeletedAt == null
+                && (e.HttpEgressAllowlistId == row.Id || e.Fqdn == row.Fqdn)
+            );
 
     /// <summary>
     /// Live custom data sources whose URL host is this row's host. The source keeps only a URL (no link), so the
@@ -215,12 +227,14 @@ public sealed class HttpEgressAllowlistService(IApplicationDbContext db, TimePro
     /// </summary>
     private async Task<List<string>> SourcesUsingAsync(
         HttpEgressAllowlist row,
+        List<Guid> channels,
         CancellationToken ct
     )
     {
         var candidates = await db
-            .CustomDataSources.Where(s =>
-                s.BroadcasterId == row.BroadcasterId && s.DeletedAt == null && s.EndpointUrl != null
+            .CustomDataSources.IgnoreQueryFilters()
+            .Where(s =>
+                channels.Contains(s.BroadcasterId) && s.DeletedAt == null && s.EndpointUrl != null
             )
             .Select(s => new { s.DisplayName, s.EndpointUrl })
             .ToListAsync(ct);
