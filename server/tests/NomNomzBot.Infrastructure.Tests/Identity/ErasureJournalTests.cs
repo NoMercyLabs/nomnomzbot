@@ -60,7 +60,8 @@ public sealed partial class ErasureJournalTests
         AppDbContext db,
         long id,
         string payload,
-        bool isSealed = false
+        bool isSealed = false,
+        string eventType = "ChatMessageReceivedEvent"
     )
     {
         db.EventJournals.Add(
@@ -70,7 +71,7 @@ public sealed partial class ErasureJournalTests
                 EventId = Guid.CreateVersion7(),
                 BroadcasterId = SharedPlatformIdFixture.Channel,
                 StreamPosition = id,
-                EventType = "ChatMessageReceivedEvent",
+                EventType = eventType,
                 EventVersion = 1,
                 Source = "domain",
                 Payload = payload,
@@ -116,7 +117,7 @@ public sealed partial class ErasureJournalTests
             JObject.Parse(payload).Value<bool>("Erased").Should().BeTrue();
         }
         JObject.Parse(payloads[0]).Value<string>("MessageId").Should().Be("m1");
-        JObject.Parse(payloads[1])["reward"]!.Value<string>("id").Should().Be("w1");
+        JObject.Parse(payloads[1]).SelectToken("reward.id")?.Value<string>().Should().Be("w1");
         payloads.Skip(2).Should().Equal(KickChat, OtherRedemption);
     }
 
@@ -234,17 +235,18 @@ public sealed partial class ErasureJournalTests
             }
         );
         await people.Db.SaveChangesAsync();
-        IAsyncDisposable? run = await guard.TryAcquireAsync(
-            ProjectionRunner.LeaseKey("chat-message", SharedPlatformIdFixture.Channel),
-            TimeSpan.FromMinutes(1)
-        );
+        IAsyncDisposable run =
+            await guard.TryAcquireAsync(
+                ProjectionRunner.LeaseKey("chat-message", SharedPlatformIdFixture.Channel),
+                TimeSpan.FromMinutes(1)
+            ) ?? throw new InvalidOperationException("The test holds the first lease.");
 
         Task<Result<ErasureRequestDto>> erasing = people
             .Erasure(TimeProvider.System)
             .RequestErasureAsync(Erasure(people.TwitchPerson));
         await guard.FirstRefusal.WaitAsync(TimeSpan.FromSeconds(30));
         await people.AssertTwitchPersonUnchangedAsync();
-        await run!.DisposeAsync();
+        await run.DisposeAsync();
         Result<ErasureRequestDto> erased = await erasing.WaitAsync(TimeSpan.FromSeconds(30));
 
         erased.IsSuccess.Should().BeTrue(erased.ErrorMessage);
@@ -471,7 +473,7 @@ public sealed partial class ErasureJournalTests
     }
 
     private static bool IsGuid(Type type, string property) =>
-        type.GetProperty(property)!.PropertyType is { } kind
+        type.GetProperty(property)?.PropertyType is { } kind
         && (kind == typeof(Guid) || kind == typeof(Guid?));
 
     private static bool Holds(string payload, params string[] marks) => marks.Any(payload.Contains);
