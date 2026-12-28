@@ -71,7 +71,11 @@ function heldSentence(count: number): string {
   return t('dashboard.settings.spamCatches.followBots.held', { count });
 }
 
-// A group whose accounts are all held never reads as restored.
+function restoredSentence(count: number): string {
+  return t('dashboard.settings.spamCatches.followBots.restored', { count });
+}
+
+// "These accounts are restored" is not true for a held account, so a restored group with one gives the numbers.
 const summary = computed<string>(() => {
   const { accounts } = props.group;
   const held = accounts.filter((account) => account.restoredAt && account.heldBy).length;
@@ -80,9 +84,14 @@ const summary = computed<string>(() => {
   if (held === 0)
     return stateText;
 
-  return held === accounts.length
-    ? heldSentence(held)
-    : `${stateText} ${heldSentence(held)}`;
+  if (held === accounts.length)
+    return heldSentence(held);
+
+  const others = state.value === 'restored'
+    ? restoredSentence(accounts.length - held)
+    : stateText;
+
+  return `${others} ${heldSentence(held)}`;
 });
 
 const result = computed<string | undefined>(() => {
@@ -93,7 +102,7 @@ const result = computed<string | undefined>(() => {
 
   // The held accounts are part of the restored ones, but they are not free again.
   const free = Number(answer.restored) - stillHeld.value;
-  const sentences = [t('dashboard.settings.spamCatches.followBots.restored', { count: free })];
+  const sentences = [restoredSentence(free)];
 
   if (stillHeld.value > 0) {
     sentences.push(heldSentence(stillHeld.value));

@@ -102,7 +102,7 @@ public sealed class SpamCorrectionStepTests : IDisposable
                 PersonStepChannel.Owner,
                 Arg.Any<CancellationToken>()
             )
-            .Returns(Result.Success(new FollowBotRestoreDto(1, 0, 0, null)));
+            .Returns(Result.Success(new FollowBotRestoreDto(3, 0, 1, null)));
         PipelineExecutionContext run = PersonStepChannel.Run();
 
         ActionResult result = await PersonStepChannel.RunAsync(
@@ -111,7 +111,8 @@ public sealed class SpamCorrectionStepTests : IDisposable
         );
 
         result.Succeeded.Should().BeTrue(result.ErrorMessage);
-        run.Variables["follow_bots.restored"].Should().Be("1");
+        run.Variables["follow_bots.restored"].Should().Be("2", "one of the three is still held");
+        run.Variables["follow_bots.held"].Should().Be("1");
     }
 
     private Task<ActionResult> UndoAsync(

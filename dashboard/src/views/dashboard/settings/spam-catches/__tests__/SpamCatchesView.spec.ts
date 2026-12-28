@@ -264,8 +264,8 @@ describe('SpamCatchesView', () => {
     expect(result.text()).toContain('1 account restored.');
     expect(result.text()).toContain(held);
     expect(result.attributes('data-tone')).toBe('warning');
-    expect(summary).toContain('These accounts are restored.');
-    expect(summary).toContain(held);
+    expect(summary).toContain(`1 account restored. ${held}`);
+    expect(summary).not.toContain('These accounts are restored.');
 
     await page.get(`${group} [data-follow-bots-trigger]`).trigger('click');
     await flushPromises();

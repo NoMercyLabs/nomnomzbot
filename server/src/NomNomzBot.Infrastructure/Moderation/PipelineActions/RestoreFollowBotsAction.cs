@@ -20,12 +20,14 @@ namespace NomNomzBot.Infrastructure.Moderation.PipelineActions;
 
 /// <summary>
 /// Restores the last group of accounts that was blocked as follow bots. <c>follow_bots.restored</c> and
-/// <c>follow_bots.failed</c> hold how many came back and how many did not.
+/// <c>follow_bots.failed</c> hold how many came back and how many did not; <c>follow_bots.held</c> holds how many
+/// were restored but stay banned by a mass ban or network nuke.
 /// </summary>
 public sealed class RestoreFollowBotsAction(IPipelineSpamService spam) : ICommandAction
 {
     private const string RestoredVariable = "follow_bots.restored";
     private const string FailedVariable = "follow_bots.failed";
+    private const string HeldVariable = "follow_bots.held";
 
     public string ActionType => "restore_follow_bots";
 
@@ -33,7 +35,8 @@ public sealed class RestoreFollowBotsAction(IPipelineSpamService spam) : IComman
 
     public LocalizedText Description => new("pipeline.restore_follow_bots.description");
 
-    public IReadOnlyList<string> OutputVariables => [RestoredVariable, FailedVariable];
+    public IReadOnlyList<string> OutputVariables =>
+        [RestoredVariable, FailedVariable, HeldVariable];
 
     public async Task<ActionResult> ExecuteAsync(
         PipelineExecutionContext ctx,
@@ -48,15 +51,17 @@ public sealed class RestoreFollowBotsAction(IPipelineSpamService spam) : IComman
             return ModerationStepFailure.From(ActionType, result);
 
         FollowBotRestoreDto group = result.Value;
-        ctx.Variables[RestoredVariable] = group.Restored.ToString(CultureInfo.InvariantCulture);
+        // The held accounts are part of the restored ones, but they are not free again.
+        int free = group.Restored - group.Held;
+        ctx.Variables[RestoredVariable] = free.ToString(CultureInfo.InvariantCulture);
         ctx.Variables[FailedVariable] = group.Failed.ToString(CultureInfo.InvariantCulture);
-        return ActionResult.Success(
-            group.Failed switch
-            {
-                0 => $"{group.Restored} accounts restored",
-                _ =>
-                    $"{group.Restored} accounts restored, {group.Failed} not: {group.RefusalReason}",
-            }
-        );
+        ctx.Variables[HeldVariable] = group.Held.ToString(CultureInfo.InvariantCulture);
+
+        List<string> outcome = [$"{free} accounts restored"];
+        if (group.Held > 0)
+            outcome.Add($"{group.Held} stay banned by a mass ban or network nuke");
+        if (group.Failed > 0)
+            outcome.Add($"{group.Failed} not: {group.RefusalReason}");
+        return ActionResult.Success(string.Join(", ", outcome));
     }
 }
