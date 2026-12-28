@@ -69,12 +69,15 @@ public interface IAutomationPairingService
     /// The operator approves a pending device pairing by its short <c>UserCode</c> (dashboard JWT
     /// auth) — binds the caller's channel + identity to the envelope so the next poll mints a token.
     /// Refuses when <paramref name="shownScopes"/> is given and differs from what the device asks for.
+    /// <paramref name="allowedSteps"/> are the steps picked for the device's key: refused here, not at the
+    /// device, when the operator may not run one of them.
     /// </summary>
     Task<Result> ApproveDeviceAsync(
         Guid broadcasterId,
         Guid actorUserId,
         string userCode,
         IReadOnlyList<string>? shownScopes = null,
+        IReadOnlyList<string>? allowedSteps = null,
         CancellationToken ct = default
     );
 

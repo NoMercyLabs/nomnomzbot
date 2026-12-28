@@ -33,14 +33,24 @@ internal static class StreamDeckActions
     /// <summary>
     /// The target for one key press. Each field of the action gets the literal <c>{field}</c> placeholder,
     /// which the action resolves against the key's own settings (sent as the invoke variables).
+    /// A step outside these families gets only the <paramref name="sent"/> fields: an unknown placeholder is
+    /// rendered as written, and a chat step would post it.
     /// </summary>
-    internal static BindingTarget TargetFor(ICommandAction action)
+    internal static BindingTarget TargetFor(
+        ICommandAction action,
+        IDictionary<string, string>? sent
+    )
     {
+        bool fillsEveryField = IsStreamDeckAction(action.ActionType);
         Dictionary<string, JsonElement>? parameters = null;
         if (action.Fields is { Count: > 0 })
         {
             parameters = new(StringComparer.Ordinal);
-            foreach (PipelineActionFieldDescriptor field in action.Fields)
+            foreach (
+                PipelineActionFieldDescriptor field in action.Fields.Where(field =>
+                    fillsEveryField || sent?.ContainsKey(field.Name) == true
+                )
+            )
                 parameters[field.Name] = JsonSerializer.SerializeToElement($"{{{field.Name}}}");
         }
 

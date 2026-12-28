@@ -112,6 +112,7 @@ public class AutomationPairingController(
             caller,
             request.UserCode,
             request.ShownScopes,
+            request.AllowedSteps,
             ct
         );
         return ResultResponse(result);

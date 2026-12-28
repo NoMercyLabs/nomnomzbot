@@ -77,6 +77,7 @@ public class AutomationTokenAuthenticator : IAutomationTokenAuthenticator
             )
             {
                 Credential = new(hash),
+                AllowedSteps = token.GetAllowedSteps(),
             }
         );
     }
@@ -90,9 +91,10 @@ public class AutomationTokenAuthenticator : IAutomationTokenAuthenticator
             return false;
 
         DateTime now = _clock.GetUtcNow().UtcDateTime;
-        return await _db
+        AutomationApiToken? token = await _db
             .AutomationApiTokens.IgnoreQueryFilters()
-            .AnyAsync(
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
                 t =>
                     t.Id == principal.TokenId
                     && t.TokenHash == credential.Hash
@@ -101,7 +103,17 @@ public class AutomationTokenAuthenticator : IAutomationTokenAuthenticator
                     && (t.ExpiresAt == null || t.ExpiresAt > now),
                 ct
             );
+        return token is not null && HasSameSteps(token.GetAllowedSteps(), principal.AllowedSteps);
     }
+
+    // An open stream keeps the steps it signed in with, so a changed list ends it and the device signs in again.
+    private static bool HasSameSteps(IReadOnlyList<string>? stored, IReadOnlyList<string>? held) =>
+        (stored, held) switch
+        {
+            (null, null) => true,
+            ({ } now, { } then) => now.SequenceEqual(then, StringComparer.Ordinal),
+            _ => false,
+        };
 
     /// <summary>One uniform rejection — why a credential failed is never disclosed to the caller.</summary>
     private static Result<AutomationPrincipal> Unauthorized() =>

@@ -129,6 +129,31 @@ public sealed class AutomationTokenAuthenticatorTests
         result.Value.AllowedTargets.Should().BeEquivalentTo(pinned);
     }
 
+    [Theory]
+    [InlineData(null, null, true)]
+    [InlineData("""["send_message"]""", """["send_message"]""", true)]
+    [InlineData("""["send_message"]""", """["send_message","music_play"]""", false)]
+    [InlineData("""["send_message"]""", "[]", false)]
+    [InlineData(null, """["send_message"]""", false)]
+    public async Task An_open_sign_in_ends_when_the_picked_steps_of_its_key_change(
+        string? stepsAtSignIn,
+        string? stepsNow,
+        bool staysValid
+    )
+    {
+        (AutomationTokenAuthenticator authenticator, AutomationTestDbContext db, _) = Build();
+        AutomationApiToken token = Seed(db);
+        token.AllowedStepsJson = stepsAtSignIn;
+        await db.SaveChangesAsync();
+        Result<AutomationPrincipal> signedIn = await authenticator.AuthenticateAsync(Secret);
+        token.AllowedStepsJson = stepsNow;
+        await db.SaveChangesAsync();
+
+        bool isValid = await authenticator.IsStillValidAsync(signedIn.Value);
+
+        isValid.Should().Be(staysValid);
+    }
+
     [Fact]
     public async Task The_LastUsedAt_stamp_is_throttled_to_one_write_per_minute()
     {

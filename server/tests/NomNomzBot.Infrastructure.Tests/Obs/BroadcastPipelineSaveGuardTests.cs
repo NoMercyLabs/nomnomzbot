@@ -19,6 +19,7 @@ using NomNomzBot.Domain.Automation.Entities;
 using NomNomzBot.Domain.Commands.Entities;
 using NomNomzBot.Domain.Commands.Enums;
 using NomNomzBot.Domain.Commands.ValueObjects;
+using NomNomzBot.Infrastructure.Platform.Persistence;
 using Timer = NomNomzBot.Domain.Commands.Entities.Timer;
 
 namespace NomNomzBot.Infrastructure.Tests.Obs;
@@ -340,6 +341,42 @@ public sealed class BroadcastPipelineSaveGuardTests : IDisposable
         if (!saved)
             rotated.ErrorCode.Should().Be("FORBIDDEN");
         (_rig.Column(typeof(AutomationApiToken), "TokenHash") != before).Should().Be(saved);
+    }
+
+    /// <summary>A picked step counts next to the pinned targets, also for the person who made the key.</summary>
+    [Theory]
+    [InlineData("obs_streaming", false, false)]
+    [InlineData("obs_streaming", true, true)]
+    [InlineData("send_message", false, true)]
+    public async Task A_new_secret_for_a_pinned_key_needs_the_broadcast_right_for_a_picked_broadcast_step(
+        string step,
+        bool mayBroadcast,
+        bool saved
+    )
+    {
+        AutomationApiToken token = new()
+        {
+            BroadcasterId = BroadcastGuardRig.Channel,
+            Name = "deck",
+            TokenHash = "before",
+            TokenPrefix = "nnzb_ak_test",
+            ScopesJson = """["invoke"]""",
+            AllowedTargetsJson = BindingTargetJson.SerializeList([Harmless()]),
+            AllowedStepsJson = JsonSerializer.Serialize(new[] { step }),
+            CreatedByUserId = BroadcastGuardRig.Helper,
+        };
+        await _rig.RunAsync(services =>
+        {
+            AppDbContext db = services.GetRequiredService<AppDbContext>();
+            db.AutomationApiTokens.Add(token);
+            return db.SaveChangesAsync();
+        });
+        _rig.MayBroadcast = mayBroadcast;
+
+        Result rotated = await _rig.RunAsHelperAsync(services => RotateAsync(services, token.Id));
+
+        rotated.IsSuccess.Should().Be(saved, rotated.ErrorMessage);
+        (_rig.Column(typeof(AutomationApiToken), "TokenHash") != "before").Should().Be(saved);
     }
 
     /// <summary>A step that schedules a pipeline by name follows the name, so a new name can point it here.</summary>

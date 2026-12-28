@@ -43,6 +43,7 @@ public static class ActionReachBaseline
             { "POST automation/tokens", Setup },
             { "DELETE automation/tokens/{}", Setup },
             { "POST automation/tokens/{}/rotate", Setup },
+            { "PUT automation/tokens/{}/steps", Setup },
             { "POST billing/cancel", Money },
             { "POST billing/change-tier", Money },
             { "POST billing/checkout", Money },

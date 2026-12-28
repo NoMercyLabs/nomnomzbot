@@ -13,6 +13,7 @@ using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using NomNomzBot.Application.Abstractions.Localization;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.AutomationApi.Dtos;
@@ -235,7 +236,7 @@ public sealed class AutomationCommandServiceTests
             bots,
             music,
             musicManageApi,
-            actionAuthz,
+            new AutomationStepAccess(scopeFactory, actionAuthz),
             obs,
             new OutboundSanctionAccessor(),
             TimeProvider.System,
@@ -1002,6 +1003,149 @@ public sealed class AutomationCommandServiceTests
         result.ErrorCode.Should().Be("NOT_FOUND");
         AssertInvokerNeverCalled(h);
     }
+
+    private static AutomationPrincipal StepKey(Guid tokenId, IReadOnlyList<string>? steps) =>
+        new(Channel, tokenId, "deck-token", ["invoke", "read"], null) { AllowedSteps = steps };
+
+    [Fact]
+    public async Task A_key_with_a_picked_step_runs_it_by_name_with_only_the_fields_the_press_sent()
+    {
+        Harness harness = Build(
+            actions:
+            [
+                FakeAction(
+                    "send_message",
+                    [
+                        new("message", PipelineActionFieldKind.Text, Required: true),
+                        new("platform", PipelineActionFieldKind.Text),
+                    ]
+                ),
+            ]
+        );
+        Guid tokenId = SeedCreatorToken(harness.Db);
+
+        Result<AutomationInvokeResult> pressed = await harness.Service.InvokePipelineAsync(
+            StepKey(tokenId, ["send_message"]),
+            new()
+            {
+                PipelineName = "send_message",
+                Variables = new Dictionary<string, string> { ["message"] = "hello" },
+            }
+        );
+
+        pressed.IsSuccess.Should().BeTrue(pressed.ErrorMessage);
+        (BindingTarget target, InvocationContext context) =
+            await harness.InvokerCalled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        target.ActionType.Should().Be("send_message");
+        target
+            .Params!.Keys.Should()
+            .Equal(["message"], "an unknown placeholder would be posted in chat as written");
+        context.Variables!["message"].Should().Be("hello");
+    }
+
+    [Theory]
+    [InlineData("by name")]
+    [InlineData("by kind")]
+    public async Task A_key_with_picked_steps_never_runs_another_step(string form)
+    {
+        Harness harness = Build(actions: [FakeAction("send_message"), FakeAction("music_play")]);
+        Guid tokenId = SeedCreatorToken(harness.Db);
+        AutomationInvokeRequest press = form switch
+        {
+            "by name" => new() { PipelineName = "music_play" },
+            _ => new() { Kind = "action", ActionType = "music_play" },
+        };
+
+        Result<AutomationInvokeResult> pressed = await harness.Service.InvokePipelineAsync(
+            StepKey(tokenId, ["send_message"]),
+            press
+        );
+
+        pressed.ErrorCode.Should().Be("FORBIDDEN");
+        pressed.ErrorMessage.Should().Contain("music_play");
+        AssertInvokerNeverCalled(harness);
+    }
+
+    [Fact]
+    public async Task A_picked_step_stops_working_when_the_maker_of_the_key_loses_its_right()
+    {
+        Harness harness = Build(actions: [FakeAction("send_message")]);
+        Guid tokenId = SeedCreatorToken(harness.Db);
+        DenyRight(harness, "chat:send");
+
+        Result<AutomationInvokeResult> pressed = await harness.Service.InvokePipelineAsync(
+            StepKey(tokenId, ["send_message"]),
+            new() { PipelineName = "send_message" }
+        );
+
+        pressed.ErrorCode.Should().Be("FORBIDDEN");
+        AssertInvokerNeverCalled(harness);
+    }
+
+    [Fact]
+    public async Task A_key_without_a_list_still_runs_a_step_by_kind_when_its_maker_lost_the_right()
+    {
+        Harness harness = Build(actions: [FakeAction("send_message")]);
+        Guid tokenId = SeedCreatorToken(harness.Db);
+        DenyRight(harness, "chat:send");
+
+        Result<AutomationInvokeResult> pressed = await harness.Service.InvokePipelineAsync(
+            StepKey(tokenId, steps: null),
+            new() { Kind = "action", ActionType = "send_message" }
+        );
+
+        pressed.IsSuccess.Should().BeTrue(pressed.ErrorMessage);
+        (BindingTarget target, _) = await harness.InvokerCalled.Task.WaitAsync(
+            TimeSpan.FromSeconds(5)
+        );
+        target.ActionType.Should().Be("send_message");
+    }
+
+    [Fact]
+    public async Task The_step_list_shows_what_the_key_can_run_now_with_its_fields()
+    {
+        Harness harness = Build(
+            actions:
+            [
+                ListedAction("send_message", "message"),
+                ListedAction("music_play", "track"),
+                ListedAction("set_variable", "name"),
+            ]
+        );
+        Guid tokenId = SeedCreatorToken(harness.Db);
+        DenyRight(harness, "music:control:write");
+
+        Result<IReadOnlyList<PipelineActionDescriptorDto>> picked =
+            await harness.Service.ListStepsAsync(StepKey(tokenId, ["send_message", "music_play"]));
+        Result<IReadOnlyList<PipelineActionDescriptorDto>> unlisted =
+            await harness.Service.ListStepsAsync(StepKey(tokenId, steps: null));
+
+        PipelineActionDescriptorDto step = picked.Value.Should().ContainSingle().Subject;
+        step.Type.Should().Be("send_message");
+        step.Fields.Should().ContainSingle().Which.Name.Should().Be("message");
+        unlisted
+            .Value.Select(listed => listed.Type)
+            .Should()
+            .BeEquivalentTo(["send_message", "set_variable"]);
+    }
+
+    private static ICommandAction ListedAction(string type, string field)
+    {
+        ICommandAction action = FakeAction(type, [new(field, PipelineActionFieldKind.Text)]);
+        action.Category.Returns(new LocalizedText("steps.category", "Steps"));
+        action.Description.Returns(new LocalizedText("steps.description", "A step."));
+        return action;
+    }
+
+    private static void DenyRight(Harness harness, string right) =>
+        harness
+            .ActionAuthz.AuthorizeActionAsync(
+                Arg.Any<Guid>(),
+                Channel,
+                right,
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Result.Success(false));
 
     [Fact]
     public async Task An_allowlisted_token_cannot_run_an_action_target()

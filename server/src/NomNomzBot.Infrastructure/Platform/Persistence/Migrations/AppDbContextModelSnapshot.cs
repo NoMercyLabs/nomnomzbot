@@ -480,6 +480,9 @@ namespace NomNomzBot.Infrastructure.Platform.Persistence.Migrations
                     b.Property<string>("AllowedPipelineIdsJson")
                         .HasColumnType("text");
 
+                    b.Property<string>("AllowedStepsJson")
+                        .HasColumnType("text");
+
                     b.Property<string>("AllowedTargetsJson")
                         .HasColumnType("text");
 
