@@ -108,7 +108,7 @@ const settings = NomNomz.defineSettings({
   }),
   resetAt: field.text('', {
     label: 'Last reset',
-    help: 'The board counts the cheers stored for this channel from this date and time (for example 2026-10-01). Used by "Since the last reset". Leave it empty to count all time.',
+    help: 'The board counts the Twitch bits stored for this channel from this date and time (for example 2026-10-01). Used by "Since the last reset". Leave it empty to count all time.',
     section: 'Content',
   }),
   accentColor: field.color('#ff2d6f', {
@@ -125,8 +125,13 @@ const board = computed(() => [...totals.value]
 const shown = computed(() => board.value.slice(0, Math.max(1, settings.count)));
 const emptyRows = computed(() => Math.max(0, settings.count - Math.max(1, shown.value.length)));
 
-/** A test from the dashboard never counts on the real board. */
+/**
+ * A test from the dashboard never counts on the real board.
+ * A Kick gift and a Super Chat come in as a cheer too, but they are not bits. No platform means Twitch.
+ */
 function onCheer(cheer: NnzWidgetEventMap['cheer'], _type: string, meta?: NnzEventMeta): void {
+  if ((cheer.provider || 'twitch') !== 'twitch') return;
+
   const user = cheer.displayName;
 
   if (meta?.test || !user || !(cheer.bits > 0)) return;

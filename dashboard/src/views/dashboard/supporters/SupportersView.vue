@@ -47,6 +47,7 @@ import {
   subscriptionRows,
   topCheerers,
   topGifters,
+  totalBits,
   type CheerRow,
   type Person,
   type SubscriptionRow,
@@ -257,7 +258,7 @@ function isNamed(person: Person): person is Person & { userId: string; name: str
       <StatTile
         class="max-sm:p-3!"
         :label="t('dashboard.supporters.stats.bits')"
-        :value="cheers.reduce((sum, row) => sum + row.bits, 0)"
+        :value="totalBits(cheers)"
         :context="t('dashboard.supporters.stats.recent')"
       />
     </StatStrip>

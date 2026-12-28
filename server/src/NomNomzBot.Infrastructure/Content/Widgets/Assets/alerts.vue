@@ -131,6 +131,7 @@ const settings = NomNomz.defineSettings({
   }),
   minBits: field.number(0, {
     label: 'Minimum bits',
+    help: 'Only for Twitch bits. A Super Chat and a Kick gift always play.',
     section: 'Behavior',
     min: 0,
   }),
@@ -380,10 +381,13 @@ function alertFrom(type: AlertType, event: Payload): Alert {
   };
 }
 
-/** The lowest bits, gifted subs or money keep small alerts away. */
-function isBigEnough(type: AlertType, amount: number): boolean {
+/**
+ * The lowest bits, gifted subs or money keep small alerts away.
+ * A Kick gift and a Super Chat are not bits, so they always play. No platform means Twitch.
+ */
+function isBigEnough(type: AlertType, { amount, platform }: Alert): boolean {
   if (type === 'cheer')
-    return amount >= settings.minBits;
+    return (platform || 'twitch') !== 'twitch' || amount >= settings.minBits;
 
   if (type === 'gift')
     return amount >= settings.minGiftCount;
@@ -522,7 +526,7 @@ function onAlert(data: NnzJsonValue, type: string): void {
 
   const alert = alertFrom(type, event);
 
-  if (!isBigEnough(type, alert.amount)) return;
+  if (!isBigEnough(type, alert)) return;
 
   enqueue(type, alert);
 
