@@ -15,10 +15,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.AutomationApi.Dtos;
 using NomNomzBot.Application.AutomationApi.Services;
+using NomNomzBot.Domain.Obs.Events;
 using NomNomzBot.Domain.Platform;
 using NomNomzBot.Domain.Supporters.Events;
 using NomNomzBot.Infrastructure.AutomationApi.Events;
 using NomNomzBot.Infrastructure.AutomationApi.Stream;
+using NomNomzBot.Infrastructure.Platform.Persistence;
+using NomNomzBot.Infrastructure.Tests.Platform;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.AutomationApi;
@@ -59,10 +62,12 @@ public sealed class AutomationEventBridgeHandlerTests
         return session;
     }
 
-    private static AutomationEventBridgeHandler<SupporterEventReceived> Handler(
+    private static AutomationEventBridgeHandler<TEvent> Handler<TEvent>(
         AutomationEventRegistry events,
-        AutomationSessionRegistry sessions
+        AutomationSessionRegistry sessions,
+        IApplicationDbContext db
     )
+        where TEvent : DomainEventBase
     {
         IAutomationTokenAuthenticator authenticator =
             Substitute.For<IAutomationTokenAuthenticator>();
@@ -74,8 +79,8 @@ public sealed class AutomationEventBridgeHandlerTests
             sessions,
             authenticator,
             new(new(JsonSerializerDefaults.Web)),
-            Substitute.For<IApplicationDbContext>(),
-            NullLogger<AutomationEventBridgeHandler<SupporterEventReceived>>.Instance
+            db,
+            NullLogger<AutomationEventBridgeHandler<TEvent>>.Instance
         );
     }
 
@@ -110,10 +115,12 @@ public sealed class AutomationEventBridgeHandlerTests
         sessions.Register(Session(Channel, ["events"], "Supporter.Received", [], throws: true));
         sessions.Register(Session(Channel, ["events"], "*", afterDeadSocket));
 
-        AutomationEventBridgeHandler<SupporterEventReceived> handler = Handler(
-            new AutomationEventRegistry([new SupporterReceivedEventDescriptor()]),
-            sessions
-        );
+        AutomationEventBridgeHandler<SupporterEventReceived> handler =
+            Handler<SupporterEventReceived>(
+                new AutomationEventRegistry([new SupporterReceivedEventDescriptor()]),
+                sessions,
+                Substitute.For<IApplicationDbContext>()
+            );
         await handler.HandleAsync(Tip(Channel));
 
         subscribed.Should().HaveCount(1);
@@ -141,12 +148,51 @@ public sealed class AutomationEventBridgeHandlerTests
         sessions.Register(Session(Channel, ["events"], "*", sink));
 
         // The registry knows NO descriptor for this event type — default-deny.
-        AutomationEventBridgeHandler<SupporterEventReceived> handler = Handler(
-            new AutomationEventRegistry([]),
-            sessions
-        );
+        AutomationEventBridgeHandler<SupporterEventReceived> handler =
+            Handler<SupporterEventReceived>(
+                new AutomationEventRegistry([]),
+                sessions,
+                Substitute.For<IApplicationDbContext>()
+            );
         await handler.HandleAsync(Tip(Channel));
 
         sink.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task An_obs_event_of_the_main_channel_reaches_a_key_of_a_linked_channel_under_its_own_id()
+    {
+        using LinkedChannelsDatabase database = new();
+        await using AppDbContext db = database.NewContext();
+        AutomationSessionRegistry sessions = new();
+        List<string> linked = [];
+        List<string> stranger = [];
+        sessions.Register(
+            Session(LinkedChannelsDatabase.YouTube, ["events"], "obs.streaming.changed", linked)
+        );
+        sessions.Register(
+            Session(
+                LinkedChannelsDatabase.UnlinkedYouTube,
+                ["events"],
+                "obs.streaming.changed",
+                stranger
+            )
+        );
+
+        await Handler<ObsStreamingStateChangedEvent>(
+                new AutomationEventRegistry([new ObsStreamingStateAutomationEventDescriptor()]),
+                sessions,
+                db
+            )
+            .HandleAsync(new() { BroadcasterId = LinkedChannelsDatabase.Twitch, Active = true });
+
+        stranger.Should().BeEmpty("events never cross streamers");
+        JsonElement frame = JsonDocument.Parse(linked.Should().ContainSingle().Subject).RootElement;
+        frame
+            .GetProperty("broadcasterId")
+            .GetString()
+            .Should()
+            .Be(OwnedIdCodec.Encode(LinkedChannelsDatabase.YouTube));
+        frame.GetProperty("data").GetProperty("active").GetBoolean().Should().BeTrue();
     }
 }

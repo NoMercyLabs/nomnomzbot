@@ -15,6 +15,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NomNomzBot.Application.Abstractions.Persistence;
+using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Obs.Events;
 using NomNomzBot.Infrastructure.Obs.Transport;
 using NSubstitute;
@@ -123,6 +125,52 @@ public sealed class ObsDirectConnectionKeeperTests
         await bridge.Factory.DidNotReceiveWithAnyArgs().ConnectAsync(default!, default);
         await disabled.Factory.DidNotReceiveWithAnyArgs().ConnectAsync(default!, default);
     }
+
+    [Fact]
+    public async Task A_linked_channel_with_its_own_old_row_is_never_dialed_next_to_the_main_obs()
+    {
+        Guid streamer = Guid.CreateVersion7();
+        Guid kick = Guid.CreateVersion7();
+        Harness h = DirectObsTransportTests.Build();
+        h.Db.Channels.Add(StreamerChannel(Channel, streamer, AuthEnums.Platform.Twitch));
+        h.Db.Channels.Add(StreamerChannel(kick, streamer, AuthEnums.Platform.Kick));
+        h.Db.ObsConnections.Add(
+            new()
+            {
+                BroadcasterId = kick,
+                Mode = "direct",
+                IsEnabled = true,
+                Host = "10.0.0.9",
+                EventSubscriptionsMask = 0xFFF,
+            }
+        );
+        await h.Db.SaveChangesAsync();
+        DirectObsTransportTests.QueueHandshake(h.Socket);
+        FakeObsSocket old = new();
+        DirectObsTransportTests.QueueHandshake(old);
+        h.Factory.ConnectAsync(
+                Arg.Is<Uri>(address => address.Host == "10.0.0.9"),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(Task.FromResult<IObsSocket>(old));
+
+        await Keeper(h, new()).SweepAsync(CancellationToken.None);
+
+        h.Transport.IsConnected(Channel).Should().BeTrue();
+        h.Transport.IsConnected(kick).Should().BeFalse();
+        old.Sent.Should().BeEmpty("the old OBS of the linked channel is never spoken to");
+    }
+
+    private static Channel StreamerChannel(Guid id, Guid owner, string provider) =>
+        new()
+        {
+            Id = id,
+            OwnerUserId = owner,
+            Provider = provider,
+            ExternalChannelId = $"{provider}-{id:N}",
+            Name = $"{provider}-{id:N}",
+            NameNormalized = $"{provider}-{id:N}",
+        };
 
     private static async Task<T> WaitForAsync<T>(Func<T?> probe)
         where T : class
