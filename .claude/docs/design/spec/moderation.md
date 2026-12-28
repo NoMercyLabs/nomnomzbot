@@ -565,7 +565,7 @@ Not legal advice; no lawyer read this. Stoney's two 2026-12-12 requests are in o
 - Across channels the bot only restricts (Twitch suspicious-user RESTRICTED), never bans, and only in channels whose streamer opted in. That channel's own mods ban or clear. This covers the network nuke (`NetworkNukeService.cs:50`), the admin network block and the blocked-term sweep.
 - The owner-token leg (P3) is removed.
 - The ban reason never travels. Another channel sees only "restricted after a ban in channel X".
-- A DPIA (`massban-dpia-2026-12-12.md`) and one privacy-policy line ship in the same release.
+- The privacy assessment is `docs/massban-dpia.md`; its short form is the privacy line on the opt-in card (`MassBanOptInCard.vue`). Change them together. The privacy policy itself has no line about this yet.
 - P1 (`Scope=all_moderated`) is removed and returns 400 (proof: commit 8ba831eda, `ModerationControllerRemovedScopeTests.cs`).
 - A request-plus-decision-card (O3, S-MOD-DECISION-CARD) may come later on top.
 
