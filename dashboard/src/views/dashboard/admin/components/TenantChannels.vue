@@ -40,7 +40,7 @@ const { t } = useI18n();
     >
       <span class="flex min-w-0 items-center gap-2 max-md:w-full">
         <PlatformMark :platform="channel.provider" />
-        <span class="truncate">{{ channel.name }}</span>
+        <span class="max-w-xs min-w-32 whitespace-normal wrap-anywhere">{{ channel.name }}</span>
       </span>
       <StatusBadge
         :tone="statusTone(channel.status)"

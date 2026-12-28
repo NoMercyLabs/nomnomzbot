@@ -23,6 +23,7 @@ import StatusBadge, { type StatusTone } from '@/components/layout/StatusBadge.vu
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
+  ClampedText,
   Table,
   TableBody,
   TableCell,
@@ -96,13 +97,16 @@ const providerName = useProviderName();
         <TableCell stack="title">
           <div class="font-medium">{{ providerName(connection.provider) }}</div>
           <div class="text-sm text-muted-foreground">{{ kindText(connection.kind) }}</div>
-          <div v-if="connection.accountName || connection.accountId" class="text-sm wrap-anywhere">
+          <ClampedText
+            v-if="connection.accountName || connection.accountId"
+            class="text-sm whitespace-normal"
+          >
             {{
               connection.accountName && connection.accountId
                 ? t('dashboard.admin.console.connections.account', { name: connection.accountName, id: connection.accountId })
                 : connection.accountName ?? connection.accountId
             }}
-          </div>
+          </ClampedText>
         </TableCell>
         <TableCell :label="$t('dashboard.admin.console.connections.columns.state')">
           <div class="flex items-center gap-2">
@@ -164,7 +168,7 @@ const providerName = useProviderName();
           :label="$t('dashboard.admin.console.connections.columns.problem')"
         >
           <template v-if="connection.lastError || Number(connection.consecutiveFailures ?? 0) > 0">
-            <div v-if="connection.lastError" class="wrap-anywhere">{{ connection.lastError }}</div>
+            <ClampedText v-if="connection.lastError">{{ connection.lastError }}</ClampedText>
             <DateTime v-if="connection.lastErrorAt" :value="connection.lastErrorAt" variant="dateTime" />
             <div v-if="Number(connection.consecutiveFailures ?? 0) > 0" class="text-muted-foreground">
               {{ t('dashboard.admin.console.connections.failures', { count: Number(connection.consecutiveFailures) }) }}

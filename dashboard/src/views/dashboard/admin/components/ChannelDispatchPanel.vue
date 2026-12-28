@@ -79,7 +79,11 @@ const state = usePanelState(diagnostics, (data) =>
               {{ t(`dashboard.admin.console.dispatch.result.${row.status}`, humanize(row.status)) }}
             </span>
           </TableCell>
-          <TableCell class="text-sm wrap-anywhere" :label="t('dashboard.admin.console.dispatch.columns.error')">
+          <TableCell
+            variant="text"
+            class="text-sm"
+            :label="t('dashboard.admin.console.dispatch.columns.error')"
+          >
             {{ row.error ?? DASH }}
           </TableCell>
         </TableRow>

@@ -86,7 +86,11 @@ function stateLabel(row: ChannelEventSub): string {
           <TableCell class="text-sm" :label="t('dashboard.admin.console.eventsub.columns.transport')">
             {{ row.transport }}
           </TableCell>
-          <TableCell class="text-sm wrap-anywhere" :label="t('dashboard.admin.console.eventsub.columns.error')">
+          <TableCell
+            variant="text"
+            class="text-sm"
+            :label="t('dashboard.admin.console.eventsub.columns.error')"
+          >
             {{ row.lastError ?? DASH }}
           </TableCell>
           <TableCell class="text-sm" :label="t('dashboard.admin.console.eventsub.columns.updated')">

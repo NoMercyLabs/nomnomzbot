@@ -411,8 +411,10 @@ describe('the Recaps tab', () => {
 
     const cell = document.body.querySelector('[data-recap-row] td:nth-child(3)')!;
 
-    expect(cell.className).toContain('truncate');
-    expect(cell.getAttribute('title')).toBe('Celeste night');
+    const clamp = cell.querySelector('[data-clamp]')!;
+
+    expect(clamp.className).toContain('line-clamp-2');
+    expect(clamp.textContent?.trim()).toBe('Celeste night');
   });
 
   // Stoney 2026-12-23: "This is not my personal stream recap."

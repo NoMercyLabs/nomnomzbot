@@ -257,7 +257,7 @@ async function save(): Promise<void> {
               </Avatar>
             </TableCell>
             <TableCell class="truncate font-medium" :label="t(`${page}.columns.started`)">{{ started(recap) }}</TableCell>
-            <TableCell stack="title" class="truncate" :title="recap.stats.stream.title ?? ''">{{ title(recap) }}</TableCell>
+            <TableCell variant="text" stack="title">{{ title(recap) }}</TableCell>
             <TableCell class="tabular-nums" :label="t(`${page}.columns.length`)">{{ length(recap) }}</TableCell>
             <TableCell class="tabular-nums" :label="t(`${page}.columns.peak`)">{{ peak(recap) }}</TableCell>
             <TableCell class="tabular-nums" :label="t(`${page}.columns.chat`)">{{ chat(recap) }}</TableCell>

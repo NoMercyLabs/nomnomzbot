@@ -160,11 +160,13 @@ const takeaway = computed(() => {
             <TableCell>
               <span class="font-medium">{{ started(row) }}</span>
               <span class="ml-1.5 text-muted-foreground">{{ startedAt(row) }}</span>
-              <span class="block text-muted-foreground md:hidden">{{ row.gameName }}</span>
+              <span class="block whitespace-normal wrap-anywhere text-muted-foreground md:hidden">
+                {{ row.gameName }}
+              </span>
               <span class="block text-muted-foreground md:hidden">{{ brought(row) }}</span>
             </TableCell>
             <TableCell class="tabular-nums">{{ length(row) }}</TableCell>
-            <TableCell class="max-md:hidden">{{ row.gameName }}</TableCell>
+            <TableCell variant="text" class="max-md:hidden">{{ row.gameName }}</TableCell>
             <TableCell class="text-right tabular-nums">{{ n(Number(row.totalMessages)) }}</TableCell>
             <TableCell class="text-right tabular-nums max-md:hidden">{{ n(Number(row.uniqueChatters)) }}</TableCell>
             <TableCell class="text-right tabular-nums max-md:hidden">{{ n(Number(row.newFollowers)) }}</TableCell>

@@ -99,7 +99,9 @@ function unpricedList(row: AdminTenantUsage): string {
     </TableHeader>
     <TableBody>
       <TableRow v-for="row in sortedRows" :key="row.broadcasterId" data-usage-row>
-        <TableCell stack="title" class="font-medium">{{ row.channelDisplayName }}</TableCell>
+        <TableCell variant="text" stack="title" class="font-medium">
+          {{ row.channelDisplayName }}
+        </TableCell>
         <TableCell class="text-muted-foreground" :label="$t('dashboard.admin.tenantUsage.columns.period')">{{ period(row) }}</TableCell>
         <TableCell :label="$t('dashboard.admin.tenantUsage.columns.metrics')">
           <div class="min-w-0">

@@ -53,7 +53,11 @@ const providerName = useProviderName();
           <DateTime :value="clip.occurredAt" variant="dateTime" />
         </TableCell>
         <TableCell :label="$t('dashboard.admin.console.tts.columns.provider')">{{ providerName(clip.provider) }}</TableCell>
-        <TableCell class="font-mono text-sm wrap-anywhere" :label="$t('dashboard.admin.console.tts.columns.voice')">
+        <TableCell
+          variant="text"
+          class="font-mono text-sm"
+          :label="$t('dashboard.admin.console.tts.columns.voice')"
+        >
           {{ clip.voiceId }}
         </TableCell>
         <TableCell class="text-right tabular-nums" :label="$t('dashboard.admin.console.tts.columns.characters')">

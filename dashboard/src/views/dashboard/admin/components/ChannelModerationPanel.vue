@@ -89,10 +89,18 @@ function note(row: ChannelModeration): string {
           <TableCell :label="t('dashboard.admin.console.moderation.columns.outcome')">
             {{ t('dashboard.admin.console.moderation.outcomeWith', { outcome: humanize(row.outcome), confidence: row.confidence }) }}
           </TableCell>
-          <TableCell class="text-sm wrap-anywhere" :label="t('dashboard.admin.console.moderation.columns.reason')">
+          <TableCell
+            variant="text"
+            class="text-sm"
+            :label="t('dashboard.admin.console.moderation.columns.reason')"
+          >
             {{ row.reason }}
           </TableCell>
-          <TableCell class="text-sm text-muted-foreground" :label="t('dashboard.admin.console.moderation.columns.note')">
+          <TableCell
+            variant="text"
+            class="text-sm text-muted-foreground"
+            :label="t('dashboard.admin.console.moderation.columns.note')"
+          >
             {{ note(row) }}
           </TableCell>
         </TableRow>

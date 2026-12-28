@@ -101,7 +101,9 @@ function duration(value: AdminWebhookDelivery['durationMs']): string {
     </TableHeader>
     <TableBody>
       <TableRow v-for="row in sortedRows" :key="String(row.id)" data-delivery-row>
-        <TableCell stack="title" class="font-medium">{{ row.endpointName }}</TableCell>
+        <TableCell variant="text" stack="title" class="font-medium">
+          {{ row.endpointName }}
+        </TableCell>
         <TableCell class="font-mono text-sm" :label="$t('dashboard.admin.webhookDeliveries.columns.event')">{{ eventName(row.eventType) }}</TableCell>
         <TableCell :label="$t('dashboard.admin.webhookDeliveries.columns.status')">
           <StatusBadge
@@ -117,7 +119,13 @@ function duration(value: AdminWebhookDelivery['durationMs']): string {
         </TableCell>
         <TableCell class="text-right tabular-nums" :label="$t('dashboard.admin.webhookDeliveries.columns.attempt')">{{ row.attempt }}</TableCell>
         <TableCell class="text-muted-foreground" :label="$t('dashboard.admin.webhookDeliveries.columns.sent')"><DateTime :value="row.createdAt" variant="dateTime" /></TableCell>
-        <TableCell class="text-muted-foreground" :label="$t('dashboard.admin.webhookDeliveries.columns.error')">{{ row.error ?? $t('dashboard.admin.webhookDeliveries.none') }}</TableCell>
+        <TableCell
+          variant="text"
+          class="text-muted-foreground"
+          :label="$t('dashboard.admin.webhookDeliveries.columns.error')"
+        >
+          {{ row.error ?? $t('dashboard.admin.webhookDeliveries.none') }}
+        </TableCell>
         <TableCell stack="actions" class="text-right">
           <Button
             v-if="row.endpointCanReplay && can('iam:manage')"

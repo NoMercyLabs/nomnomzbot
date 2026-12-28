@@ -28,6 +28,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  ClampedText,
 } from '@/components/ui/table';
 import { useCan } from '@/composables/useCan';
 import { useTime } from '@/composables/useTime';
@@ -87,7 +88,7 @@ function stateOf(token: AutomationToken): string {
       <TableRow v-for="token in tokens" :key="token.id" data-token-row :data-state="stateOf(token)">
         <!-- The words wrap, so the row's buttons stay inside the panel on a tablet. -->
         <TableCell stack="title" class="whitespace-normal">
-          <span class="block font-medium">{{ token.name }}</span>
+          <ClampedText class="font-medium">{{ token.name }}</ClampedText>
           <span class="font-mono text-sm text-muted-foreground">{{ $t('dashboard.settings.apiDevices.prefixHint', { prefix: token.tokenPrefix }) }}</span>
         </TableCell>
         <TableCell class="text-sm whitespace-normal" :label="$t('dashboard.settings.apiDevices.columns.scopes')">

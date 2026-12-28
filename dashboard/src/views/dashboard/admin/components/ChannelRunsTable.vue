@@ -99,10 +99,10 @@ const sortedRows = computed<ChannelRun[]>(() =>
           </button>
         </TableCell>
         <TableCell :label="$t('dashboard.admin.console.runs.columns.trigger')">{{ humanize(row.triggerKind) }}</TableCell>
-        <TableCell class="wrap-anywhere" :label="$t('dashboard.admin.console.runs.columns.pipeline')">
+        <TableCell variant="text" :label="$t('dashboard.admin.console.runs.columns.pipeline')">
           {{ row.pipelineName ?? DASH }}
         </TableCell>
-        <TableCell class="wrap-anywhere" :label="$t('dashboard.admin.console.runs.columns.person')">
+        <TableCell variant="text" :label="$t('dashboard.admin.console.runs.columns.person')">
           {{ row.triggeredByName ?? DASH }}
         </TableCell>
         <TableCell :label="$t('dashboard.admin.console.runs.columns.status')">
@@ -117,7 +117,11 @@ const sortedRows = computed<ChannelRun[]>(() =>
         <TableCell :label="$t('dashboard.admin.console.runs.columns.failure')">
           <RunFailureKind :kind="row.failureKind" />
         </TableCell>
-        <TableCell class="max-w-xs text-muted-foreground wrap-anywhere" :label="$t('dashboard.admin.console.runs.columns.error')">
+        <TableCell
+          variant="text"
+          class="text-muted-foreground"
+          :label="$t('dashboard.admin.console.runs.columns.error')"
+        >
           {{ row.errorMessage }}
         </TableCell>
       </TableRow>

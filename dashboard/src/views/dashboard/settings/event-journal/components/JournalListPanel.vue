@@ -262,7 +262,7 @@ function clear(): void {
       </TableHeader>
       <TableBody>
         <TableRow v-for="{ entry: row, count } in runs" :key="row.eventId" data-journal-row>
-          <TableCell class="font-medium">
+          <TableCell class="font-medium whitespace-normal wrap-anywhere">
             <!-- The person, when the bot saved one, is the subject of the line. -->
             <UserName
               v-if="actorOf(row)"

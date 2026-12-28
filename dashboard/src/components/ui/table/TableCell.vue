@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue'
 import { computed } from 'vue'
+import type { TableCellVariants } from '.'
 import { cn } from '@/lib/utils'
+import { tableCellVariants } from '.'
+import ClampedText from './ClampedText.vue'
 import { useTableStacked } from './stacked'
 
 // In a stacked table below md a cell is a "label: value" line, the card title, or the row's button group.
@@ -9,9 +12,11 @@ const props = withDefaults(defineProps<{
   class?: HTMLAttributes['class']
   label?: string
   stack?: 'field' | 'title' | 'actions'
+  variant?: TableCellVariants['variant']
 }>(), {
   label: undefined,
   stack: 'field',
+  variant: 'default',
 })
 
 const stacked = useTableStacked()
@@ -23,7 +28,7 @@ const stackClasses = {
 } as const satisfies Record<typeof props.stack, string>
 
 const classes = computed(() => cn(
-  'px-2 py-(--row-pad-y) align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0',
+  tableCellVariants({ variant: props.variant }),
   stacked.value && stackClasses[props.stack],
   props.class,
 ))
@@ -36,6 +41,9 @@ const classes = computed(() => cn(
     :class="classes"
   >
     <span v-if="stacked && label" data-cell-label class="shrink-0 text-left text-muted-foreground md:hidden">{{ label }}</span>
-    <slot />
+    <ClampedText v-if="variant === 'text'">
+      <slot />
+    </ClampedText>
+    <slot v-else />
   </td>
 </template>

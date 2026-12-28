@@ -126,7 +126,9 @@ function remainingPercent(row: AdminTenantErrorBudget): number {
     </TableHeader>
     <TableBody>
       <TableRow v-for="row in sortedRows" :key="row.broadcasterId" data-budget-row>
-        <TableCell stack="title" class="font-medium">{{ row.channelDisplayName }}</TableCell>
+        <TableCell variant="text" stack="title" class="font-medium">
+          {{ row.channelDisplayName }}
+        </TableCell>
         <TableCell class="text-right tabular-nums" :label="$t('dashboard.admin.errorBudget.columns.attempts')">{{ count(row.attempts) }}</TableCell>
         <TableCell class="text-right tabular-nums" :label="$t('dashboard.admin.errorBudget.columns.errors')">{{ count(row.errors) }}</TableCell>
         <TableCell class="text-right tabular-nums" :label="$t('dashboard.admin.errorBudget.columns.rate')">

@@ -100,8 +100,14 @@ function stamp(value: string | null | undefined): string {
     </TableHeader>
     <TableBody>
       <TableRow v-for="row in sortedRows" :key="row.id" data-job-row>
-        <TableCell stack="title" class="font-medium">{{ row.channelDisplayName }}</TableCell>
-        <TableCell :class="{ 'text-muted-foreground': !row.pipelineExists }" :label="$t('dashboard.admin.scheduledJobs.columns.pipeline')">
+        <TableCell variant="text" stack="title" class="font-medium">
+          {{ row.channelDisplayName }}
+        </TableCell>
+        <TableCell
+          variant="text"
+          :class="{ 'text-muted-foreground': !row.pipelineExists }"
+          :label="$t('dashboard.admin.scheduledJobs.columns.pipeline')"
+        >
           {{ row.pipelineName ?? $t("dashboard.admin.scheduledJobs.pipelineGone") }}
         </TableCell>
         <TableCell :label="$t('dashboard.admin.scheduledJobs.columns.state')">
@@ -109,7 +115,9 @@ function stamp(value: string | null | undefined): string {
         </TableCell>
         <TableCell class="text-muted-foreground" :label="$t('dashboard.admin.scheduledJobs.columns.due')">{{ stamp(row.dueAt) }}</TableCell>
         <TableCell class="text-muted-foreground" :label="$t('dashboard.admin.scheduledJobs.columns.fired')">{{ stamp(row.firedAt) }}</TableCell>
-        <TableCell :label="$t('dashboard.admin.scheduledJobs.columns.trigger')">{{ row.triggeredByDisplayName }}</TableCell>
+        <TableCell variant="text" :label="$t('dashboard.admin.scheduledJobs.columns.trigger')">
+          {{ row.triggeredByDisplayName }}
+        </TableCell>
         <TableCell stack="actions" class="text-right">
           <Button
             v-if="row.canRetry && can('iam:manage')"

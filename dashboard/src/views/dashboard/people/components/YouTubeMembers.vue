@@ -29,6 +29,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  ClampedText,
 } from '@/components/ui/table';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
@@ -106,10 +107,10 @@ const initials = (member: YouTubeMember): string => member.displayName.slice(0, 
                   />
                   <AvatarFallback>{{ initials(member) }}</AvatarFallback>
                 </Avatar>
-                <span class="truncate">{{ member.displayName }}</span>
+                <ClampedText class="whitespace-normal">{{ member.displayName }}</ClampedText>
               </span>
             </TableCell>
-            <TableCell>{{ member.levelName ?? '' }}</TableCell>
+            <TableCell variant="text">{{ member.levelName ?? '' }}</TableCell>
             <TableCell class="max-md:hidden">
               {{ member.memberSince ? time.date(member.memberSince) : '' }}
             </TableCell>

@@ -82,10 +82,20 @@ const sortedRows = computed<AdminAuditEntry[]>(() =>
           <span class="text-sm">{{ humanize(row.principalType) }}</span>
         </TableCell>
         <TableCell class="font-mono text-xs max-md:text-sm max-md:break-all" :label="$t('dashboard.admin.audit.columns.permission')">{{ row.permission }}</TableCell>
-        <TableCell class="text-sm" :label="$t('dashboard.admin.audit.columns.target')">
-          <span v-if="row.targetResource" class="break-all">{{ row.targetResource }}</span>
+        <TableCell
+          variant="text"
+          class="text-sm"
+          :label="$t('dashboard.admin.audit.columns.target')"
+        >
+          {{ row.targetResource }}
         </TableCell>
-        <TableCell class="max-w-64 truncate text-sm max-md:max-w-none max-md:overflow-visible max-md:whitespace-normal" :label="$t('dashboard.admin.audit.columns.justification')">{{ row.justification }}</TableCell>
+        <TableCell
+          variant="text"
+          class="text-sm"
+          :label="$t('dashboard.admin.audit.columns.justification')"
+        >
+          {{ row.justification }}
+        </TableCell>
         <TableCell :label="$t('dashboard.admin.audit.columns.outcome')">
           <div class="flex items-center gap-2">
             <StatusBadge

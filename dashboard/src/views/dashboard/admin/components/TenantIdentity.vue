@@ -22,8 +22,8 @@ defineProps<{ displayName: string; login: string }>();
   <Avatar class="size-8 rounded-lg">
     <AvatarFallback class="rounded-lg">{{ initialsOf(displayName) }}</AvatarFallback>
   </Avatar>
-  <span class="flex min-w-0 flex-col">
-    <span class="truncate font-medium">{{ displayName }}</span>
-    <span class="truncate text-sm text-muted-foreground">{{ login }}</span>
+  <span class="flex max-w-xs min-w-32 flex-col whitespace-normal wrap-anywhere">
+    <span class="font-medium">{{ displayName }}</span>
+    <span class="text-sm text-muted-foreground">{{ login }}</span>
   </span>
 </template>
