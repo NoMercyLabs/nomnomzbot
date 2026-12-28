@@ -658,8 +658,6 @@ In build order. One lane is built from top to bottom.
 
 #### Step 5, lane "shared parts"
 
-- **WP-UI-70** The kit catalog shows every control in every state. Size M. Needs: WP-UI-51, WP-UI-52, WP-UI-53, WP-UI-54, WP-UI-55, WP-UI-58, WP-UI-59. Done when: The Controls tab shows all used kit families with rest, focus, error, off and busy; a test fails when a used family is missing. Rows: UI-35a. Files: dashboard/src/views/dashboard/catalog.
-
 #### Step 5, lane "menu and words"
 
 #### Step 5, lane "both editors"
