@@ -53,6 +53,10 @@ public sealed class PipelineExecutionContext
     public Dictionary<string, string> Variables { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     public int CurrentStepIndex { get; set; }
+
+    /// <summary>The saved step that runs now, the same id on every run of the pipeline. Null for a step that is
+    /// not a saved row: an inline graph, or a step a script or widget runs.</summary>
+    public Guid? CurrentStepId { get; set; }
     public bool ShouldStop { get; set; }
 
     /// <summary>Set by an action after it sent a chat message; copied into

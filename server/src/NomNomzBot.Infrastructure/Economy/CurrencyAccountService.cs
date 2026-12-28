@@ -168,6 +168,8 @@ public sealed class CurrencyAccountService(
 
         if (written.Value.IsNew)
             await PublishMovementAsync(broadcasterId, written.Value.Entry, ct);
+        else if (command.RefuseRepeat)
+            return AlreadyRecorded<CurrencyLedgerEntryDto>();
         return Result.Success(ToDto(written.Value.Entry));
     }
 
@@ -186,12 +188,12 @@ public sealed class CurrencyAccountService(
         if (written.IsFailure)
             return Result.Failure<CurrencyLedgerEntryDto>(written.ErrorMessage, written.ErrorCode);
         if (!written.Value.IsNew)
-            return Result.Failure<CurrencyLedgerEntryDto>(
-                "The event is already in the ledger.",
-                "ALREADY_RECORDED"
-            );
+            return AlreadyRecorded<CurrencyLedgerEntryDto>();
         return Result.Success(ToDto(written.Value.Entry));
     }
+
+    private static Result<TValue> AlreadyRecorded<TValue>() =>
+        Result.Failure<TValue>("The event is already in the ledger.", "ALREADY_RECORDED");
 
     /// <summary>A ledger entry and whether this call wrote it (false: another caller recorded it first).</summary>
     private sealed record LedgerWrite(CurrencyLedgerEntry Entry, bool IsNew);
@@ -218,6 +220,20 @@ public sealed class CurrencyAccountService(
         CurrencyConfig? config = await LoadConfigAsync(broadcasterId, ct);
         if (config is null || (!config.IsEnabled && !ReturnsAStake(entryType, command.Amount)))
             return Result.Failure<LedgerWrite>("Currency is disabled.", "CURRENCY_DISABLED");
+
+        // Asked first, so a refused repeat never leaves a rolled-back balance on the tracked wallet.
+        if (command is { RefuseRepeat: true, EventId: { } eventId })
+        {
+            CurrencyLedgerEntry? first = await FindRecordedAsync(
+                broadcasterId,
+                command.ViewerUserId,
+                eventId,
+                entryType,
+                ct
+            );
+            if (first is not null)
+                return Result.Success(new LedgerWrite(first, IsNew: false));
+        }
 
         // Retriable unit (Npgsql's retrying strategy rejects a bare Begin/Commit); the movement event is
         // published AFTER it commits, so a retried attempt cannot double-fire it.
@@ -271,12 +287,11 @@ public sealed class CurrencyAccountService(
             // The winning entry is already committed by the other caller — return it as-is: idempotent
             // success, not a 500, and no second credit.
             DropUnsavedEntries();
-            CurrencyLedgerEntry? existing = await db.CurrencyLedgerEntries.FirstOrDefaultAsync(
-                e =>
-                    e.BroadcasterId == broadcasterId
-                    && e.ViewerUserId == command.ViewerUserId
-                    && e.EventId == command.EventId
-                    && e.EntryType == entryType,
+            CurrencyLedgerEntry? existing = await FindRecordedAsync(
+                broadcasterId,
+                command.ViewerUserId,
+                command.EventId,
+                entryType,
                 ct
             );
             if (existing is null)
@@ -311,97 +326,178 @@ public sealed class CurrencyAccountService(
         Guid broadcasterId,
         TransferCommand command,
         CancellationToken ct = default
+    ) =>
+        await FinishTransferAsync(
+            broadcasterId,
+            await WriteTransferAsync(broadcasterId, command, eventId: null, ct),
+            ct
+        );
+
+    public async Task<Result<TransferResultDto>> TransferOnceAsync(
+        Guid broadcasterId,
+        TransferCommand command,
+        Guid eventId,
+        CancellationToken ct = default
+    )
+    {
+        if (await IsTransferRecordedAsync(broadcasterId, command, eventId, ct))
+            return AlreadyRecorded<TransferResultDto>();
+
+        Result<(CurrencyLedgerEntry Debit, CurrencyLedgerEntry Credit)> written;
+        try
+        {
+            written = await WriteTransferAsync(broadcasterId, command, eventId, ct);
+        }
+        catch (DbUpdateException)
+        {
+            // The unique index on EventId refused the second pair, and its transaction rolled back.
+            DropUnsavedEntries();
+            if (!await IsTransferRecordedAsync(broadcasterId, command, eventId, ct))
+                throw;
+            return AlreadyRecorded<TransferResultDto>();
+        }
+        return await FinishTransferAsync(broadcasterId, written, ct);
+    }
+
+    private async Task<bool> IsTransferRecordedAsync(
+        Guid broadcasterId,
+        TransferCommand command,
+        Guid eventId,
+        CancellationToken ct
+    ) =>
+        await FindRecordedAsync(
+            broadcasterId,
+            command.FromViewerUserId,
+            eventId,
+            CurrencyEntryType.Transfer,
+            ct
+        )
+            is not null;
+
+    private Task<CurrencyLedgerEntry?> FindRecordedAsync(
+        Guid broadcasterId,
+        Guid viewerUserId,
+        Guid? eventId,
+        CurrencyEntryType entryType,
+        CancellationToken ct
+    ) =>
+        db.CurrencyLedgerEntries.FirstOrDefaultAsync(
+            entry =>
+                entry.BroadcasterId == broadcasterId
+                && entry.ViewerUserId == viewerUserId
+                && entry.EventId == eventId
+                && entry.EntryType == entryType,
+            ct
+        );
+
+    /// <summary>The one write behind both transfer paths. It publishes nothing.</summary>
+    private async Task<
+        Result<(CurrencyLedgerEntry Debit, CurrencyLedgerEntry Credit)>
+    > WriteTransferAsync(
+        Guid broadcasterId,
+        TransferCommand command,
+        Guid? eventId,
+        CancellationToken ct
     )
     {
         if (command.Amount <= 0)
-            return Result.Failure<TransferResultDto>(
+            return Result.Failure<(CurrencyLedgerEntry, CurrencyLedgerEntry)>(
                 "Transfer amount must be positive.",
                 "VALIDATION_FAILED"
             );
         if (command.FromViewerUserId == command.ToViewerUserId)
-            return Result.Failure<TransferResultDto>(
+            return Result.Failure<(CurrencyLedgerEntry, CurrencyLedgerEntry)>(
                 "Cannot transfer to the same account.",
                 "VALIDATION_FAILED"
             );
 
         CurrencyConfig? config = await LoadConfigAsync(broadcasterId, ct);
         if (config is null || !config.IsEnabled)
-            return Result.Failure<TransferResultDto>("Currency is disabled.", "CURRENCY_DISABLED");
-
-        // Retriable unit; both movement events fire only after the transfer has committed.
-        Result<(CurrencyLedgerEntry Debit, CurrencyLedgerEntry Credit)> transferred =
-            await unitOfWork.ExecuteInTransactionAsync(
-                async token =>
-                {
-                    DropUnsavedEntries();
-                    DateTime now = clock.GetUtcNow().UtcDateTime;
-                    CurrencyAccount from = await FindOrOpenAccountAsync(
-                        broadcasterId,
-                        command.FromViewerUserId,
-                        config,
-                        now,
-                        openingReason: null,
-                        token
-                    );
-                    CurrencyAccount to = await FindOrOpenAccountAsync(
-                        broadcasterId,
-                        command.ToViewerUserId,
-                        config,
-                        now,
-                        openingReason: null,
-                        token
-                    );
-
-                    Result<CurrencyLedgerEntry> debit = await AppendAsync(
-                        broadcasterId,
-                        from,
-                        -command.Amount,
-                        CurrencyEntryType.Transfer,
-                        CurrencyLedgerSourceType.Transfer,
-                        to.Id,
-                        config,
-                        null,
-                        null,
-                        command.Reason,
-                        command.ActorUserId,
-                        now,
-                        token
-                    );
-                    if (debit.IsFailure)
-                        return Result.Failure<(CurrencyLedgerEntry, CurrencyLedgerEntry)>(
-                            debit.ErrorMessage,
-                            debit.ErrorCode
-                        );
-
-                    Result<CurrencyLedgerEntry> credit = await AppendAsync(
-                        broadcasterId,
-                        to,
-                        command.Amount,
-                        CurrencyEntryType.Transfer,
-                        CurrencyLedgerSourceType.Transfer,
-                        from.Id,
-                        config,
-                        debit.Value.TenantPosition,
-                        null,
-                        command.Reason,
-                        command.ActorUserId,
-                        now,
-                        token
-                    );
-                    if (credit.IsFailure)
-                        return Result.Failure<(CurrencyLedgerEntry, CurrencyLedgerEntry)>(
-                            credit.ErrorMessage,
-                            credit.ErrorCode
-                        );
-
-                    debit.Value.RelatedEntryId = credit.Value.TenantPosition;
-                    await unitOfWork.SaveChangesAsync(token);
-                    return Result.Success((debit.Value, credit.Value));
-                },
-                ct,
-                shouldCommit: transfer => transfer.IsSuccess
+            return Result.Failure<(CurrencyLedgerEntry, CurrencyLedgerEntry)>(
+                "Currency is disabled.",
+                "CURRENCY_DISABLED"
             );
 
+        // Retriable unit; both movement events fire only after the transfer has committed.
+        return await unitOfWork.ExecuteInTransactionAsync(
+            async token =>
+            {
+                DropUnsavedEntries();
+                DateTime now = clock.GetUtcNow().UtcDateTime;
+                CurrencyAccount from = await FindOrOpenAccountAsync(
+                    broadcasterId,
+                    command.FromViewerUserId,
+                    config,
+                    now,
+                    openingReason: null,
+                    token
+                );
+                CurrencyAccount to = await FindOrOpenAccountAsync(
+                    broadcasterId,
+                    command.ToViewerUserId,
+                    config,
+                    now,
+                    openingReason: null,
+                    token
+                );
+
+                Result<CurrencyLedgerEntry> debit = await AppendAsync(
+                    broadcasterId,
+                    from,
+                    -command.Amount,
+                    CurrencyEntryType.Transfer,
+                    CurrencyLedgerSourceType.Transfer,
+                    to.Id,
+                    config,
+                    relatedEntryId: null,
+                    eventId,
+                    command.Reason,
+                    command.ActorUserId,
+                    now,
+                    token
+                );
+                if (debit.IsFailure)
+                    return Result.Failure<(CurrencyLedgerEntry, CurrencyLedgerEntry)>(
+                        debit.ErrorMessage,
+                        debit.ErrorCode
+                    );
+
+                Result<CurrencyLedgerEntry> credit = await AppendAsync(
+                    broadcasterId,
+                    to,
+                    command.Amount,
+                    CurrencyEntryType.Transfer,
+                    CurrencyLedgerSourceType.Transfer,
+                    from.Id,
+                    config,
+                    debit.Value.TenantPosition,
+                    eventId,
+                    command.Reason,
+                    command.ActorUserId,
+                    now,
+                    token
+                );
+                if (credit.IsFailure)
+                    return Result.Failure<(CurrencyLedgerEntry, CurrencyLedgerEntry)>(
+                        credit.ErrorMessage,
+                        credit.ErrorCode
+                    );
+
+                debit.Value.RelatedEntryId = credit.Value.TenantPosition;
+                await unitOfWork.SaveChangesAsync(token);
+                return Result.Success((debit.Value, credit.Value));
+            },
+            ct,
+            shouldCommit: transfer => transfer.IsSuccess
+        );
+    }
+
+    private async Task<Result<TransferResultDto>> FinishTransferAsync(
+        Guid broadcasterId,
+        Result<(CurrencyLedgerEntry Debit, CurrencyLedgerEntry Credit)> transferred,
+        CancellationToken ct
+    )
+    {
         if (transferred.IsFailure)
         {
             DropUnsavedEntries();

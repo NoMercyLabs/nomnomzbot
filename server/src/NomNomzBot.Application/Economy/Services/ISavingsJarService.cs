@@ -114,6 +114,17 @@ public interface ISavingsJarService
         CancellationToken ct = default
     );
 
+    /// <summary>
+    /// The same withdrawal as <see cref="WithdrawAsync"/>, at most once per <paramref name="eventId"/>: a second
+    /// call pays nothing, leaves the jar as it was and returns ALREADY_RECORDED.
+    /// </summary>
+    Task<Result<JarMovementDto>> WithdrawOnceAsync(
+        Guid broadcasterId,
+        JarWithdrawRequest request,
+        Guid eventId,
+        CancellationToken ct = default
+    );
+
     Task<Result<PagedList<JarMovementDto>>> GetJarHistoryAsync(
         Guid broadcasterId,
         Guid jarId,

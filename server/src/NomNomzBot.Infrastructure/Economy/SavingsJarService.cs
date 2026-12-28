@@ -486,10 +486,24 @@ public sealed class SavingsJarService(
         return Result.Success(ToDto(movement, jarBalanceAfter));
     }
 
-    public async Task<Result<JarMovementDto>> WithdrawAsync(
+    public Task<Result<JarMovementDto>> WithdrawAsync(
         Guid broadcasterId,
         JarWithdrawRequest request,
         CancellationToken ct = default
+    ) => TakeFromJarAsync(broadcasterId, request, eventId: null, ct);
+
+    public Task<Result<JarMovementDto>> WithdrawOnceAsync(
+        Guid broadcasterId,
+        JarWithdrawRequest request,
+        Guid eventId,
+        CancellationToken ct = default
+    ) => TakeFromJarAsync(broadcasterId, request, eventId, ct);
+
+    private async Task<Result<JarMovementDto>> TakeFromJarAsync(
+        Guid broadcasterId,
+        JarWithdrawRequest request,
+        Guid? eventId,
+        CancellationToken ct
     )
     {
         if (request.Amount <= 0)
@@ -543,10 +557,11 @@ public sealed class SavingsJarService(
                 nameof(CurrencyEntryType.JarWithdraw),
                 nameof(CurrencyLedgerSourceType.SavingsJar),
                 request.JarId,
-                EventId: null,
+                eventId,
                 Reason: null,
                 request.ActorUserId,
-                IdempotencyKey: null
+                IdempotencyKey: null,
+                RefuseRepeat: true
             ),
             ct
         );

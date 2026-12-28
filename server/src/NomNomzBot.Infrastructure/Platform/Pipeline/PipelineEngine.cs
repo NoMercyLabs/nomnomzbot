@@ -1067,6 +1067,7 @@ public sealed class PipelineEngine : IPipelineEngine
             ActionResult actionResult;
             try
             {
+                ctx.CurrentStepId = null;
                 actionResult = await ExecuteActionAsync(ctx, step.Action, ct, $"flat:{i}");
             }
             catch (OperationCanceledException)
@@ -1940,6 +1941,7 @@ public sealed class PipelineEngine : IPipelineEngine
         ActionResult actionResult;
         try
         {
+            ctx.CurrentStepId = step.Id;
             actionResult = await ExecuteActionAsync(ctx, action, ct, TreeTtsKey(ctx, step.Id));
         }
         catch (OperationCanceledException)
