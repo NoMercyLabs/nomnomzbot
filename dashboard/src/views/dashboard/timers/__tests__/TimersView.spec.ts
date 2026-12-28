@@ -562,11 +562,9 @@ describe('Triggers and timers page', () => {
     await click(rowOf('Follow reminder'));
     await type(field('Minutes between posts'), '0');
 
-    expect(editor()!.querySelector('[data-timer-problem]')?.textContent).toContain('1 to 1440');
-    expect(buttonByText('Save changes').disabled).toBe(true);
-
     await click(buttonByText('Save changes'));
 
+    expect(editor()!.querySelector('[data-slot="field-error"]')?.textContent).toContain('1 to 1440');
     expect(writes('PUT')).toHaveLength(0);
   });
 

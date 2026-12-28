@@ -19,13 +19,16 @@ import type { ApiFieldProblem } from '@/api/errors';
 import { useRaidRules, useSaveRaidRules, type RaidRules } from '@/api/schedule';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import PanelCard from '@/components/layout/PanelCard.vue';
 import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useCan } from '@/composables/useCan';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { useEditorForm } from '@/composables/useEditorForm';
 import { usePanelState } from '@/composables/usePanelState';
+import { useTouched } from '@/composables/useTouched';
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard';
 import { refusalProblems } from '@/lib/errors';
 import CategoryPicker from '@/views/dashboard/stream/CategoryPicker.vue';
@@ -73,6 +76,14 @@ const { form, dirtyCount, failure, submit, saveToLeave, discard } = useEditorFor
     }
   },
 });
+
+const { check } = useTouched();
+
+function saveRules(): void {
+  if (!check()) return;
+
+  submit();
+}
 
 const draft = computed<RaidRules | null>(() => form.value.rules);
 const dirty = computed<boolean>(() => dirtyCount.value > 0);
@@ -292,19 +303,21 @@ function addStep(): void {
             class="flex flex-wrap items-center gap-2"
             data-viewer-band
           >
-            <Input
-              v-model.number="band.min"
-              type="number"
-              class="w-24"
-              :aria-label="t('dashboard.stream.raids.min')"
-            />
+            <Field class="w-24">
+              <NumberInput
+                v-model="band.min"
+                :min="0"
+                :aria-label="t('dashboard.stream.raids.min')"
+              />
+            </Field>
             <span class="text-sm">{{ t("dashboard.stream.raids.to") }}</span>
-            <Input
-              v-model.number="band.max"
-              type="number"
-              class="w-24"
-              :aria-label="t('dashboard.stream.raids.max')"
-            />
+            <Field class="w-24">
+              <NumberInput
+                v-model="band.max"
+                :min="0"
+                :aria-label="t('dashboard.stream.raids.max')"
+              />
+            </Field>
             <span class="text-sm">{{ t("dashboard.stream.raids.viewersGive") }}</span>
             <PointsControl
               v-model="band.weight"
@@ -362,12 +375,13 @@ function addStep(): void {
             data-recency-step
           >
             <span class="text-sm">{{ t("dashboard.stream.raids.raidedLessThan") }}</span>
-            <Input
-              v-model.number="step.withinDays"
-              type="number"
-              class="w-20"
-              :aria-label="t('dashboard.stream.raids.withinDays')"
-            />
+            <Field class="w-20">
+              <NumberInput
+                v-model="step.withinDays"
+                :min="0"
+                :aria-label="t('dashboard.stream.raids.withinDays')"
+              />
+            </Field>
             <span class="text-sm">{{ t("dashboard.stream.raids.daysAgoGives") }}</span>
             <PointsControl
               v-model="step.weight"
@@ -490,7 +504,7 @@ function addStep(): void {
         :variant="dirty ? 'default' : 'outline'"
         :loading="save.isPending.value"
         :disabled-reason="dirty ? undefined : $t('common.off.noChanges')"
-        @click="submit"
+        @click="saveRules"
       >
         {{ t("dashboard.stream.raids.save") }}
       </Button>

@@ -15,7 +15,7 @@ import { computed, ref, useId, useTemplateRef } from 'vue';
 
 import { Button } from '@/components/ui/button';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import { keysOf, oneOf } from '@/lib/array';
 import { wholeCanvas } from '@/lib/canvas/box';
 import { HANDLE_CURSORS, handlePoint, HANDLES, type Handle, snapResize } from '@/lib/canvas/resize';
@@ -251,10 +251,10 @@ function handleStyle(handle: Handle): Record<string, string> {
         <FieldLabel :for="`${id}-${row.name}`" class="text-xs text-muted-foreground">
           {{ row.label }}
         </FieldLabel>
-        <Input
+        <NumberInput
           :id="`${id}-${row.name}`"
-          type="number"
-          :model-value="typeof row.value === 'number' ? String(row.value) : ''"
+          optional
+          :model-value="typeof row.value === 'number' ? row.value : ''"
           :placeholder="row.placeholder"
           @change="typed(row.name, $event)"
         />

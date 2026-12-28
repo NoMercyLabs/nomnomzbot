@@ -24,6 +24,7 @@ import {
 import type { Category } from '@/api/stream';
 import FormDialog from '@/components/layout/FormDialog.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import {
   Field,
   FieldInfo,
@@ -152,9 +153,6 @@ function submit(): void {
     :description="t('dashboard.stream.schedule.segmentHint')"
     :action="t('dashboard.stream.schedule.saveSegment')"
     :pending="pending"
-    :disabled-reason="valid
-      ? undefined
-      : t(startTime === '' ? 'common.off.fillIn' : 'common.off.fixFields')"
     :error="failure"
     @submit="submit"
   >
@@ -170,6 +168,7 @@ function submit(): void {
         v-model="startTime"
         type="datetime-local"
         :disabled="startFixed"
+        required
       />
     </Field>
     <Field>
@@ -179,10 +178,10 @@ function submit(): void {
           {{ t('dashboard.stream.schedule.durationRange', { min: MIN_MINUTES, max: MAX_MINUTES }) }}
         </FieldInfo>
       </FieldLabel>
-      <Input
+      <NumberInput
         id="segment-duration"
         v-model="duration"
-        type="number"
+        as-text
         :min="MIN_MINUTES"
         :max="MAX_MINUTES"
       />

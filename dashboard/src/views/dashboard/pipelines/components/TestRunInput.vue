@@ -138,20 +138,23 @@ function setValue(definition: PipelineInput, event: Event): void {
     :title="$t('dashboard.pipelines.workbench.run.inputDialog.title')"
     :description="$t('dashboard.pipelines.workbench.run.inputDialog.description')"
     :action="$t('dashboard.pipelines.workbench.run.inputDialog.action')"
-    :disabled-reason="cannotRun
-      ? $t(Object.values(invalid).some(Boolean) ? 'common.off.fixFields' : 'common.off.fillIn')
-      : undefined"
     @submit="submit"
   >
     <div class="flex flex-col gap-3">
-      <Field v-for="definition in definitions" :key="definition.name">
+      <Field
+        v-for="definition in definitions"
+        :key="definition.name"
+        :error="invalid[definition.name]
+          ? $t('dashboard.pipelines.workbench.inputs.wrongType')
+          : undefined"
+      >
         <FieldLabel :for="`run-${definition.name}`">
           {{ definition.name }}
         </FieldLabel>
         <Input :id="`run-${definition.name}`"
                :data-run-input-name="definition.name"
                :model-value="shown(definition)"
-               :aria-invalid="invalid[definition.name] || undefined"
+               :required="definition.required"
                @change="setValue(definition, $event)"
         />
         <FieldInfo>

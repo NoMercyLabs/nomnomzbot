@@ -163,13 +163,16 @@ function defaultText(input: PipelineInput): string {
                @change="change(index, { description: text($event) })"
         />
       </Field>
-      <Field>
+      <Field
+        :error="invalidDefaults[index]
+          ? $t('dashboard.pipelines.workbench.inputs.wrongType')
+          : undefined"
+      >
         <FieldLabel :for="`input-default-${index}`">{{ $t('dashboard.pipelines.workbench.inputs.default') }}</FieldLabel>
         <Input :id="`input-default-${index}`"
                data-input-default
                :model-value="defaultText(input)"
                :disabled="readOnly || input.required"
-               :aria-invalid="invalidDefaults[index] || undefined"
                @change="setDefault(index, text($event))"
         />
         <FieldInfo>{{ $t('dashboard.pipelines.workbench.inputs.defaultHelp') }}</FieldInfo>

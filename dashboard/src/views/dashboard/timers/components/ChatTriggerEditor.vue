@@ -22,6 +22,7 @@ import PanelCard from '@/components/layout/PanelCard.vue';
 import ReplyDeliveryField from '@/components/layout/ReplyDeliveryField.vue';
 import ReplyModeField from '@/components/layout/ReplyModeField.vue';
 import LabeledSwitch from '@/components/layout/LabeledSwitch.vue';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import TemplateField from '@/components/layout/TemplateField.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
@@ -35,6 +36,7 @@ import {
 } from '@/components/ui/select';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { providePendingSaves } from '@/composables/usePendingSaves';
+import { useTouched } from '@/composables/useTouched';
 import { errorText } from '@/lib/errors';
 import { emptyReaction } from '@/lib/reactionTarget';
 
@@ -67,9 +69,7 @@ const unsaved = computed<string>(() =>
     : t('dashboard.timers.editor.unsaved', { count: dirtyCount.value }),
 );
 
-function setCooldown(value: string | number): void {
-  draft.value.cooldownSeconds = Number(value);
-}
+const { check } = useTouched();
 
 // A refusal speaks about the reaction it saw; another pick makes it stale.
 watch([() => draft.value.mode, () => draft.value.target], (): void => {
@@ -77,7 +77,7 @@ watch([() => draft.value.mode, () => draft.value.target], (): void => {
 });
 
 async function save(): Promise<void> {
-  if (dirtyCount.value === 0) return;
+  if (dirtyCount.value === 0 || !check()) return;
 
   const empty = emptyReaction(draft.value.mode, draft.value.target);
 
@@ -212,14 +212,11 @@ function remove(): void {
             <FieldLabel for="trigger-cooldown">{{ $t('dashboard.timers.triggers.editor.cooldown') }}</FieldLabel>
             <FieldInfo>{{ $t('dashboard.timers.triggers.editor.cooldownHelp') }}</FieldInfo>
           </div>
-          <Input
+          <NumberInput
             id="trigger-cooldown"
-            type="number"
-            min="0"
-            step="1"
+            v-model="draft.cooldownSeconds"
+            :min="0"
             :aria-label="$t('dashboard.timers.triggers.editor.cooldown')"
-            :model-value="draft.cooldownSeconds"
-            @update:model-value="setCooldown"
           />
         </Field>
 

@@ -115,6 +115,7 @@
         "ttsBlocks": {
           "editBlocks": "Blokken bewerken",
           "editJson": "JSON of sjabloon bewerken",
+          "wrongJson": "Dit is geen lijst met blokken. Herstel de JSON om het als blokken te bewerken.",
           "block": "Blok {number}",
           "remove": "Verwijderen",
           "pause": "Pauze (ms)",
@@ -383,6 +384,7 @@
           "default": "Standaardwaarde",
           "defaultHelp": "Optionele invoer kan een standaardwaarde hebben. Gebruik JSON voor getallen, booleans, lijsten en objecten.",
           "runHelp": "Gebruik JSON voor getallen, booleans, lijsten en objecten.",
+          "wrongType": "Dit past niet bij het type. Gebruik JSON, zoals 5, true of [1, 2].",
           "types": { "text": "Tekst", "number": "Getal", "boolean": "Boolean", "list": "Lijst", "object": "Object" }
         },
         "save": "Opslaan",

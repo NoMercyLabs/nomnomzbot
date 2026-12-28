@@ -13,6 +13,7 @@ import { computed, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import type { JsonValue } from '@/lib/json';
+import NumberInput from '@/components/layout/NumberInput.vue';
 import { Button } from '@/components/ui/button';
 import { Field, FieldInfo, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -105,13 +106,19 @@ function commitRaw(): void {
         {{ t(rawMode ? `${page}.editBlocks` : `${page}.editJson`) }}
       </Button>
     </div>
-    <Textarea
+    <Field
       v-if="rawMode || blocks === null"
-      :id="id"
-      v-model="raw"
-      rows="6"
-      @change="commitRaw"
-    />
+      :error="blocks === null
+        ? t(`${page}.wrongJson`)
+        : undefined"
+    >
+      <Textarea
+        :id="id"
+        v-model="raw"
+        rows="6"
+        @change="commitRaw"
+      />
+    </Field>
     <div v-else class="space-y-4">
       <div v-for="(block, index) in blocks" :key="index" class="space-y-3 border-t pt-4">
         <div class="flex items-center justify-between">
@@ -122,11 +129,10 @@ function commitRaw(): void {
         </div>
         <Field v-if="'pause' in block" class="gap-1.5">
           <FieldLabel :for="`${id}-pause-${index}`">{{ t(`${page}.pause`) }}</FieldLabel>
-          <Input :id="`${id}-pause-${index}`"
-                 type="number"
-                 min="0"
-                 :model-value="String(block.pause ?? '')"
-                 @change="editNumber(index, 'pause', $event)"
+          <NumberInput :id="`${id}-pause-${index}`"
+                       :min="0"
+                       :model-value="Number(block.pause ?? 0)"
+                       @update:model-value="edit(index, 'pause', $event)"
           />
         </Field>
         <template v-else>
@@ -135,9 +141,18 @@ function commitRaw(): void {
             <Textarea :id="`${id}-text-${index}`" :model-value="String(block.text ?? '')" rows="2" @change="editText(index, 'text', $event)" />
           </Field>
           <div class="grid grid-cols-2 gap-3">
-            <Field v-for="name in ['voice', 'rate', 'pitch', 'volume', 'breakAfterMs']" :key="name" class="gap-1.5">
+            <Field v-for="name in ['voice', 'rate', 'pitch', 'volume']" :key="name" class="gap-1.5">
               <FieldLabel :for="`${id}-${name}-${index}`">{{ t(`${page}.${name}`) }}</FieldLabel>
-              <Input :id="`${id}-${name}-${index}`" :type="name === 'breakAfterMs' ? 'number' : 'text'" :model-value="String(block[name] ?? '')" @change="name === 'breakAfterMs' ? editNumber(index, name, $event) : editText(index, name, $event)" />
+              <Input :id="`${id}-${name}-${index}`" :model-value="String(block[name] ?? '')" @change="editText(index, name, $event)" />
+            </Field>
+            <Field class="gap-1.5">
+              <FieldLabel :for="`${id}-breakAfterMs-${index}`">{{ t(`${page}.breakAfterMs`) }}</FieldLabel>
+              <NumberInput :id="`${id}-breakAfterMs-${index}`"
+                           optional
+                           :min="0"
+                           :model-value="typeof block.breakAfterMs === 'number' ? block.breakAfterMs : ''"
+                           @change="editNumber(index, 'breakAfterMs', $event)"
+              />
             </Field>
           </div>
           <Field class="gap-1.5">

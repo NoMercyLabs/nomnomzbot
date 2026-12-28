@@ -85,8 +85,6 @@
         "messagesPlaceholder": "Tijd om water te drinken en te rekken, chat!",
         "interval": "Minuten tussen berichten",
         "intervalHelp": "Standaard {minutes}. De timer wacht zo lang tussen berichten.",
-        "intervalProblem": "Gebruik een heel getal van {minMinutes} tot {maxMinutes} minuten.",
-        "activityProblem": "Gebruik een heel getal van 0 tot {maxActivity} chatregels.",
         "activity": "Benodigde chatregels",
         "activityHelp": "Standaard {lines}. De timer wacht tot de chat zoveel nieuwe regels heeft sinds zijn laatste bericht.",
         "once": "Eenmalig plaatsen",
@@ -120,7 +118,6 @@
         "title": "Nieuwe timer",
         "description": "Kies een naam, wat de timer zegt en hoe vaak hij plaatst.",
         "namePlaceholder": "Volg-herinnering",
-        "nameRequired": "Geef de timer een naam.",
         "messageRequired": "Schrijf minstens een bericht.",
         "targetRequired": "Kies het commando, de actie of de pipeline die de timer uitvoert.",
         "create": "Timer maken"
