@@ -11,27 +11,32 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Engagement.Services;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
+using NomNomzBot.Application.Platform.Services;
+using NomNomzBot.Application.Quotes.Services;
 using NomNomzBot.Domain.Chat.Events;
 using NomNomzBot.Domain.Moderation.SpamDefense;
 using NomNomzBot.Infrastructure.Moderation;
 using NomNomzBot.Infrastructure.Moderation.EventHandlers;
 using NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
 using NomNomzBot.Infrastructure.Platform.Persistence;
+using NomNomzBot.Infrastructure.Sandbox;
 
 namespace NomNomzBot.Api.Tests.StreamerSettings;
 
 /// <summary>
-/// One safety setting of a streamer: how the dashboard reads and saves it, which rows it stores for a channel,
-/// and what the bot itself does with it in a chat.
+/// One setting of a streamer: how the dashboard reads and saves it, which rows it stores for a channel,
+/// and what the bot itself does with it in a chat. A path from the root names no channel.
 /// </summary>
 internal sealed record SafetySetting(
     string Name,
     string Path,
     HttpMethod SaveMethod,
-    object Body,
+    object? Body,
     string SavedMark,
     Func<AppDbContext, Guid, Task<int>> CountRows,
     Func<IServiceProvider, Guid, Task<bool>> BotApplies
@@ -41,6 +46,11 @@ internal sealed record SafetySetting(
     private const string BlockedWord = "sharedblockedword";
     private const int AgeGateDays = 12;
     private const int LadderTimeoutSeconds = 77;
+    private const string QuoteText = "shared quote";
+    private const int StreakMilestone = 41;
+    private const string VoiceWord = "sharedword";
+    private const string FeatureKey = "use_link_preview";
+    private const string ApprovedHost = "hooks.example.com";
 
     public static IReadOnlyList<SafetySetting> All { get; } =
     [
@@ -162,9 +172,121 @@ internal sealed record SafetySetting(
                     .GetRequiredService<ViewerContentPurgeSettings>()
                     .PurgeOnTimeoutAsync(channel)
         ),
+        new(
+            "quotes",
+            "/api/v1/quotes",
+            HttpMethod.Post,
+            new { Text = QuoteText },
+            QuoteText,
+            (db, channel) =>
+                db.Quotes.IgnoreQueryFilters().CountAsync(row => row.BroadcasterId == channel),
+            async (services, channel) =>
+                await services.GetRequiredService<IQuoteService>().GetAsync(channel, 1)
+                    is { IsSuccess: true, Value.Text: QuoteText }
+        ),
+        new(
+            "engagement",
+            "/api/v1/engagement/config",
+            HttpMethod.Put,
+            new
+            {
+                FirstTimeChatterEnabled = true,
+                ReturningChatterEnabled = false,
+                WatchStreakEnabled = false,
+                StreakMilestones = new[] { StreakMilestone },
+                GreetCooldownSeconds = 0,
+            },
+            "[41]",
+            (db, channel) =>
+                db
+                    .EngagementConfigs.IgnoreQueryFilters()
+                    .CountAsync(row => row.BroadcasterId == channel),
+            GreetsFirstTimeChatterAsync
+        ),
+        new(
+            "voice triggers",
+            "voice-triggers",
+            HttpMethod.Post,
+            new { Word = VoiceWord, CooldownSeconds = 0 },
+            VoiceWord,
+            (db, channel) =>
+                db
+                    .VoiceTriggers.IgnoreQueryFilters()
+                    .CountAsync(row => row.BroadcasterId == channel),
+            async (services, channel) =>
+                await services
+                    .GetRequiredService<IVoiceTriggerService>()
+                    .ReportAsync(channel, VoiceWord)
+                    is { IsSuccess: true, Value.Fired: true }
+        ),
+        new(
+            "features",
+            "features",
+            HttpMethod.Post,
+            null,
+            // Only a switch that somebody turned on has a time of turning on.
+            "\"enabledAt\":\"",
+            (db, channel) =>
+                db
+                    .ChannelFeatures.IgnoreQueryFilters()
+                    .CountAsync(row => row.BroadcasterId == channel),
+            (services, channel) =>
+                services
+                    .GetRequiredService<IFeatureService>()
+                    .IsFeatureEnabledAsync(channel.ToString(), FeatureKey)
+        )
+        {
+            SavePath = $"features/{FeatureKey}/toggle",
+        },
+        new(
+            "approved hosts",
+            "egress-allowlist",
+            HttpMethod.Post,
+            new { Host = ApprovedHost },
+            ApprovedHost,
+            (db, channel) =>
+                db
+                    .HttpEgressAllowlists.IgnoreQueryFilters()
+                    .CountAsync(row => row.BroadcasterId == channel),
+            (services, channel) =>
+                EgressHostAllowlist.IsHostAllowedAsync(
+                    services.GetRequiredService<AppDbContext>(),
+                    channel,
+                    ApprovedHost,
+                    CancellationToken.None
+                )
+        ),
     ];
 
+    /// <summary>Where a save goes, for a setting that is not saved where it is read.</summary>
+    public string SavePath { get; init; } = Path;
+
     public static SafetySetting Named(string name) => All.Single(setting => setting.Name == name);
+
+    private static async Task<bool> GreetsFirstTimeChatterAsync(
+        IServiceProvider services,
+        Guid channel
+    )
+    {
+        await services
+            .GetRequiredService<IEngagementService>()
+            .OnChatActivityAsync(
+                channel,
+                new(
+                    StreamerSettingsHost.Stranger,
+                    "viewer-1",
+                    "Viewer",
+                    "session-1",
+                    DateTime.UtcNow
+                )
+            );
+        return await services
+            .GetRequiredService<AppDbContext>()
+            .ViewerEngagementStates.IgnoreQueryFilters()
+            .AnyAsync(row =>
+                row.BroadcasterId == channel && row.LastGreetedStreamSessionId == "session-1"
+            );
+    }
 
     private static Task<int> CountRulesAsync(AppDbContext db, Guid channel) =>
         db

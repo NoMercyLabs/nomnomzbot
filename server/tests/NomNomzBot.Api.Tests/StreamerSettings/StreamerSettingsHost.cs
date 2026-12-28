@@ -14,11 +14,15 @@ using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NomNomzBot.Api.Tests.Authentication;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
+using NomNomzBot.Application.Abstractions.RateLimiting;
 using NomNomzBot.Application.Abstractions.Templating;
+using NomNomzBot.Application.Assets.Services;
 using NomNomzBot.Application.Chat.Services;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.EventStore;
 using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Identity.Services;
 using NomNomzBot.Application.Moderation.Services;
@@ -26,10 +30,12 @@ using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Infrastructure.Content.Identity;
+using NomNomzBot.Infrastructure.EventStore;
 using NomNomzBot.Infrastructure.Moderation;
 using NomNomzBot.Infrastructure.Moderation.EventHandlers;
 using NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
 using NomNomzBot.Infrastructure.Platform.Persistence;
+using NomNomzBot.Infrastructure.Platform.RateLimiting;
 using NSubstitute;
 
 namespace NomNomzBot.Api.Tests.StreamerSettings;
@@ -77,8 +83,17 @@ internal sealed class StreamerSettingsHost : IAsyncDisposable
     )
     {
         string token = (await _host.LoginAsync(caller, loginChannelId ?? channelId)).AccessToken;
-        using HttpRequestMessage request = new(method, $"/api/v1/channels/{channelId}/{path}");
+        // A path from the root names no channel: the dashboard sends the selected one in a header.
+        bool fromRoot = path.StartsWith('/');
+        string url = fromRoot switch
+        {
+            true => path,
+            false => $"/api/v1/channels/{channelId}/{path}",
+        };
+        using HttpRequestMessage request = new(method, url);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (fromRoot)
+            request.Headers.Add("X-Channel-Id", channelId.ToString());
         if (body is not null)
             request.Content = JsonContent.Create(body);
         return await _host.Client.SendAsync(request);
@@ -125,6 +140,11 @@ internal sealed class StreamerSettingsHost : IAsyncDisposable
         services.AddScoped<StaffMessageEchoes>();
         services.AddScoped<OperatorModeratedSenders>();
         services.AddSingleton<IAutoModRuleCache, AutoModRuleCache>();
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<ITenantSequenceAllocator, TenantSequenceAllocator>();
+        services.AddSingleton<ICooldownManager, CooldownManager>();
+        services.AddSingleton(Substitute.For<IChannelAssetStore>());
+        services.AddSingleton(Substitute.For<IPipelineStepReferenceScanner>());
 
         // The platforms accept every message the bot removes.
         ITwitchModerationApi twitch = Substitute.For<ITwitchModerationApi>();
