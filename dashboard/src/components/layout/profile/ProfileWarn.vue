@@ -18,7 +18,8 @@ import { toast } from 'vue-sonner';
 import { useWarn } from '@/api/people';
 import { claimError } from '@/lib/errors';
 import FormDialog from '@/components/layout/FormDialog.vue';
-import { Field, FieldCount, FieldError, FieldLabel } from '@/components/ui/field';
+import { submitForm } from '@/components/layout/submitForm';
+import { Field, FieldCount, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import type { PersonRef } from '@/lib/person';
@@ -33,28 +34,18 @@ const { channelId } = useCurrentChannel();
 const warn = useWarn(channelId);
 
 const reason = ref('');
-const tried = ref(false);
 const serverError = ref<string | undefined>(undefined);
 
 const trimmed = computed(() => reason.value.trim());
-const reasonError = computed(() => {
-  if (!tried.value || trimmed.value.length > 0)
-    return null;
-
-  return t('profile.warn.reasonNeeded');
-});
 
 watch(open, (isOpen: boolean) => {
   if (!isOpen) return;
 
   reason.value = '';
-  tried.value = false;
   serverError.value = undefined;
 });
 
 async function send(): Promise<void> {
-  tried.value = true;
-
   if (trimmed.value.length === 0) return;
 
   serverError.value = undefined;
@@ -81,7 +72,7 @@ async function send(): Promise<void> {
     :error="serverError"
     @submit="send"
   >
-    <Field :data-invalid="reasonError ? true : undefined">
+    <Field :error="trimmed === '' ? $t('profile.warn.reasonNeeded') : undefined">
       <div class="flex items-center gap-1.5">
         <FieldLabel for="profile-warn-reason">{{ $t('profile.warn.reason') }}</FieldLabel>
         <FieldCount :value="reason" :max="REASON_MAX" />
@@ -92,10 +83,8 @@ async function send(): Promise<void> {
         data-profile-warn-reason
         rows="3"
         :maxlength="REASON_MAX"
-        :aria-invalid="reasonError ? true : undefined"
-        @keydown.enter.ctrl.prevent="send"
+        @keydown.enter.ctrl.prevent="submitForm"
       />
-      <FieldError v-if="reasonError">{{ reasonError }}</FieldError>
     </Field>
   </FormDialog>
 </template>

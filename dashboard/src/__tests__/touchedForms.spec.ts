@@ -29,12 +29,7 @@ const sharedParts = [
 ] as const satisfies readonly string[];
 
 const withoutTouched = [
-  'components/code-editor/EditorFileList.vue',
-  'components/code-editor/preview/PreviewStageBar.vue',
   'components/layout/TargetPicker.vue',
-  'components/layout/profile/ProfileNoteEdit.vue',
-  'components/layout/profile/ProfileWarn.vue',
-  'components/spam/SpamSettingsForm.vue',
   'views/dashboard/catalog/components/CatalogDialogs.vue',
   'views/dashboard/chat/components/ChatComposer.vue',
   'views/dashboard/chat/components/ModToolsPanel.vue',

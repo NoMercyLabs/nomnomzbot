@@ -17,6 +17,7 @@ import { toast } from 'vue-sonner';
 
 import { useSendOperatorNotice } from '@/api/adminNotices';
 import FormDialog from '@/components/layout/FormDialog.vue';
+import { submitForm } from '@/components/layout/submitForm';
 import { Field, FieldCount, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { errorText } from '@/lib/errors';
@@ -40,11 +41,6 @@ watch(open, (isOpen: boolean) => {
   text.value = '';
   failure.value = undefined;
 });
-
-// Ctrl+Enter goes through the form, so an empty notice says why under its field.
-function submitForm(event: KeyboardEvent): void {
-  if (event.target instanceof HTMLTextAreaElement) event.target.form?.requestSubmit();
-}
 
 async function send(): Promise<void> {
   if (trimmed.value === '' || notice.isPending.value) return;

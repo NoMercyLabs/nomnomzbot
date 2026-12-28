@@ -29,7 +29,9 @@ import SoundIcon from '~icons/nnz/volume-two';
 import ConfirmDialog from '@/components/layout/ConfirmDialog.vue';
 import IconAction from '@/components/layout/IconAction.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
+import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { useTouched } from '@/composables/useTouched';
 import { fileTreeRows, foldersOf } from './file-tree';
 import { mediaKindOf } from './media-file';
 
@@ -72,6 +74,7 @@ const { t } = useI18n();
 const naming = ref<Naming | null>(null);
 const typed = ref<string>('');
 const refusal = ref<string>('');
+const { check } = useTouched();
 const deleting = ref<string | null>(null);
 // The folders the viewer closed; every other folder is open.
 const closed = ref<ReadonlySet<string>>(new Set<string>());
@@ -176,7 +179,7 @@ function stopNaming(): void {
   refusal.value = '';
 }
 
-function commitName(): void {
+async function commitName(): Promise<void> {
   const current = naming.value;
 
   if (!current) return;
@@ -198,7 +201,13 @@ function commitName(): void {
 
     if (refusal.value === '') {
       stopNaming();
+
+      return;
     }
+
+    // Enter was the person's save, so the name field says at once why it was refused.
+    await nextTick();
+    check();
 
     return;
   }
@@ -209,7 +218,7 @@ function commitName(): void {
 function onNameKey(event: KeyboardEvent): void {
   if (event.key === 'Enter') {
     event.preventDefault();
-    commitName();
+    void commitName();
   } else if (event.key === 'Escape') {
     event.preventDefault();
     stopNaming();
@@ -271,17 +280,21 @@ function confirmDelete(): void {
           class="group flex flex-wrap items-center rounded-md hover:bg-muted"
           :data-drop-folder="foldersOf(row.path).at(-1) ?? ''"
         >
-          <Input
+          <Field
             v-if="naming?.kind === 'rename' && naming.path === row.path"
-            :ref="focusField"
-            v-model="typed"
-            class="h-8 basis-full text-sm"
-            :aria-label="$t('codeEditor.labels.renameFilePath', { path: row.path })"
-            :aria-invalid="refusal !== '' || undefined"
-            data-editor-file-name
-            @keydown="onNameKey"
-            @blur="stopNaming"
-          />
+            class="basis-full gap-1"
+            :error="refusal || undefined"
+          >
+            <Input
+              :ref="focusField"
+              v-model="typed"
+              class="h-8 text-sm"
+              :aria-label="$t('codeEditor.labels.renameFilePath', { path: row.path })"
+              data-editor-file-name
+              @keydown="onNameKey"
+              @blur="stopNaming"
+            />
+          </Field>
           <template v-else>
             <button
               type="button"
@@ -317,28 +330,21 @@ function confirmDelete(): void {
               </IconAction>
             </span>
           </template>
-          <p
-            v-if="refusal && naming?.kind === 'rename' && naming.path === row.path"
-            role="alert"
-            class="basis-full px-2 pt-1 text-xs text-destructive"
-          >
-            {{ refusal }}
-          </p>
         </li>
       </template>
       <li v-if="naming?.kind === 'new'">
-        <Input
-          :ref="focusField"
-          v-model="typed"
-          class="h-8 text-sm"
-          :placeholder="$t('codeEditor.labels.newFilePath')"
-          :aria-label="$t('codeEditor.labels.newFilePath')"
-          :aria-invalid="refusal !== '' || undefined"
-          data-editor-file-name
-          @keydown="onNameKey"
-          @blur="stopNaming"
-        />
-        <p v-if="refusal" role="alert" class="px-2 pt-1 text-xs text-destructive">{{ refusal }}</p>
+        <Field class="gap-1" :error="refusal || undefined">
+          <Input
+            :ref="focusField"
+            v-model="typed"
+            class="h-8 text-sm"
+            :placeholder="$t('codeEditor.labels.newFilePath')"
+            :aria-label="$t('codeEditor.labels.newFilePath')"
+            data-editor-file-name
+            @keydown="onNameKey"
+            @blur="stopNaming"
+          />
+        </Field>
       </li>
     </ul>
     <p v-if="adding" role="status" class="m-0 px-2 text-xs text-muted-foreground">
