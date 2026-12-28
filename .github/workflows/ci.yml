@@ -357,6 +357,13 @@ jobs:
         if: matrix.part == 'checks'
         run: node ../scripts/list-sort-check.mjs
 
+      # A browser test file that no job names is never run, so nobody sees it break.
+      - name: Browser test files check
+        if: matrix.part == 'checks'
+        run: |
+          node --test ../scripts/e2e-named-check.test.mjs
+          node ../scripts/e2e-named-check.mjs
+
       - name: Unit tests
         if: matrix.part == 'unit'
         run: npx vitest run --shard=${{ matrix.shard }}
@@ -380,12 +387,17 @@ jobs:
         if: matrix.part == 'browser'
         env:
           E2E_BUILT: '1'
-        run: npx playwright test e2e/code-editor-keys.spec.ts e2e/code-editor-broken-code.spec.ts e2e/code-editor-strict-rules.spec.ts e2e/code-editor-type-checking.spec.ts e2e/code-editor-syntax-and-problems.spec.ts e2e/code-editor-window.spec.ts e2e/code-editor-test-run.spec.ts e2e/code-editor-preview.spec.ts e2e/code-editor-fire-bar.spec.ts e2e/code-editor-history-and-files.spec.ts e2e/code-editor-splitter.spec.ts e2e/code-editor-sdk-reference.spec.ts e2e/monaco-volar.spec.ts --project=chromium --reporter=line --shard=${{ matrix.shard }}
+        run: npx playwright test e2e/code-editor-keys.spec.ts e2e/code-editor-broken-code.spec.ts e2e/code-editor-strict-rules.spec.ts e2e/code-editor-type-checking.spec.ts e2e/code-editor-syntax-and-problems.spec.ts e2e/code-editor-window.spec.ts e2e/code-editor-test-run.spec.ts e2e/code-editor-preview.spec.ts e2e/code-editor-fire-bar.spec.ts e2e/code-editor-history-and-files.spec.ts e2e/code-editor-splitter.spec.ts e2e/code-editor-sdk-reference.spec.ts e2e/code-editor-add-files.spec.ts e2e/code-editor-context-menu.spec.ts e2e/code-editor-library-suggestions.spec.ts e2e/code-editor-preview-drop-pack.spec.ts e2e/code-editor-preview-look.spec.ts e2e/code-editor-preview-settings.spec.ts e2e/code-editor-preview-stage.spec.ts e2e/code-editor-settings.spec.ts e2e/code-editor-tool-windows.spec.ts e2e/monaco-volar.spec.ts --project=chromium --reporter=line --shard=${{ matrix.shard }}
 
       # Board layout in a real browser: jsdom measures no boxes, so a panel cut off by a short window shows only here.
-      - name: Layout browser tests
+      # Split over the two shards by the time each file takes, so both browser legs end at about the same time.
+      - name: Layout browser tests (first half)
         if: matrix.part == 'browser' && matrix.shard == '1/2'
-        run: npx playwright test e2e/board-fit.spec.ts e2e/stream-player.spec.ts e2e/output-row-fit.spec.ts e2e/back-history.spec.ts e2e/phone-width.spec.ts e2e/summary-row-fit.spec.ts e2e/chat-layout.spec.ts e2e/chat-composer-phone.spec.ts e2e/chat-edges.spec.ts e2e/chat-people.spec.ts e2e/recap-export.spec.ts e2e/overlay-corners.spec.ts e2e/overlay-anchors.spec.ts e2e/bot-guide.spec.ts --project=chromium --reporter=line
+        run: npx playwright test e2e/board-fit.spec.ts e2e/stream-player.spec.ts e2e/output-row-fit.spec.ts e2e/back-history.spec.ts e2e/summary-row-fit.spec.ts e2e/chat-layout.spec.ts e2e/chat-edges.spec.ts e2e/chat-people.spec.ts e2e/recap-export.spec.ts e2e/overlay-corners.spec.ts e2e/overlay-anchors.spec.ts e2e/header-notices.spec.ts e2e/now-playing-fit.spec.ts e2e/page-faults.spec.ts --project=chromium --reporter=line
+
+      - name: Layout browser tests (second half)
+        if: matrix.part == 'browser' && matrix.shard == '2/2'
+        run: npx playwright test e2e/phone-width.spec.ts e2e/chat-composer-phone.spec.ts e2e/bot-guide.spec.ts --project=chromium --reporter=line
 
       # Presses the buttons of every page and measures what opens or changes, at a low window and at a phone.
       - name: Press every page
