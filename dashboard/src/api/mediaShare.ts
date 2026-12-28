@@ -156,12 +156,13 @@ export function useReorderMediaShare(
 }
 
 // What the media share overlay last reported: read on load, then kept fresh by the realtime event.
-export type MediaSharePlayerState = {
+type WirePlayerState = components['schemas']['MediaPlayerState'];
+
+export type MediaSharePlayerState = Pick<
+  WirePlayerState,
+  'requestId' | 'title' | 'sharerName' | 'thumbnailUrl'
+> & {
   state: 'idle' | 'playing' | 'paused' | 'ended' | 'error';
-  requestId: string | null;
-  title: string | null;
-  sharerName: string | null;
-  thumbnailUrl: string | null;
   positionSeconds: number;
   durationSeconds: number;
   volume: number;
