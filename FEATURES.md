@@ -498,7 +498,7 @@ From `commands-pipelines.md` §6, `pipeline-control-flow.md`:
 
 - **Chat/moderation/community:** `send_message`, `send_reply`, `announce`, `delete_message`, `timeout`,
   `ban`, `shoutout`, `permit`, `unpermit`, `post_quote`, `pick_from_list`, `set_pronoun`,
-  `submit_media`.
+  `submit_media`, `report_viewer`.
 - **State/economy/games/giveaways/rewards:** `set_variable`, `set_counter`, `adjust_counter`,
   `set_viewer_data`, `adjust_viewer_data`, `clear_viewer_data`, `check_balance`, `grant_currency`,
   `deduct_currency`, `adjust_currency`, `transfer_currency`, `freeze_wallet`, `refund_purchase`,

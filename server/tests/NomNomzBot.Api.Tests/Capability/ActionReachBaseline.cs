@@ -19,7 +19,7 @@ namespace NomNomzBot.Api.Tests.Capability;
 public static class ActionReachBaseline
 {
     /// <summary>The number of missing steps. Lower it with each step that is built; never raise it.</summary>
-    public const int MissingStepCeiling = 4;
+    public const int MissingStepCeiling = 3;
 
     private static readonly ActionReach Setup = ActionReach.Without(NoStepReason.AccountSetup);
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
@@ -231,7 +231,7 @@ public static class ActionReachBaseline
             { "POST moderation/nuke", Many },
             { "POST moderation/nuke/confirmation", Many },
             { "POST moderation/nuke/{}/revert", Many },
-            { "POST moderation/reports", Missing208 },
+            { "POST moderation/reports", By("report_viewer") },
             { "PATCH moderation/reports/{}", ReadFirst },
             { "POST moderation/rules", Content },
             { "DELETE moderation/rules/{}", Content },

@@ -3044,6 +3044,10 @@
     <string name="pipelines_block_dismiss_shoutout_suggestion">Hide shoutout suggestion</string>
     <string name="pipeline_dismiss_shoutout_suggestion_description">Take a viewer off your shoutout suggestions for the rest of the stream</string>
     <string name="pipeline_dismiss_shoutout_suggestion_user_id_help">The viewer to take off the list. Pick a viewer, or use {args.1} for the name typed after the command.</string>
+    <string name="pipelines_block_report_viewer">Report viewer</string>
+    <string name="pipeline_report_viewer_description">Report a viewer to your moderators. It bans nobody</string>
+    <string name="pipeline_report_viewer_user_id_help">The viewer to report. Pick a viewer, or use {args.1} for the name typed after the command. This works on Twitch only.</string>
+    <string name="pipeline_report_viewer_reason_help">Why this viewer is reported. Use {args.2+} for everything typed after the name. Without a reason the step does nothing.</string>
     <string name="pipelines_block_switch_voice_trigger">Switch voice trigger</string>
     <string name="pipelines_field_voice_trigger">Voice trigger</string>
     <string name="pipeline_switch_voice_trigger_description">Switch a voice trigger on or off</string>

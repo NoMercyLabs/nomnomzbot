@@ -589,6 +589,7 @@
             "set_trust": "vertrouwen, vertrouwde kijker, niveau",
             "set_suspicious": "verdachte kijker, in de gaten houden, beperken",
             "reset_escalation": "vergeven, waarschuwingen wissen, tweede kans",
+            "report_viewer": "gebruiker rapporteren, klacht, moderators inlichten, mod roepen",
             "answer_unban_request": "bezwaar tegen ban, unban goedkeuren, unban afwijzen",
             "answer_held_message": "AutoMod, bericht goedkeuren, bericht afwijzen, bericht vrijgeven, beoordelingslijst",
             "clear_chat": "alle berichten verwijderen, chat wissen",

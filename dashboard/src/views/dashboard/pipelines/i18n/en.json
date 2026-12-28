@@ -589,6 +589,7 @@
             "set_trust": "trust, trusted viewer, level",
             "set_suspicious": "low trust, monitor user, restrict user, flag user",
             "reset_escalation": "forgive, clear strikes, reset warnings, second chance",
+            "report_viewer": "report user, complaint, tell the moderators, call a mod",
             "answer_unban_request": "ban appeal, approve unban, deny unban",
             "answer_held_message": "AutoMod, approve message, deny message, release message, review queue",
             "clear_chat": "delete all messages, wipe chat, purge",

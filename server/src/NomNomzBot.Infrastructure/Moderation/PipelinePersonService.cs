@@ -184,6 +184,9 @@ public sealed class PipelinePersonService(
             null => Unknown(raw, AuthEnums.Platform.Twitch),
             _ => Result.Success(
                 new PipelinePerson(found.Id, found.DisplayName, AuthEnums.Platform.Twitch)
+                {
+                    Login = found.Login,
+                }
             ),
         };
     }

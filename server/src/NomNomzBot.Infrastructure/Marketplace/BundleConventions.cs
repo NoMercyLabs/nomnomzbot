@@ -193,6 +193,7 @@ internal static class BundleConventions
         ("set_trust", "changes the trust level of viewers"),
         ("set_suspicious", "can mark viewers as suspicious"),
         ("reset_escalation", "can forget earlier offenses of viewers"),
+        ("report_viewer", "can report viewers to your moderators"),
         ("answer_unban_request", "can lift bans"),
         ("answer_held_message", "can release held messages"),
         ("guest_star_session", "can put guests on the stream"),

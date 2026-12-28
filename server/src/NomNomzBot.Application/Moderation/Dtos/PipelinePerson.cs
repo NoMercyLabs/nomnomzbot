@@ -15,4 +15,8 @@ namespace NomNomzBot.Application.Moderation.Dtos;
 /// <param name="UserId">The viewer's id on <paramref name="Provider"/>.</param>
 /// <param name="DisplayName">The name a reply uses.</param>
 /// <param name="Provider">The channel's own platform.</param>
-public sealed record PipelinePerson(string UserId, string DisplayName, string Provider);
+public sealed record PipelinePerson(string UserId, string DisplayName, string Provider)
+{
+    /// <summary>The login on Twitch; null for a viewer who was not looked up there.</summary>
+    public string? Login { get; init; }
+}
