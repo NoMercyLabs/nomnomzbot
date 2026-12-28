@@ -25,13 +25,13 @@ public static class BuiltinFeatureAreas
     public const string Points = "points";
 
     /// <summary>
-    /// The channel that says whether an area is on: points and games live on the streamer's main channel, every
-    /// other area belongs to the channel the command was typed in.
+    /// The channel that says whether an area is on: points, games and media share live on the streamer's main
+    /// channel, every other area belongs to the channel the command was typed in.
     /// </summary>
     public static Guid ChannelOf(string? area, Guid callingChannelId, Guid mainChannelId) =>
         area switch
         {
-            Points or Games => mainChannelId,
+            Points or Games or MediaShare => mainChannelId,
             _ => callingChannelId,
         };
 

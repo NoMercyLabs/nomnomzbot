@@ -215,8 +215,11 @@ public sealed class PipelineTestRunService(
             LiveTestRun = live,
         };
 
-        PipelineExecutionResult result = await engine.ExecuteAsync(
-            pipelineRequest,
+        PipelineExecutionResult result = await LinkedChannelRun.RunAsync(
+            tenant,
+            db,
+            broadcasterId,
+            () => engine.ExecuteAsync(pipelineRequest, cancellationToken),
             cancellationToken
         );
 

@@ -25,7 +25,8 @@ public interface IMediaShareService
     /// <summary>
     /// Validate the URL → source (D2), fetch metadata, enforce the duration cap (D3), eligibility +
     /// per-user cooldown + queue length (D4/D5), debit the entry cost when set, and enqueue (pending, or
-    /// approved when approval is off). Fails closed with a stable code.
+    /// approved when approval is off). Fails closed with a stable code. <paramref name="broadcasterId"/> is the
+    /// channel the viewer asked in; settings, queue and wallet are those of the streamer's main channel.
     /// </summary>
     Task<Result<MediaShareRequestDto>> SubmitAsync(
         Guid broadcasterId,

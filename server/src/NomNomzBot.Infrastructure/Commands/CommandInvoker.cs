@@ -10,6 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using NomNomzBot.Application.Abstractions.Auth;
 using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
@@ -55,7 +56,8 @@ public sealed class CommandInvoker(
     IScriptRunner scripts,
     IBuiltinFeatureGate? featureGate = null,
     IChannelRegistry? channels = null,
-    IRoleResolver? roles = null
+    IRoleResolver? roles = null,
+    ICurrentTenantService? tenant = null
 ) : ICommandInvoker
 {
     // With no dedicated bot account the streamer's own account speaks (IChannelTwitchBotResolver), so the
@@ -68,6 +70,20 @@ public sealed class CommandInvoker(
         BindingTarget target,
         InvocationContext context,
         CancellationToken cancellationToken = default
+    ) =>
+        LinkedChannelRun.RunAsync(
+            tenant,
+            db,
+            broadcasterId,
+            () => RunTargetAsync(broadcasterId, target, context, cancellationToken),
+            cancellationToken
+        );
+
+    private Task<Result<InvocationOutcome>> RunTargetAsync(
+        Guid broadcasterId,
+        BindingTarget target,
+        InvocationContext context,
+        CancellationToken cancellationToken
     ) =>
         target.Kind switch
         {

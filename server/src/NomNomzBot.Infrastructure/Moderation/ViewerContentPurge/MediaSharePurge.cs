@@ -17,6 +17,7 @@ using NomNomzBot.Application.MediaShare.Services;
 using NomNomzBot.Domain.MediaShare.Entities;
 using NomNomzBot.Domain.MediaShare.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
 
@@ -54,9 +55,11 @@ public sealed class MediaSharePurge(
             .Select(i => i.UserId)
             .ToListAsync(ct);
 
+        // A request from Kick or YouTube chat waits in the main channel's queue; an older one can still be here.
+        Guid mainChannelId = await ConfigOwner.ResolveAsync(db, viewer.BroadcasterId, ct);
         List<MediaShareRequest> rows = await db
             .MediaShareRequests.Where(r =>
-                r.BroadcasterId == viewer.BroadcasterId
+                (r.BroadcasterId == viewer.BroadcasterId || r.BroadcasterId == mainChannelId)
                 && userIds.Contains(r.RequesterUserId)
                 && Unfinished.Contains(r.Status)
             )
@@ -70,9 +73,9 @@ public sealed class MediaSharePurge(
             bool done = row.Status switch
             {
                 MediaShareStatus.Playing => (
-                    await playback.SkipItemAsync(viewer.BroadcasterId, row.Id, ct)
+                    await playback.SkipItemAsync(row.BroadcasterId, row.Id, ct)
                 ).IsSuccess,
-                _ => await RejectAsync(viewer.BroadcasterId, row.Id, ct),
+                _ => await RejectAsync(row.BroadcasterId, row.Id, ct),
             };
             if (done)
                 removed++;

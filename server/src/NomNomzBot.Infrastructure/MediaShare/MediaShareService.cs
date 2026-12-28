@@ -24,6 +24,7 @@ using NomNomzBot.Domain.Identity.Enums;
 using NomNomzBot.Domain.MediaShare.Entities;
 using NomNomzBot.Domain.MediaShare.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
+using NomNomzBot.Infrastructure.Platform;
 
 namespace NomNomzBot.Infrastructure.MediaShare;
 
@@ -63,11 +64,12 @@ public sealed class MediaShareService : IMediaShareService
         string requesterPlatform = AuthEnums.Platform.Twitch
     )
     {
+        Guid mainChannelId = await ConfigOwner.ResolveAsync(_db, broadcasterId, ct);
         MediaShareConfig config =
             await _db
                 .MediaShareConfigs.AsNoTracking()
-                .FirstOrDefaultAsync(c => c.BroadcasterId == broadcasterId, ct)
-            ?? new() { BroadcasterId = broadcasterId };
+                .FirstOrDefaultAsync(c => c.BroadcasterId == mainChannelId, ct)
+            ?? new() { BroadcasterId = mainChannelId };
         if (!config.IsEnabled)
             return Result.Failure<MediaShareRequestDto>(
                 "Media share is not enabled on this channel.",
@@ -84,6 +86,7 @@ public sealed class MediaShareService : IMediaShareService
             return Result.Failure<MediaShareRequestDto>(resolved.ErrorMessage!, resolved.ErrorCode);
 
         ResolvedMedia media = resolved.Value;
+        // Who is a subscriber is known per platform, so that check asks the channel the viewer typed in.
         Result eligibility = await CheckEligibilityAsync(
             broadcasterId,
             requesterUserId,
@@ -101,7 +104,7 @@ public sealed class MediaShareService : IMediaShareService
         MediaShareRequest entity = new()
         {
             Id = Guid.CreateVersion7(),
-            BroadcasterId = broadcasterId,
+            BroadcasterId = mainChannelId,
             RequesterUserId = requesterUserId,
             RequesterTwitchUserId = HashViewer(requesterUserId),
             Provider = requesterPlatform,
@@ -125,7 +128,7 @@ public sealed class MediaShareService : IMediaShareService
         await _eventBus.PublishAsync(
             new MediaShareSubmittedEvent
             {
-                BroadcasterId = broadcasterId,
+                BroadcasterId = mainChannelId,
                 RequestId = entity.Id,
                 RequesterUserId = requesterUserId,
                 SourceType = entity.SourceType,
@@ -136,7 +139,7 @@ public sealed class MediaShareService : IMediaShareService
         );
         if (autoApproved)
             await PublishPlaybackAsync(
-                broadcasterId,
+                mainChannelId,
                 entity.Id,
                 MediaShareStatus.Approved,
                 now,

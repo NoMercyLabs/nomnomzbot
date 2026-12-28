@@ -104,6 +104,16 @@ internal sealed class MediaShareTestDbContext : DbContext, IApplicationDbContext
             e.Ignore(x => x.Requester);
             e.HasQueryFilter(x => x.DeletedAt == null);
         });
+        b.Entity<Channel>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Ignore(x => x.User);
+            e.Ignore(x => x.Moderators);
+            e.Ignore(x => x.Streams);
+            e.Ignore(x => x.Events);
+            e.Ignore(x => x.PlatformConnections);
+            e.HasQueryFilter(x => x.DeletedAt == null);
+        });
         b.Entity<ChannelCommunityStanding>(e => e.HasKey(x => x.Id));
         b.Entity<User>(e =>
         {
@@ -169,7 +179,7 @@ internal sealed class MediaShareTestDbContext : DbContext, IApplicationDbContext
     public DbSet<UserIdentity> UserIdentities => Set<UserIdentity>();
     public DbSet<ConsentRecord> ConsentRecords => throw new NotSupportedException();
     public DbSet<ErasureRequest> ErasureRequests => throw new NotSupportedException();
-    public DbSet<Channel> Channels => throw new NotSupportedException();
+    public DbSet<Channel> Channels => Set<Channel>();
     public DbSet<TenantLimitOverride> TenantLimitOverrides => throw new NotSupportedException();
     public DbSet<EntitlementGrant> EntitlementGrants => throw new NotSupportedException();
     public DbSet<PlatformConnection> PlatformConnections => throw new NotSupportedException();
