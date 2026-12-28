@@ -64,6 +64,7 @@ public sealed class NonOnboardedSpamDefenseTests
         services.AddSingleton<IOutboundSanctionAccessor, OutboundSanctionAccessor>();
         services.AddSingleton<IChannelOnboardingGate, ChannelOnboardingGate>();
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<DetachedWork>();
         services.AddSingleton<EventBus>();
         services.AddSingleton<SpamDefenseRunner>();
         services.AddSingleton<IEventHandler<ChatMessageReceivedEvent>, SpamDefenseHandler>();

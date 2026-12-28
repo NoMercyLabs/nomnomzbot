@@ -55,7 +55,8 @@ public sealed class DetachedEventResponseRunnerTests
         await using ServiceProvider provider = services.BuildServiceProvider();
         DetachedEventResponseRunner runner = new(
             provider.GetRequiredService<IServiceScopeFactory>(),
-            NullLogger<DetachedEventResponseRunner>.Instance
+            NullLogger<DetachedEventResponseRunner>.Instance,
+            new DetachedWork(NullLogger<DetachedWork>.Instance)
         );
 
         Task started = runner.Start(Channel, "channel.raid", "42", "Raider", new());
@@ -81,7 +82,8 @@ public sealed class DetachedEventResponseRunnerTests
         await using ServiceProvider provider = services.BuildServiceProvider();
         DetachedEventResponseRunner runner = new(
             provider.GetRequiredService<IServiceScopeFactory>(),
-            NullLogger<DetachedEventResponseRunner>.Instance
+            NullLogger<DetachedEventResponseRunner>.Instance,
+            new DetachedWork(NullLogger<DetachedWork>.Instance)
         );
 
         await runner.Start(Channel, "channel.raid", "42", "Raider", new());

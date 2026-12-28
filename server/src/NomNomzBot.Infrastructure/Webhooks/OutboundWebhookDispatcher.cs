@@ -517,6 +517,10 @@ public sealed class OutboundWebhookDispatcher(
 
     private static bool Subscribes(OutboundWebhookEndpoint endpoint, string eventType)
     {
+        // A delivery raises these itself, so sending them on would feed the next delivery without end.
+        if (OutboundWebhookEventCatalogue.IsLifecycle(eventType))
+            return false;
+
         List<string> subscribed =
             JsonConvert.DeserializeObject<List<string>>(endpoint.SubscribedEventTypesJson) ?? [];
         return subscribed.Contains("*") || subscribed.Contains(eventType);

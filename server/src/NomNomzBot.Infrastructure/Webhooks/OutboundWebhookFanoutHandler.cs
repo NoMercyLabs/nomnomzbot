@@ -23,6 +23,7 @@ using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Webhooks.Entities;
 using NomNomzBot.Infrastructure.Moderation;
 using NomNomzBot.Infrastructure.Overlays;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 
 namespace NomNomzBot.Infrastructure.Webhooks;
 
@@ -39,7 +40,8 @@ namespace NomNomzBot.Infrastructure.Webhooks;
 public sealed class OutboundWebhookFanoutHandler(
     IApplicationDbContext db,
     ILogger<OutboundWebhookFanoutHandler> logger,
-    IServiceScopeFactory scopeFactory
+    IServiceScopeFactory scopeFactory,
+    DetachedWork detached
 ) : IJournalPostCommitHook
 {
     public async Task<Result> OnCommittedAsync(
@@ -66,26 +68,15 @@ public sealed class OutboundWebhookFanoutHandler(
         // Build a flat variable map from the event payload so templates can reference {{event.*}}.
         IReadOnlyDictionary<string, string> variables = BuildVariables(committed);
 
-        // Detached: a fresh scope (its own DbContext/HttpClient) so the delivery outlives this method call and
-        // never touches the caller's (about-to-be-disposed) scope. CancellationToken.None — the caller's token
-        // is not ours to cancel the background work with once we've returned.
-        // Kept so a test can await the ACTUAL delivery instead of racing a wall clock: the truth test
-        // for this handler asserts that the HTTP send happens off the publishing thread, and a
-        // Task.WhenAny against Task.Delay(5s) made that assertion fail whenever the full suite loaded
-        // the machine enough to miss the window. Production never reads this — the semantics stay
-        // fire-and-forget, and the field only holds the most recent commit's task.
-        // InternalsVisibleTo(NomNomzBot.Infrastructure.Tests) is already wired for exactly this seam.
-        LastDispatch = Task.Run(async () =>
+        // Own scope and not the caller's token: the delivery outlives this call, and the bot's stop ends it.
+        // Kept so a test can await the delivery itself; production never reads it.
+        LastDispatch = detached.Run(async stopping =>
         {
             await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
             IHeldTextService? heldText = scope.ServiceProvider.GetService<IHeldTextService>();
             if (
                 heldText is not null
-                && await HeldJournalEventText.IsHeldAsync(
-                    heldText,
-                    committed,
-                    CancellationToken.None
-                )
+                && await HeldJournalEventText.IsHeldAsync(heldText, committed, stopping)
             )
                 return;
 
@@ -96,7 +87,8 @@ public sealed class OutboundWebhookFanoutHandler(
                     broadcasterId,
                     committed.EventType,
                     variables,
-                    committed.EventId
+                    committed.EventId,
+                    stopping
                 );
 
             if (fanout.IsFailure)

@@ -23,7 +23,8 @@ namespace NomNomzBot.Infrastructure.Platform.Eventing;
 /// </summary>
 public sealed class DetachedEventResponseRunner(
     IServiceScopeFactory scopeFactory,
-    ILogger<DetachedEventResponseRunner> logger
+    ILogger<DetachedEventResponseRunner> logger,
+    DetachedWork detached
 )
 {
     /// <summary>The latest response run, so a test can wait for it to end.</summary>
@@ -38,7 +39,7 @@ public sealed class DetachedEventResponseRunner(
         Dictionary<string, string> variables
     )
     {
-        Pending = Task.Run(() =>
+        Pending = detached.Run(stopping =>
             RunAsync(
                 broadcasterId,
                 responseKey,
@@ -49,7 +50,7 @@ public sealed class DetachedEventResponseRunner(
                         userId,
                         userDisplayName,
                         variables,
-                        CancellationToken.None
+                        stopping
                     )
             )
         );
@@ -64,17 +65,11 @@ public sealed class DetachedEventResponseRunner(
         Dictionary<string, string> variables
     )
     {
-        Pending = Task.Run(() =>
+        Pending = detached.Run(stopping =>
             RunAsync(
                 broadcasterId,
                 responseKey,
-                executor =>
-                    executor.WakeWaitsAsync(
-                        broadcasterId,
-                        responseKey,
-                        variables,
-                        CancellationToken.None
-                    )
+                executor => executor.WakeWaitsAsync(broadcasterId, responseKey, variables, stopping)
             )
         );
 

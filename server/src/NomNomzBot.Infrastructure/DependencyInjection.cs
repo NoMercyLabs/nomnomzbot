@@ -248,9 +248,13 @@ public static class DependencyInjection
         // the event store journal and post-commit hooks fire before delegation to live handlers (event-store §7).
         services.AddSingleton<EventLogger>();
         services.AddSingleton<IChannelOnboardingGate, ChannelOnboardingGate>();
+        // Registered before the services that start such work, so a stop drains it after they stopped.
+        services.AddSingleton<DetachedWork>();
+        services.AddHostedService(sp => sp.GetRequiredService<DetachedWork>());
         services.AddSingleton<EventBus>();
         services.AddSingleton<IEventBus>(sp => new EventStore.JournalingEventBusDecorator(
             sp.GetRequiredService<EventBus>(),
+            sp.GetRequiredService<DetachedWork>(),
             sp,
             sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<EventStore.JournalingEventBusDecorator>>()
         ));

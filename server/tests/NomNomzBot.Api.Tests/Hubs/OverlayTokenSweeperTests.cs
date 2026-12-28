@@ -98,7 +98,8 @@ public sealed class OverlayTokenSweeperTests
                 NullLogger<EventBus>.Instance,
                 new(NullLogger<EventLogger>.Instance),
                 Substitute.For<IChannelOnboardingGate>(),
-                Clock
+                Clock,
+                new(NullLogger<DetachedWork>.Instance)
             );
             return new(
                 Db,

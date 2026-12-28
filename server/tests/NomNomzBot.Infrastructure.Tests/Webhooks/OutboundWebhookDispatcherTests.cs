@@ -113,6 +113,31 @@ public sealed class OutboundWebhookDispatcherTests
         return endpoint.Id;
     }
 
+    [Theory]
+    [InlineData(nameof(OutboundWebhookEnqueuedEvent))]
+    [InlineData(nameof(OutboundWebhookAttemptedEvent))]
+    [InlineData(nameof(OutboundWebhookAutoDisabledEvent))]
+    [InlineData(nameof(InboundWebhookReceivedEvent))]
+    [InlineData(nameof(InboundWebhookRejectedEvent))]
+    public async Task The_wildcard_never_delivers_a_webhook_lifecycle_event(string eventType)
+    {
+        (OutboundWebhookDispatcher sut, AuthDbContext db, RecordingEventBus bus) = Build();
+        await SeedEndpointAsync(db);
+
+        IReadOnlyList<OutboundEnqueueResult> results = (
+            await sut.EnqueueForEventAsync(
+                Channel,
+                eventType,
+                new Dictionary<string, string>(),
+                null
+            )
+        ).Value;
+
+        results.Should().BeEmpty();
+        db.OutboundWebhookDeliveries.Should().BeEmpty();
+        bus.Published.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task EnqueueForEvent_delivers_to_a_subscribed_endpoint_on_2xx()
     {

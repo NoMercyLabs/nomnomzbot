@@ -133,6 +133,7 @@ public sealed class NonOnboardedChannelSilenceTests
         services.AddSingleton<IApplicationDbContext>(db);
         services.AddSingleton<IChannelOnboardingGate, ChannelOnboardingGate>();
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<DetachedWork>();
         services.AddSingleton<EventBus>();
         services.AddSingleton<IEventHandler<ChatMessageReceivedEvent>>(acting);
         services.AddSingleton<IEventHandler<ChatMessageReceivedEvent>>(storing);

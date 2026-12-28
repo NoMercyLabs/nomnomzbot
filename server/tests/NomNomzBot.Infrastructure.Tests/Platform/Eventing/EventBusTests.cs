@@ -104,7 +104,8 @@ public class EventBusTests
             NullLogger<InfraEventBus>.Instance,
             eventLogger,
             OpenGate,
-            TimeProvider.System
+            TimeProvider.System,
+            new DetachedWork(NullLogger<DetachedWork>.Instance)
         );
 
         return (bus, tracker);
@@ -131,7 +132,8 @@ public class EventBusTests
             NullLogger<InfraEventBus>.Instance,
             eventLogger,
             OpenGate,
-            TimeProvider.System
+            TimeProvider.System,
+            new DetachedWork(NullLogger<DetachedWork>.Instance)
         );
 
         Func<Task> act = async () =>
@@ -155,7 +157,8 @@ public class EventBusTests
             NullLogger<InfraEventBus>.Instance,
             eventLogger,
             OpenGate,
-            TimeProvider.System
+            TimeProvider.System,
+            new DetachedWork(NullLogger<DetachedWork>.Instance)
         );
 
         Func<Task> act = async () =>
@@ -180,7 +183,8 @@ public class EventBusTests
             NullLogger<InfraEventBus>.Instance,
             eventLogger,
             OpenGate,
-            TimeProvider.System
+            TimeProvider.System,
+            new DetachedWork(NullLogger<DetachedWork>.Instance)
         );
 
         await bus.PublishAsync(new TestEvent { Payload = "broadcast" });
@@ -217,7 +221,8 @@ public class EventBusTests
             NullLogger<InfraEventBus>.Instance,
             eventLogger,
             OpenGate,
-            TimeProvider.System
+            TimeProvider.System,
+            new DetachedWork(NullLogger<DetachedWork>.Instance)
         );
 
         using CancellationTokenSource cts = new();
@@ -252,7 +257,8 @@ public class EventBusTests
             log,
             new EventLogger(NullLogger<EventLogger>.Instance),
             OpenGate,
-            clock
+            clock,
+            new DetachedWork(NullLogger<DetachedWork>.Instance)
         );
 
         await bus.PublishAsync(new TestEvent { Payload = "raid" });

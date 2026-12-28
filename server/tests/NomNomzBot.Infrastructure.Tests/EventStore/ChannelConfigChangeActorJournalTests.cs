@@ -27,6 +27,7 @@ using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Commands;
 using NomNomzBot.Infrastructure.EventStore;
+using NomNomzBot.Infrastructure.Platform.Eventing;
 using NomNomzBot.Infrastructure.Platform.Security;
 using NomNomzBot.Infrastructure.Platform.Templating;
 using NomNomzBot.Infrastructure.Tests.Commands;
@@ -91,6 +92,7 @@ public sealed class ChannelConfigChangeActorJournalTests
 
             Bus = new JournalingEventBusDecorator(
                 new RecordingEventBus(),
+                new DetachedWork(NullLogger<DetachedWork>.Instance),
                 _provider,
                 NullLogger<JournalingEventBusDecorator>.Instance
             );

@@ -62,6 +62,7 @@ internal sealed class ChannelAccessHarness : IAsyncDisposable
         $"nnz-access-{Guid.NewGuid():N}.db"
     );
     private readonly ServiceProvider _provider;
+    private readonly OpenConnectionLedger _ledger = new();
 
     public FakeTimeProvider Clock { get; } = new(new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
 
@@ -93,6 +94,7 @@ internal sealed class ChannelAccessHarness : IAsyncDisposable
         services.AddSingleton(NewSocketFactory());
         services.AddSingleton(Substitute.For<ITwitchEventSubService>());
         services.AddSingleton(NewAppCredentials());
+        services.AddDbContext<AppDbContext>(options => options.AddInterceptors(_ledger));
         overrides?.Invoke(services);
         _provider = services.BuildServiceProvider();
     }
@@ -598,7 +600,17 @@ internal sealed class ChannelAccessHarness : IAsyncDisposable
         await _provider.DisposeAsync();
         await using (SqliteConnection connection = new($"Data Source={_databasePath}"))
             SqliteConnection.ClearPool(connection);
-        File.Delete(_databasePath);
+        try
+        {
+            File.Delete(_databasePath);
+        }
+        catch (IOException locked)
+        {
+            throw new InvalidOperationException(
+                $"The database file is still in use, but {_ledger.Describe()}",
+                locked
+            );
+        }
     }
 
     /// <summary>Answers every provider call: Kick refuses, everyone else says yes.</summary>
