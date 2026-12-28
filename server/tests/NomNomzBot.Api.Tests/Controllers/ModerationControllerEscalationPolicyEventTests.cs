@@ -10,10 +10,7 @@
 // -----------------------------------------------------------------------------
 
 using NomNomzBot.Api.Controllers.V1;
-using NomNomzBot.Application.Abstractions.Auth;
-using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Common.Models;
-using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Platform.Events;
@@ -31,27 +28,7 @@ public sealed class ModerationControllerEscalationPolicyEventTests
     private static ModerationController Build(
         IModerationEscalationService escalation,
         IEventBus eventBus
-    ) =>
-        new(
-            Substitute.For<IModerationService>(),
-            Substitute.For<IOperatorNetworkBanService>(),
-            Substitute.For<IViewerReportService>(),
-            Substitute.For<IModerationQueueService>(),
-            Substitute.For<ISharedBanService>(),
-            Substitute.For<INetworkNukeService>(),
-            escalation,
-            Substitute.For<ICurrentUserService>(),
-            ApiTestDbContext.New(),
-            TimeProvider.System,
-            Substitute.For<ITwitchModerationApi>(),
-            Substitute.For<ITemplateHelperValidator>(),
-            Substitute.For<IModerationHistoryService>(),
-            Substitute.For<IMassBanConsentService>(),
-            [],
-            Substitute.For<IShoutoutSuggestionService>(),
-            eventBus,
-            Substitute.For<IOwnNameSpamRemovalService>()
-        );
+    ) => ControllerRig.Build<ModerationController>(escalation, eventBus);
 
     private static UpsertEscalationPolicyRequest Request() => new(true, [], 24, false);
 

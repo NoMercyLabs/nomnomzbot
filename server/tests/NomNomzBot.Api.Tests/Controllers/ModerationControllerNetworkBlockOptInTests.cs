@@ -16,11 +16,7 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Api.Authorization;
 using NomNomzBot.Api.Controllers.V1;
 using NomNomzBot.Api.Models;
-using NomNomzBot.Application.Abstractions.Auth;
-using NomNomzBot.Application.Abstractions.Templating;
-using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Dtos;
-using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Platform.Events;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NSubstitute;
@@ -35,26 +31,7 @@ namespace NomNomzBot.Api.Tests.Controllers;
 public sealed class ModerationControllerNetworkBlockOptInTests
 {
     private static ModerationController Build(ApiTestDbContext db, IEventBus? eventBus = null) =>
-        new(
-            Substitute.For<IModerationService>(),
-            Substitute.For<IOperatorNetworkBanService>(),
-            Substitute.For<IViewerReportService>(),
-            Substitute.For<IModerationQueueService>(),
-            Substitute.For<ISharedBanService>(),
-            Substitute.For<INetworkNukeService>(),
-            Substitute.For<IModerationEscalationService>(),
-            Substitute.For<ICurrentUserService>(),
-            db,
-            TimeProvider.System,
-            Substitute.For<ITwitchModerationApi>(),
-            Substitute.For<ITemplateHelperValidator>(),
-            Substitute.For<IModerationHistoryService>(),
-            Substitute.For<IMassBanConsentService>(),
-            [],
-            Substitute.For<IShoutoutSuggestionService>(),
-            eventBus ?? Substitute.For<IEventBus>(),
-            Substitute.For<IOwnNameSpamRemovalService>()
-        );
+        ControllerRig.Build<ModerationController>(db, eventBus ?? Substitute.For<IEventBus>());
 
     private static Guid SeedChannel(ApiTestDbContext db, string name)
     {
