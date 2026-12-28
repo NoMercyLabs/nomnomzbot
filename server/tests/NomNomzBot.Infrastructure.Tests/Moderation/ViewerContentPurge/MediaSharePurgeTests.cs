@@ -22,9 +22,12 @@ using NomNomzBot.Domain.MediaShare.Events;
 using NomNomzBot.Infrastructure.MediaShare;
 using NomNomzBot.Infrastructure.MediaShare.Playback;
 using NomNomzBot.Infrastructure.Moderation.ViewerContentPurge;
+using NomNomzBot.Infrastructure.Platform.Auth;
+using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Tests.Economy;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NomNomzBot.Infrastructure.Tests.MediaShare;
+using NomNomzBot.Infrastructure.Tests.Platform;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Moderation.ViewerContentPurge;
@@ -135,7 +138,7 @@ public sealed class MediaSharePurgeTests
         rows[played].Status = MediaShareStatus.Played;
         await db.SaveChangesAsync();
         MediaSharePlaybackService playback = new(service, new MediaPlayerStateStore(), bus, clock);
-        MediaSharePurge sut = new(db, service, playback, bus, clock);
+        MediaSharePurge sut = new(db, service, playback, bus, clock, new CurrentTenantService());
 
         int removed = await sut.PurgeAsync(
             new(Channel, "twitch", "troll-1", "Troll", "troll", "mod-1")
@@ -182,4 +185,98 @@ public sealed class MediaSharePurgeTests
             .Which.Command.Should()
             .Be("stop");
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_ban_in_a_linked_chat_clears_the_requests_that_wait_on_the_main_channel(
+        bool isRequestForYouTube
+    )
+    {
+        using LinkedChannelsDatabase database = new();
+        MediaShareRequest waiting = YouTubeRow(
+            LinkedChannelsDatabase.Twitch,
+            MediaShareStatus.Pending
+        );
+        MediaShareRequest playing = YouTubeRow(
+            LinkedChannelsDatabase.Twitch,
+            MediaShareStatus.Playing
+        );
+        MediaShareRequest withStranger = YouTubeRow(
+            LinkedChannelsDatabase.UnlinkedYouTube,
+            MediaShareStatus.Pending
+        );
+        await using AppDbContext seed = database.NewContext();
+        seed.UserIdentities.Add(
+            new()
+            {
+                UserId = Troll,
+                Provider = "youtube",
+                ProviderUserId = "UC-1",
+                ProviderUsername = "troll",
+            }
+        );
+        seed.MediaShareRequests.AddRange(waiting, playing, withStranger);
+        await seed.SaveChangesAsync();
+        CurrentTenantService tenant = new();
+        if (isRequestForYouTube)
+            tenant.SetTenant(LinkedChannelsDatabase.YouTube);
+        Guid? tenantBefore = tenant.BroadcasterId;
+        await using AppDbContext db = database.NewRequestContext(tenant);
+        RecordingEventBus bus = new();
+        MediaShareService service = new(
+            db,
+            Substitute.For<IMediaSourceResolver>(),
+            Substitute.For<ICurrencyAccountService>(),
+            bus,
+            TimeProvider.System
+        );
+        MediaSharePlaybackService playback = new(
+            service,
+            new MediaPlayerStateStore(),
+            bus,
+            TimeProvider.System
+        );
+
+        int removed = await new MediaSharePurge(
+            db,
+            service,
+            playback,
+            bus,
+            TimeProvider.System,
+            tenant
+        ).PurgeAsync(
+            new(LinkedChannelsDatabase.YouTube, "youtube", "UC-1", "Troll", "troll", "mod-1")
+        );
+
+        removed.Should().Be(2);
+        tenant.BroadcasterId.Should().Be(tenantBefore);
+        await using AppDbContext saved = database.NewContext();
+        Dictionary<Guid, string> status = await saved.MediaShareRequests.ToDictionaryAsync(
+            request => request.Id,
+            request => request.Status
+        );
+        status[waiting.Id].Should().Be(MediaShareStatus.Rejected);
+        status[playing.Id].Should().Be(MediaShareStatus.Skipped);
+        status[withStranger.Id].Should().Be(MediaShareStatus.Pending);
+        bus.Published.OfType<MediaSharePlaybackChangedEvent>()
+            .Should()
+            .OnlyContain(change => change.BroadcasterId == LinkedChannelsDatabase.Twitch);
+    }
+
+    private static MediaShareRequest YouTubeRow(Guid channelId, string status) =>
+        new()
+        {
+            Id = Guid.CreateVersion7(),
+            BroadcasterId = channelId,
+            RequesterUserId = Troll,
+            RequesterTwitchUserId = "hash-1",
+            Provider = "youtube",
+            SourceType = MediaShareSourceType.TwitchClip,
+            SourceUrl = "https://clips.twitch.tv/MadeUpSlug",
+            MediaRef = "MadeUpSlug",
+            DurationSeconds = 20,
+            Status = status,
+            RequestedAt = new(2026, 12, 13, 11, 0, 0, DateTimeKind.Utc),
+        };
 }

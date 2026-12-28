@@ -17,8 +17,10 @@ using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Commands.Services;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.Discord;
+using NomNomzBot.Application.Contracts.Tts;
 using NomNomzBot.Application.PickLists.Services;
 using NomNomzBot.Application.Sound.Services;
+using NomNomzBot.Application.Widgets.Services;
 using NomNomzBot.Domain.Platform.Interfaces;
 using NomNomzBot.Infrastructure.Discord;
 using NomNomzBot.Infrastructure.Discord.PipelineActions;
@@ -28,13 +30,15 @@ using NomNomzBot.Infrastructure.Platform.Persistence;
 using NomNomzBot.Infrastructure.Sound;
 using NomNomzBot.Infrastructure.Sound.PipelineActions;
 using NomNomzBot.Infrastructure.Tests.Sound;
+using NomNomzBot.Infrastructure.Tts;
+using NomNomzBot.Infrastructure.Tts.PipelineActions;
 using NSubstitute;
 
 namespace NomNomzBot.Infrastructure.Tests.Platform.Pipeline;
 
 /// <summary>
 /// A step that runs in the YouTube chat uses what the streamer saved on the main channel: the sound, the random
-/// response and the Discord server.
+/// response, the Discord server and the speech.
 /// </summary>
 public sealed class LinkedChannelStepTests : IDisposable
 {
@@ -184,6 +188,57 @@ public sealed class LinkedChannelStepTests : IDisposable
 
         result.Succeeded.Should().BeTrue(result.ErrorMessage);
         result.Output.Should().Be("posted-1");
+    }
+
+    [Fact]
+    public async Task Tts_playback_clears_the_speech_on_the_page_of_the_main_channel()
+    {
+        IOverlayPresenceRegistry presence = Substitute.For<IOverlayPresenceRegistry>();
+        presence.IsTtsSourceConnected(LinkedChannelsDatabase.Twitch).Returns(true);
+        ITtsPlaybackControl playback = Substitute.For<ITtsPlaybackControl>();
+        TtsPlaybackAction action = new(
+            playback,
+            presence,
+            LinkedChannelsDatabase.RegistryInMemory()
+        );
+
+        ActionResult result = await action.ExecuteAsync(
+            InYouTubeChat(),
+            Step("tts_playback", ("command", TtsPlaybackCommands.Clear))
+        );
+
+        result.Succeeded.Should().BeTrue(result.ErrorMessage);
+        playback
+            .ReceivedCalls()
+            .Single()
+            .GetArguments()
+            .Take(2)
+            .Should()
+            .Equal(LinkedChannelsDatabase.Twitch, TtsPlaybackCommands.Clear);
+    }
+
+    [Fact]
+    public async Task Scene_reserve_holds_the_speech_of_the_main_channel_until_scene_release()
+    {
+        TtsSceneReservation reservation = new();
+        IChannelRegistry channels = LinkedChannelsDatabase.RegistryInMemory();
+        PipelineExecutionContext context = InYouTubeChat();
+
+        await new SceneReserveAction(reservation, channels).ExecuteAsync(
+            context,
+            Step("scene_reserve")
+        );
+        Task nextLine = reservation.WaitForClearAsync(
+            LinkedChannelsDatabase.Twitch,
+            callerToken: null
+        );
+        nextLine.IsCompleted.Should().BeFalse();
+
+        await new SceneReleaseAction(reservation, channels).ExecuteAsync(
+            context,
+            Step("scene_release", ("scene_token", context.Variables["scene.token"]))
+        );
+        await nextLine.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
     private static PipelineExecutionContext InYouTubeChat() =>

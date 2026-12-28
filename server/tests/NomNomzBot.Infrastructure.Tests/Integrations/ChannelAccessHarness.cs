@@ -180,6 +180,33 @@ internal sealed class ChannelAccessHarness : IAsyncDisposable
         return channelId;
     }
 
+    /// <summary>A YouTube channel of the same streamer, so it runs on the main channel's settings.</summary>
+    public async Task<Guid> AddLinkedYouTubeAsync(Guid mainChannelId)
+    {
+        Guid channelId = Guid.CreateVersion7();
+        await InScopeAsync<IApplicationDbContext>(async database =>
+        {
+            Guid ownerId = await database
+                .Channels.Where(channel => channel.Id == mainChannelId)
+                .Select(channel => channel.OwnerUserId)
+                .SingleAsync();
+            database.Channels.Add(
+                new()
+                {
+                    Id = channelId,
+                    OwnerUserId = ownerId,
+                    Provider = AuthEnums.Platform.YouTube,
+                    Name = "streamer on YouTube",
+                    NameNormalized = "streamer on youtube",
+                    ExternalChannelId = $"UC-{channelId:N}",
+                    IsOnboarded = true,
+                }
+            );
+            await database.SaveChangesAsync();
+        });
+        return channelId;
+    }
+
     public Task<Guid> ConnectProviderAsync(
         Guid channelId,
         string provider,
