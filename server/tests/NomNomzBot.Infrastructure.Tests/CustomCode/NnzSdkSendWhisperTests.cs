@@ -12,6 +12,7 @@
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Common.Interfaces;
 using NomNomzBot.Application.Common.Models;
@@ -121,7 +122,8 @@ public sealed class NnzSdkSendWhisperTests : IDisposable
             TestMentionTargets.LoginsOnly(),
             [new TwitchWhisperDirectMessageSender(_whispers)],
             new WhisperRecipientCap(TimeProvider.System),
-            Substitute.For<NomNomzBot.Domain.Chat.Interfaces.IChatProvider>()
+            Substitute.For<NomNomzBot.Domain.Chat.Interfaces.IChatProvider>(),
+            Substitute.For<IApplicationDbContext>()
         );
         _actions = new OwnerActionService(
             _db,

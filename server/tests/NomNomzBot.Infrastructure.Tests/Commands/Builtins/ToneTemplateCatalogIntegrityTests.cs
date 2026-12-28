@@ -178,6 +178,14 @@ public sealed class ToneTemplateCatalogIntegrityTests
                 BuiltinResponseSlots.UpdateUserInfo.Key,
                 BuiltinResponseSlots.UpdateUserInfo.OwnInfoOnly
             ),
+            (
+                BuiltinResponseSlots.UpdateUserInfo.Key,
+                BuiltinResponseSlots.UpdateUserInfo.OwnTwitchUnknown
+            ),
+            (
+                BuiltinResponseSlots.UpdateUserInfo.Key,
+                BuiltinResponseSlots.UpdateUserInfo.OtherTwitchUnknown
+            ),
             (BuiltinResponseSlots.Volume.Key, BuiltinResponseSlots.Volume.Usage),
             (BuiltinResponseSlots.Volume.Key, BuiltinResponseSlots.Volume.CannotRead),
             ("coinflip", BuiltinResponseSlots.Game.AccountUnresolved),
@@ -190,7 +198,7 @@ public sealed class ToneTemplateCatalogIntegrityTests
         IReadOnlyList<(string BuiltinKey, string Slot)> translated =
             ToneTemplateCatalog.TranslatedSlots("nl");
 
-        baseSlots.Should().HaveCount(45);
+        baseSlots.Should().HaveCount(47);
         baseSlots.Should().OnlyContain(s => ToneTemplateCatalog.Contains(s.Item1, s.Item2));
         List<string> missing =
         [

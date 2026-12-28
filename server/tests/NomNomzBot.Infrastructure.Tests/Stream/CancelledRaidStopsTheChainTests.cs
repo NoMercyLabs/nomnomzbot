@@ -13,6 +13,7 @@ using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Abstractions.Pipeline;
 using NomNomzBot.Application.Abstractions.Templating;
 using NomNomzBot.Application.Common.Models;
@@ -79,7 +80,8 @@ public sealed class CancelledRaidStopsTheChainTests
             _bus,
             NullLogger<StartRaidAction>.Instance,
             TestMentionTargets.LoginsOnly(),
-            _gate
+            _gate,
+            Substitute.For<IApplicationDbContext>()
         );
         _twitch
             .StartRaidAsync(Channel, Arg.Any<string>(), Arg.Any<CancellationToken>())
