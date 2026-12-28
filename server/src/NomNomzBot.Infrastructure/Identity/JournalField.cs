@@ -52,6 +52,7 @@ internal static class JournalField
         ["OwnerId"] = "EmoteOwner",
         ["EmoteOwnerId"] = "EmoteOwner",
         ["SourceChannelId"] = "SourceChannel",
+        ["AccountIds"] = "Account",
     }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     private static readonly FrozenDictionary<string, string> NameGroups = new Dictionary<

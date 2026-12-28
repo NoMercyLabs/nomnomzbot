@@ -147,15 +147,17 @@ public sealed partial class ErasureJournalTests
     [Fact]
     public async Task A_run_that_stopped_halfway_still_knows_the_old_name_when_it_goes_on()
     {
-        const string mention =
-            """{"UserId":"777","UserDisplayName":"Other","Message":"hi @old_name"}""";
+        const string reply =
+            """{"UserId":"777","Message":"@old_name so true","ReplyParentUserLogin":"old_name","ReplyParentMessageBody":"mine"}""";
+        const string cleaned =
+            """{"UserId":"777","Message":"@old_name so true","ReplyParentUserLogin":"","ReplyParentMessageBody":""}""";
         using SharedPlatformIdFixture people = await SharedPlatformIdFixture.CreateAsync();
         AppDbContext db = people.Db;
-        await AddAsync(db, 1, mention);
+        await AddAsync(db, 1, reply);
         await AddAsync(db, 2, """{"UserId":"4242","UserLogin":"old_name","Message":"mine"}""");
         // In the second part of the log: reading it stops the first run after the first part was saved.
         await AddAsync(db, 6_000, "sealed", isSealed: true);
-        await AddAsync(db, 6_001, mention);
+        await AddAsync(db, 6_001, reply);
         IEventPayloadProtector broken = Substitute.For<IEventPayloadProtector>();
         broken
             .UnprotectAsync(Arg.Any<EventRecord>(), Arg.Any<CancellationToken>())
@@ -175,17 +177,42 @@ public sealed partial class ErasureJournalTests
         await firstRun.Should().ThrowAsync<TimeoutException>();
         db.ChangeTracker.Clear();
         List<string> halfway = await PayloadsAsync(db);
-        halfway[0].Should().Contain("hi @deleted");
-        halfway[3].Should().Be(mention, "the first run did not get there");
+        halfway[0].Should().Be(cleaned);
+        halfway[3].Should().Be(reply, "the first run did not get there");
 
         Result<ErasureRequestDto> erased = await Service(people)
             .RequestErasureAsync(Erasure(people.TwitchPerson));
 
         erased.IsSuccess.Should().BeTrue(erased.ErrorMessage);
         List<string> payloads = await PayloadsAsync(db);
-        payloads.Should().NotContain(payload => payload.Contains("old_name"));
-        payloads[1].Should().NotContainAny("4242", "mine");
-        payloads[3].Should().Contain("hi @deleted").And.Contain("Other").And.Contain("777");
+        payloads[0].Should().Be(cleaned);
+        payloads[1].Should().NotContainAny("4242", "old_name", "mine");
+        payloads[3].Should().Be(cleaned);
+    }
+
+    [Fact]
+    public async Task A_login_that_someone_else_holds_now_no_longer_tells_who_is_quoted()
+    {
+        const string reply =
+            """{"UserId":"888","Message":"so true","ReplyParentUserLogin":"twitch_person","ReplyParentMessageBody":"words of the new owner"}""";
+        using SharedPlatformIdFixture people = await SharedPlatformIdFixture.CreateAsync();
+        await people.Users.GetOrCreateAsync("777", "login_taker", "Login Taker");
+        int renamed = await people
+            .Db.UserIdentities.Where(identity => identity.ProviderUserId == "777")
+            .ExecuteUpdateAsync(update =>
+                update.SetProperty(identity => identity.ProviderUsername, "Twitch_Person")
+            );
+        await AddAsync(people.Db, id: 1, reply);
+        await AddAsync(people.Db, id: 2, TwitchChat);
+
+        Result<ErasureRequestDto> erased = await Service(people)
+            .RequestErasureAsync(Erasure(people.TwitchPerson));
+
+        renamed.Should().Be(1);
+        erased.IsSuccess.Should().BeTrue(erased.ErrorMessage);
+        List<string> payloads = await PayloadsAsync(people.Db);
+        payloads[0].Should().Be(reply);
+        payloads[1].Should().NotContainAny("4242", "twitch_person", "Twitch Person", "secret");
     }
 
     [Theory]
@@ -198,6 +225,20 @@ public sealed partial class ErasureJournalTests
     [InlineData("""{"UserId":"777","CommandName":"twitch_person","Arguments":"twitch_person"}""")]
     [InlineData("""{"UserId":"777","Fragments":[{"Type":"emote","Text":"twitch_person"}]}""")]
     [InlineData("""{"UserId":"777","LinkUrl":"https://example.com/twitch_person/4242"}""")]
+    // A plain mention, a game with the same number, a name without an id.
+    [InlineData("""{"UserId":"777","Message":"hi @twitch_person, 4242 and twitch_person"}""")]
+    [InlineData("""{"UserId":"777","GameId":"4242","Message":"hi"}""")]
+    [InlineData("""{"UserId":"777","Message":"hi","ReplyThreadUserName":"Twitch Person"}""")]
+    // The id tells that the quoted one is somebody else; without a login nothing tells who it is.
+    [InlineData(
+        """{"UserId":"777","Message":"yes","ReplyParentUserId":"888","ReplyParentUserLogin":"twitch_person","ReplyParentMessageBody":"theirs"}"""
+    )]
+    [InlineData(
+        """{"UserId":"777","Message":"yes","ReplyParentUserName":"Twitch Person","ReplyParentMessageBody":"theirs"}"""
+    )]
+    [InlineData(
+        """{"Provider":"kick","UserId":"777","Message":"yes","ReplyParentUserLogin":"twitch_person","ReplyParentMessageBody":"theirs"}"""
+    )]
     public void The_entry_of_someone_else_stays_as_it_is(string payload) =>
         EraserOfTwitchPerson().Erase(payload).Should().BeNull();
 
@@ -211,23 +252,83 @@ public sealed partial class ErasureJournalTests
         """{"RecipientUserId":"777","RecipientDisplayName":"Other","GifterUserId":"","GifterDisplayName":"","Tier":"1000","Erased":true}"""
     )]
     [InlineData(
-        """{"UserId":"777","Message":"@twitch_person said yes","ReplyParentUserLogin":"twitch_person","ReplyParentMessageBody":"yes"}""",
-        """{"UserId":"777","Message":"@deleted said yes","ReplyParentUserLogin":"","ReplyParentMessageBody":""}"""
+        """{"UserId":"777","Message":"@twitch_person said yes","ReplyParentMessageId":"m1","ReplyParentUserName":"Twitch Person","ReplyParentUserLogin":"twitch_person","ReplyParentMessageBody":"yes"}""",
+        """{"UserId":"777","Message":"@twitch_person said yes","ReplyParentMessageId":"m1","ReplyParentUserName":"","ReplyParentUserLogin":"","ReplyParentMessageBody":""}"""
+    )]
+    // Proven by the id, also under a login that nobody knows.
+    [InlineData(
+        """{"UserId":"777","Message":"@older said yes","ReplyParentUserId":"4242","ReplyParentUserLogin":"older","ReplyParentMessageBody":"yes"}""",
+        """{"UserId":"777","Message":"@older said yes","ReplyParentUserId":"","ReplyParentUserLogin":"","ReplyParentMessageBody":""}"""
+    )]
+    // The raw shape of a reply, as Twitch sends it.
+    [InlineData(
+        """{"chatter_user_id":"777","message":{"text":"@older yes"},"reply":{"parent_message_id":"m1","parent_message_body":"yes","parent_user_id":"4242","parent_user_login":"older","thread_user_id":"888","thread_user_login":"starter"}}""",
+        """{"chatter_user_id":"777","message":{"text":"@older yes"},"reply":{"parent_message_id":"m1","parent_message_body":"","parent_user_id":"","parent_user_login":"","thread_user_id":"888","thread_user_login":"starter"}}"""
+    )]
+    // An anonymous cheer in the channel of the person.
+    [InlineData(
+        """{"TwitchBroadcasterId":"4242","IsAnonymous":true,"Bits":100,"Message":"for the team"}""",
+        """{"TwitchBroadcasterId":"","IsAnonymous":true,"Bits":100,"Message":"for the team"}"""
+    )]
+    [InlineData(
+        """{"UserId":"777","Fragments":[{"Type":"mention","Text":"@twitch_person","MentionUserId":"4242","MentionUserLogin":"twitch_person"}]}""",
+        """{"UserId":"777","Fragments":[{"Type":"mention","Text":"@twitch_person","MentionUserId":"","MentionUserLogin":""}]}"""
+    )]
+    // The reason is what the moderator wrote.
+    [InlineData(
+        """{"TargetUserId":"4242","TargetDisplayName":"Twitch Person","ModeratorUserId":"777","ModeratorDisplayName":"Mod","Reason":"shouting"}""",
+        """{"TargetUserId":"","TargetDisplayName":"","ModeratorUserId":"777","ModeratorDisplayName":"Mod","Reason":"shouting","Erased":true}"""
+    )]
+    [InlineData(
+        """{"TargetUserId":"777","TargetDisplayName":"Other","ModeratorUserId":"4242","ModeratorDisplayName":"Twitch Person","Reason":"shouting"}""",
+        """{"TargetUserId":"777","TargetDisplayName":"Other","ModeratorUserId":"","ModeratorDisplayName":"","Reason":""}"""
+    )]
+    // A line of the person that quotes someone else.
+    [InlineData(
+        """{"UserId":"4242","UserLogin":"twitch_person","Message":"mine","ReplyParentUserLogin":"other","ReplyParentMessageBody":"theirs"}""",
+        """{"UserId":"","UserLogin":"","Message":"","ReplyParentUserLogin":"other","ReplyParentMessageBody":"theirs","Erased":true}"""
+    )]
+    [InlineData(
+        """{"from_user_id":"4242","from_user_login":"twitch_person","to_user_id":"777","to_user_login":"other","whisper":{"id":"w1","text":"mine"}}""",
+        """{"from_user_id":"","from_user_login":"","to_user_id":"777","to_user_login":"other","whisper":{"id":"w1","text":""},"Erased":true}"""
+    )]
+    [InlineData(
+        """{"AccountIds":["777","4242"],"Reason":"not allowed"}""",
+        """{"AccountIds":["777",""],"Reason":"not allowed"}"""
     )]
     public void Only_the_person_goes_out_of_the_entry_of_someone_else(
         string payload,
         string expected
     ) => EraserOfTwitchPerson().Erase(payload).Should().Be(expected);
 
-    private static JournalPayloadEraser EraserOfTwitchPerson() =>
+    [Fact]
+    public void A_number_in_the_webhook_of_another_service_is_not_a_platform_id() =>
+        new JournalPayloadEraser(
+            TwitchPerson(Guid.CreateVersion7()),
+            OnTwitch with
+            {
+                HoldsPlatformIds = false,
+            }
+        )
+            .Erase("""{"user_id":"4242","message":"thanks"}""")
+            .Should()
+            .BeNull();
+
+    private static JournalMoment OnTwitch { get; } =
+        new(AuthEnums.Platform.Twitch, Now, HoldsPlatformIds: true);
+
+    private static JournalPerson TwitchPerson(Guid userId) =>
         new(
-            new(
-                Guid.CreateVersion7(),
-                [new PersonAccount(AuthEnums.Platform.Twitch, "4242", After: null, Until: null)],
-                ["twitch_person", "Twitch Person"]
-            ),
-            new(SharedPlatformIdFixture.Channel, AuthEnums.Platform.Twitch, Now)
+            userId,
+            [new PersonAccount(AuthEnums.Platform.Twitch, "4242", After: null, Until: null)],
+            [
+                new(AuthEnums.Platform.Twitch, "twitch_person"),
+                new(AuthEnums.Platform.Twitch, "Twitch Person"),
+            ]
         );
+
+    private static JournalPayloadEraser EraserOfTwitchPerson() =>
+        new(TwitchPerson(Guid.CreateVersion7()), OnTwitch);
 
     [Fact]
     public async Task An_entry_sealed_for_someone_else_stays_readable_when_the_operator_behind_it_is_erased()
@@ -243,7 +344,7 @@ public sealed partial class ErasureJournalTests
                 "ChatMessageReceivedEvent",
                 EventVersion: 1,
                 Source: "domain",
-                PayloadJson: """{"UserId":"777","Message":"thanks @twitch_person"}""",
+                PayloadJson: """{"UserId":"777","Message":"thanks","ReplyParentUserLogin":"twitch_person","ReplyParentMessageBody":"mine"}""",
                 MetadataJson: "{}",
                 OccurredAt: Now,
                 ActorUserId: other
@@ -265,19 +366,18 @@ public sealed partial class ErasureJournalTests
         kept.ActorUserId.Should().BeNull();
         kept.SubjectKeyId.Should().Be(written.Value.SubjectKeyId);
         Result<string> opened = await protector.UnprotectAsync(EventJournalService.Map(kept));
-        opened.Value.Should().Be("""{"UserId":"777","Message":"thanks @deleted"}""");
+        opened
+            .Value.Should()
+            .Be(
+                """{"UserId":"777","Message":"thanks","ReplyParentUserLogin":"","ReplyParentMessageBody":""}"""
+            );
     }
 
     [Fact]
     public void No_event_type_keeps_the_person_in_a_field_that_names_people()
     {
         Guid userId = Guid.CreateVersion7();
-        JournalPerson person = new(
-            userId,
-            [new PersonAccount(AuthEnums.Platform.Twitch, "4242", After: null, Until: null)],
-            ["twitch_person"]
-        );
-        JournalMoment moment = new(Guid.CreateVersion7(), AuthEnums.Platform.Twitch, Now);
+        JournalPerson person = TwitchPerson(userId);
         List<string> left = [];
         int filled = 0;
         IEnumerable<Type> types = typeof(DomainEventBase)
@@ -297,7 +397,7 @@ public sealed partial class ErasureJournalTests
 
             filled++;
             string written = payload.ToString(Formatting.None);
-            string cleaned = new JournalPayloadEraser(person, moment).Erase(written) ?? written;
+            string cleaned = new JournalPayloadEraser(person, OnTwitch).Erase(written) ?? written;
             if (Holds(cleaned, "4242", "twitch_person", userId.ToString()))
                 left.Add($"{type.Name}: {cleaned}");
         }

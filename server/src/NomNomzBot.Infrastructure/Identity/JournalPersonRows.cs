@@ -16,10 +16,10 @@ using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.EventStore;
 using NomNomzBot.Domain.Commands.Events;
+using NomNomzBot.Domain.CustomEvents.Events;
 using NomNomzBot.Domain.EventStore.Entities;
 using NomNomzBot.Domain.Identity.Entities;
 using NomNomzBot.Domain.Identity.Enums;
-using NomNomzBot.Domain.Platform;
 using NomNomzBot.Infrastructure.EventStore;
 
 namespace NomNomzBot.Infrastructure.Identity;
@@ -35,14 +35,8 @@ internal sealed class JournalPersonRows
     // What a streamer said out loud belongs to the channel owner; OwnerSpeechRows covers it.
     private const string SpeechType = nameof(VoiceTranscriptHeardEvent);
 
-    // Events with words but without the one who said them: found by the words themselves.
-    private static readonly string[] AuthorlessTypes =
-    [
-        .. typeof(DomainEventBase)
-            .Assembly.GetTypes()
-            .Where(IsAuthorless)
-            .Select(type => type.Name),
-    ];
+    // What another service sent: its numbers are not ids of the channel's platform.
+    private const string WebhookSource = "webhook";
 
     private static readonly MethodInfo ContainsMethod = typeof(string).GetMethod(
         nameof(string.Contains),
@@ -90,14 +84,12 @@ internal sealed class JournalPersonRows
             .AsNoTracking()
             .Where(identity => identity.UserId == user.Id)
             .ToListAsync(cancellationToken);
-        List<string?> names =
-        [
-            .. identities.SelectMany(identity =>
-                new[] { identity.ProviderUsername, identity.ProviderDisplayName }
-            ),
-        ];
+        List<PersonName> names = [.. identities.SelectMany(NamesOf)];
         if (ErasureService.HoldsProfile(user))
-            names.AddRange([user.Username, user.DisplayName, user.NickName]);
+            names.AddRange([
+                new(user.Platform, user.Username),
+                new(user.Platform, user.DisplayName),
+            ]);
         Dictionary<Guid, string> providers = await db.Set<Channel>()
             .IgnoreQueryFilters()
             .Select(channel => new { channel.Id, channel.Provider })
@@ -169,7 +161,42 @@ internal sealed class JournalPersonRows
         )
         foreach (EventJournal row in rows.Where(row => !row.PayloadIsEncrypted))
             EraserFor(row).Learn(row.Payload);
+        await ForgetSharedNamesAsync(cancellationToken);
     }
+
+    // A login can pass to someone else, and a display name can be held by two.
+    private async Task ForgetSharedNamesAsync(CancellationToken cancellationToken)
+    {
+        // The database lowers fewer letters than .NET does, so the name as it is written is compared too.
+        List<string> names =
+        [
+            .. _person.Names.Union(_person.Names.Select(name => name.ToLowerInvariant())),
+        ];
+        List<UserIdentity> others = await _db.Set<UserIdentity>()
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(identity => identity.UserId != _person.UserId)
+            .Where(identity =>
+                names.Contains(identity.ProviderUsername)
+                || names.Contains(identity.ProviderUsername.ToLower())
+                || (
+                    identity.ProviderDisplayName != null
+                    && (
+                        names.Contains(identity.ProviderDisplayName)
+                        || names.Contains(identity.ProviderDisplayName.ToLower())
+                    )
+                )
+            )
+            .ToListAsync(cancellationToken);
+        foreach (PersonName name in others.SelectMany(NamesOf))
+            _person.ForgetName(name);
+    }
+
+    private static IEnumerable<PersonName> NamesOf(UserIdentity identity) =>
+        [
+            new(identity.Provider, identity.ProviderUsername),
+            new(identity.Provider, identity.ProviderDisplayName ?? ""),
+        ];
 
     private async IAsyncEnumerable<List<EventJournal>> WindowsAsync(
         long from,
@@ -251,12 +278,13 @@ internal sealed class JournalPersonRows
 
     private JournalMoment MomentOf(EventJournal row) =>
         new(
-            row.BroadcasterId,
             _providers.GetValueOrDefault(
                 row.BroadcasterId ?? Guid.Empty,
                 AuthEnums.Platform.Twitch
             ),
-            row.OccurredAt
+            row.OccurredAt,
+            HoldsPlatformIds: row.Source != WebhookSource
+                && row.EventType != nameof(CustomDataReceivedEvent)
         );
 
     private bool HoldsId(EventJournal row) =>
@@ -280,7 +308,7 @@ internal sealed class JournalPersonRows
 
     private Expression<Func<EventJournal, bool>> Holding() =>
         Either(
-            row => row.PayloadIsEncrypted || AuthorlessTypes.Contains(row.EventType),
+            row => row.PayloadIsEncrypted,
             row => row.Payload,
             [.. _person.AllIds, .. _person.Names],
             [.. _person.Names.Select(name => name.ToLowerInvariant())],
@@ -324,23 +352,6 @@ internal sealed class JournalPersonRows
             ContainsMethod,
             Expression.Property(Expression.Constant(new Needle(text)), nameof(Needle.Text))
         );
-
-    private static bool IsAuthorless(Type type)
-    {
-        if (type.IsAbstract || !typeof(DomainEventBase).IsAssignableFrom(type))
-            return false;
-        List<string> names =
-        [
-            .. type.GetProperties()
-                .Select(property => property.Name)
-                .Where(name => name != nameof(DomainEventBase.BroadcasterId)),
-        ];
-        return names.Exists(name => JournalField.IsText(name) && !JournalField.IsFact(name))
-            && names
-                .Select(name => JournalField.IdGroupOf(name) ?? JournalField.NameGroupOf(name))
-                .OfType<string>()
-                .All(JournalPeople.IsBystander);
-    }
 
     private sealed record Needle(string Text);
 

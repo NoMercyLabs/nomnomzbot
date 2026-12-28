@@ -11,69 +11,94 @@
 
 namespace NomNomzBot.Infrastructure.Identity;
 
-/// <summary>Where and when a journal entry was written, to know whose platform id a value is.</summary>
-internal sealed record JournalMoment(Guid? ChannelId, string ChannelProvider, DateTime OccurredAt);
+/// <summary>
+/// Where and when a journal entry was written, to know whose platform id a value is. The numbers in a webhook of
+/// another service are not platform ids.
+/// </summary>
+internal sealed record JournalMoment(
+    string ChannelProvider,
+    DateTime OccurredAt,
+    bool HoldsPlatformIds
+);
 
-/// <summary>What the journal can know a person by. Their old names and their words are learned from it.</summary>
-internal sealed class JournalPerson(
-    Guid userId,
-    IReadOnlyList<PersonAccount> accounts,
-    IEnumerable<string?> names
-)
+/// <summary>A name on one platform. The same name on another platform can be someone else.</summary>
+internal sealed record PersonName(string Provider, string Text);
+
+/// <summary>What the journal can know a person by. Their old names are learned from it.</summary>
+internal sealed class JournalPerson
 {
-    // A user made from an id alone has that id as a name; as a name it would match on every platform.
-    private readonly HashSet<string> _names = new(
-        names.OfType<string>().Where(name => IsUsable(name) && !IsIdOf(accounts, name)),
+    private readonly IReadOnlyList<PersonAccount> _accounts;
+    private readonly Dictionary<string, HashSet<string>> _names = new(
         StringComparer.OrdinalIgnoreCase
     );
-    private readonly HashSet<string> _messageIds = new(StringComparer.Ordinal);
-    private readonly HashSet<(Guid? Channel, string Text)> _texts = [];
 
-    public Guid UserId => userId;
+    public JournalPerson(
+        Guid userId,
+        IReadOnlyList<PersonAccount> accounts,
+        IEnumerable<PersonName> names
+    )
+    {
+        UserId = userId;
+        _accounts = accounts;
+        AllIds = [.. accounts.Select(account => account.Id).Append(userId.ToString()).Distinct()];
+        foreach (PersonName name in names)
+            LearnName(name);
+    }
 
-    public IReadOnlyCollection<string> Names => _names;
+    public Guid UserId { get; }
 
-    public IReadOnlyList<string> AllIds { get; } =
-    [.. accounts.Select(account => account.Id).Append(userId.ToString()).Distinct()];
+    public IReadOnlyList<string> AllIds { get; }
 
-    /// <summary>
-    /// The ids that mean this person here. Without a named platform the channel's own counts; an id that is not
-    /// a number cannot be mistaken for one of another platform.
-    /// </summary>
+    public IReadOnlyList<string> Names =>
+        [.. _names.Values.SelectMany(names => names).Distinct(StringComparer.Ordinal)];
+
+    /// <summary>The ids that mean this person here.</summary>
     public HashSet<string> IdsAt(JournalMoment moment, string? namedProvider) =>
         new(
-            accounts
+            _accounts
                 .Where(account =>
-                    account.HeldAt(moment.OccurredAt)
-                    && (
-                        account.Provider.Equals(
-                            namedProvider ?? moment.ChannelProvider,
-                            StringComparison.OrdinalIgnoreCase
-                        ) || (namedProvider is null && !IsNumber(account.Id))
-                    )
+                    account.HeldAt(moment.OccurredAt) && IsMeant(account, moment, namedProvider)
                 )
                 .Select(account => account.Id)
-                .Append(userId.ToString()),
+                .Append(UserId.ToString()),
             StringComparer.OrdinalIgnoreCase
         );
 
-    public bool IsName(string text) => _names.Contains(text.Trim().TrimStart('@'));
+    public bool IsName(string provider, string text) =>
+        _names.TryGetValue(provider, out HashSet<string>? names)
+        && names.Contains(text.Trim().TrimStart('@'));
 
-    public bool Sent(string messageId) => _messageIds.Contains(messageId);
-
-    public bool Said(Guid? channelId, string text) => _texts.Contains((channelId, text));
-
-    public void LearnName(string name)
+    public void LearnName(PersonName name)
     {
-        if (IsUsable(name) && !IsIdOf(accounts, name))
-            _names.Add(name.Trim());
+        // A user made from an id alone has that id as a name.
+        if (!IsUsable(name.Text) || _accounts.Any(account => account.Id == name.Text.Trim()))
+            return;
+        if (!_names.TryGetValue(name.Provider, out HashSet<string>? names))
+            _names[name.Provider] = names = new(StringComparer.OrdinalIgnoreCase);
+        names.Add(name.Text.Trim());
     }
 
-    public void LearnMessage(string messageId) => _messageIds.Add(messageId);
-
-    public void LearnText(Guid? channelId, string text) => _texts.Add((channelId, text));
+    /// <summary>For a name that someone else holds too: it no longer tells who is meant.</summary>
+    public void ForgetName(PersonName name)
+    {
+        if (_names.TryGetValue(name.Provider, out HashSet<string>? names))
+            names.Remove(name.Text.Trim());
+    }
 
     public static bool IsNumber(string text) => text.Length > 0 && text.All(char.IsAsciiDigit);
+
+    // Without a named platform the channel's own counts. An id that is not a number cannot be mistaken for one
+    // of another platform.
+    private static bool IsMeant(PersonAccount account, JournalMoment moment, string? namedProvider)
+    {
+        if (namedProvider is not null)
+            return IsOn(account, namedProvider);
+        return !IsNumber(account.Id)
+            || (moment.HoldsPlatformIds && IsOn(account, moment.ChannelProvider));
+    }
+
+    private static bool IsOn(PersonAccount account, string provider) =>
+        account.Provider.Equals(provider, StringComparison.OrdinalIgnoreCase);
 
     // The name that an earlier erasure wrote is the name of every erased person.
     private static bool IsUsable(string name) =>
