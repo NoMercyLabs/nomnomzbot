@@ -61,6 +61,9 @@ With no answer, it runs when the stream ends.
   first asks Twitch for the restriction, with the permission of the moderator who wants it, and only if the channel
   still takes part. Then it stores that the account is restricted in that channel, and lifts the ban.
   The record of a nuke also says that it took the account over.
+  This also holds when the bot takes back a ban of its own: a spam ban, a ban of a follow bot or a network block. When
+  a list or nuke still bans the account, it stays banned, and the record says so. For a spam ban or a follow bot, that
+  record is in the action log of the channel, or with the spam campaign when the bot took the whole campaign back.
 - **About an account that was freed by hand:** its Twitch ID and the channel, so no later list restricts it there again.
 - **About a restriction that a list placed:** a mark on the channel's own record of who is restricted.
 
@@ -69,7 +72,7 @@ The blocked term sweep stores no accounts. The word goes to Twitch.
 The event log of a channel (EventJournals) also records bans, changed restrictions and network nukes, with the
 Twitch ID, and often the name.
 
-<!-- MassBanBatch.cs, MassBanConsentService.cs (NewBatch), ModeratorMassBanOptIn.cs, NetworkNukeBatch.cs, NetworkNukeService.cs (LegRecord), MassBanLiftedAccounts.cs, ChannelLowTrustStatus.cs, OperatorNetworkBanService.cs, EventStoreSubscriber.cs -->
+<!-- MassBanBatch.cs, MassBanConsentService.cs (NewBatch), ModeratorMassBanOptIn.cs, NetworkNukeBatch.cs, NetworkNukeService.cs (LegRecord), MassBanLiftedAccounts.cs, OwnBanUndo.cs, ChannelLowTrustStatus.cs, OperatorNetworkBanService.cs, EventStoreSubscriber.cs -->
 
 A reason is free text. It can hold an accusation, or sensitive details about a person.
 
