@@ -143,14 +143,12 @@ public sealed class ViewerTextSpamGate : IViewerTextSpamGate
         string provider = entry.Provider.ToLowerInvariant();
         IQueryable<User> speaker = _db.UsersOnPlatform(provider, entry.PlatformUserId);
 
-        bool isModerator = await _db
-            .ChannelModerators.AsNoTracking()
-            .AnyAsync(
-                moderator =>
-                    moderator.ChannelId == entry.BroadcasterId
-                    && speaker.Any(user => user.Id == moderator.UserId),
-                ct
-            );
+        bool isModerator = await _db.IsChannelModeratorAsync(
+            entry.BroadcasterId,
+            provider,
+            entry.PlatformUserId,
+            ct
+        );
 
         ChannelCommunityStanding? standing = await _db
             .ChannelCommunityStandings.IgnoreQueryFilters()
