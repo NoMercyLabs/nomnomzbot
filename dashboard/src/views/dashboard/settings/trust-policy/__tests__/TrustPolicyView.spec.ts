@@ -115,7 +115,7 @@ const row = (field: string): HTMLElement =>
 const inputOf = (field: string): HTMLInputElement => row(field).querySelector<HTMLInputElement>('input')!;
 
 const save = (): HTMLButtonElement =>
-  document.body.querySelector<HTMLButtonElement>('[data-action="save"]')!;
+  document.body.querySelector<HTMLButtonElement>('[data-editor-save]')!;
 
 async function type(field: string, value: string): Promise<void> {
   const input = inputOf(field);

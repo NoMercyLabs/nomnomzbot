@@ -23,9 +23,9 @@ import { computed, inject } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { routeLocationKey } from 'vue-router';
 
-import PageActionFooter from '@/components/layout/PageActionFooter.vue';
 import PageBody from '@/components/layout/PageBody.vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
+import PageSaveBar from '@/components/layout/PageSaveBar.vue';
 import PanelBeside from '@/components/layout/PanelBeside.vue';
 import UnsavedAskDialog from '@/components/layout/UnsavedAskDialog.vue';
 import { provideUnsavedGuard, type UnsavedSource } from '@/composables/useUnsavedGuard';
@@ -81,14 +81,6 @@ const heading = computed(() => {
     <template #panel><slot name="panel" /></template>
   </PanelBeside>
   <PageBody v-else v-bind="$attrs" :dense="dense" :column="!wide"><slot /></PageBody>
-  <!-- On a phone the bar moves into the frame's sticky footer; the empty box it leaves behind goes away. -->
-  <div
-    v-if="$slots.save"
-    data-slot="settings-save"
-    class="shrink-0 border-t border-border bg-background px-6 py-3 empty:hidden"
-    :class="wide ? '' : '*:max-w-200'"
-  >
-    <PageActionFooter><slot name="save" /></PageActionFooter>
-  </div>
+  <PageSaveBar v-if="$slots.save" :wide="wide"><slot name="save" /></PageSaveBar>
   <UnsavedAskDialog :guard="guard" />
 </template>

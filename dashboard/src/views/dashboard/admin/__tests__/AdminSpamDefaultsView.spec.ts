@@ -168,7 +168,7 @@ const row = (key: string): HTMLElement =>
   document.body.querySelector<HTMLElement>(`[data-setting="${key}"]`)!;
 const field = (key: string): HTMLInputElement => row(key).querySelector('input')!;
 const saveButton = (): HTMLButtonElement =>
-  document.body.querySelector<HTMLButtonElement>('[data-save]')!;
+  document.body.querySelector<HTMLButtonElement>('[data-editor-save]')!;
 
 async function type(key: string, value: string): Promise<void> {
   const input = field(key);
@@ -214,7 +214,7 @@ describe('AdminSpamDefaultsView', () => {
       row('isEnabled').querySelector('[data-slot="enabled-state"]')?.getAttribute('data-state'),
     ).toBe('on');
 
-    expect(document.body.querySelector('[data-save]')).toBeNull();
+    expect(document.body.querySelector('[data-editor-save]')).toBeNull();
   });
 
   it('keeps Save off until something changed, then sends the whole record with the change', async () => {

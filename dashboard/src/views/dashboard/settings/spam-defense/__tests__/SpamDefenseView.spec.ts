@@ -105,7 +105,7 @@ const row = (key: string): HTMLElement =>
   document.body.querySelector<HTMLElement>(`[data-setting="${key}"]`)!;
 const field = (key: string): HTMLInputElement => row(key).querySelector('input')!;
 const save = (): HTMLButtonElement =>
-  document.body.querySelector<HTMLButtonElement>('[data-save]')!;
+  document.body.querySelector<HTMLButtonElement>('[data-editor-save]')!;
 
 async function type(key: string, value: string): Promise<void> {
   const input = field(key);
@@ -215,6 +215,18 @@ describe('SpamDefenseView', () => {
     expect(save().dataset.variant).toBe('default');
   });
 
+  it('puts the saved policy back on Discard and sends nothing', async () => {
+    await open();
+    await type('accountAgeGateDays', '14');
+
+    document.body.querySelector<HTMLButtonElement>('[data-editor-discard]')!.click();
+    await flushPromises();
+
+    expect(field('accountAgeGateDays').value).toBe('7');
+    expect(save().disabled).toBe(true);
+    expect(http.PUT).not.toHaveBeenCalled();
+  });
+
   it('blocks Save and names the range for a value outside the catalogue limits', async () => {
     await open();
     await type('accountAgeGateDays', '999');
@@ -264,7 +276,7 @@ describe('SpamDefenseView', () => {
     access.manage = false;
     await open();
 
-    expect(document.body.querySelector('[data-save]')).toBeNull();
+    expect(document.body.querySelector('[data-editor-save]')).toBeNull();
     expect(row('isEnabled').querySelector('[role="switch"]')).toBeNull();
   });
 
