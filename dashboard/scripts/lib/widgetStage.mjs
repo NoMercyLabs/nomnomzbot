@@ -44,17 +44,7 @@ export async function renderInPage({ source, entry, settings, stats, frameAddres
     WIDGET_EVENT_SUBSCRIPTIONS: [],
     WIDGET_ASSETS: {},
   };
-  // The preview SDK has no clip player. This one starts at once and shows nothing, so the clip cards come on screen
-  // without Twitch's video servers. It stands here because the whole function is sent into the page.
-  const clipPlayer = `;window.NomNomz.loadClipPlayer ??= async () => ({
-    createClipController: (container, handlers) => ({
-      play: async () => handlers.onPlaying(),
-      stop() {}, pause() {}, resume() {}, seek() {}, setVolume() {},
-      time: () => 0, volume: () => 0, position: () => 0, duration: () => 0,
-      player: () => undefined,
-    }),
-  });`;
-  const parts = { globals, sdk: sdk + clipPlayer, vueRuntime };
+  const parts = { globals, sdk, vueRuntime };
   const { srcdoc } = frameDocument.bundleDocument(parts, bundle.javascript, bundle.css, theme);
 
   window.__frameErrors = [];

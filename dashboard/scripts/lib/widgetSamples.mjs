@@ -297,7 +297,7 @@ export function widgetSamples(address) {
     flightMs: null,
   };
   const media = {
-    action: 'load',
+    command: 'load',
     requestId: 'sample-request',
     sourceType: 'twitch_clip',
     mediaRef: 'SampleClip',
