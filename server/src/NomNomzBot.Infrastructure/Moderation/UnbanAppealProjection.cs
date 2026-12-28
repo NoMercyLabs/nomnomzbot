@@ -15,6 +15,7 @@ using Newtonsoft.Json.Linq;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.EventStore;
 using NomNomzBot.Domain.Moderation.Entities;
+using NomNomzBot.Infrastructure.EventStore;
 using NomNomzBot.Infrastructure.Platform.Persistence;
 
 namespace NomNomzBot.Infrastructure.Moderation;
@@ -46,6 +47,9 @@ public sealed class UnbanAppealProjection(AppDbContext db) : IProjection
         JObject? payload = TryParse(@event.PayloadJson);
         string? requestId = payload?["RequestId"]?.Value<string>();
         if (payload is null || string.IsNullOrWhiteSpace(requestId))
+            return Result.Success();
+        // The requester was erased, and their row with them.
+        if (ErasedJournalEntry.IsErased(payload))
             return Result.Success();
 
         bool exists = await db

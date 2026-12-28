@@ -307,7 +307,7 @@ internal static class PersonDataTables
             Names = ["UserDisplayName"],
             Channel = Broadcaster,
         },
-        // Only the phrases that the owner of a channel said out loud; the other rows wait for WP-IAM-10.
+        // The export holds only the phrases that the owner of a channel said out loud.
         new("EventJournals", Nameless)
         {
             Reader = nameof(OwnerSpeechRows),
@@ -315,7 +315,7 @@ internal static class PersonDataTables
             Texts = ["Payload"],
             Channel = Broadcaster,
             Section = "SpokenPhrases",
-            LeftByErasure = ["ActorUserId", "ActorExternalUserId", "OnBehalfOfUserId"],
+            ErasedBy = nameof(JournalPersonRows),
         },
         // ── Erased, with nothing to export ─────────────────────────────────────
         new("CryptoKeys", Deleted)

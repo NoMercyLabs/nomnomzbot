@@ -17,6 +17,7 @@ using NomNomzBot.Application.Abstractions.Persistence;
 using NomNomzBot.Application.Common.Models;
 using NomNomzBot.Application.Contracts.EventStore;
 using NomNomzBot.Domain.Identity.Entities;
+using NomNomzBot.Infrastructure.EventStore;
 using NomNomzBot.Infrastructure.Identity;
 
 namespace NomNomzBot.Infrastructure.Analytics;
@@ -330,6 +331,12 @@ public sealed class TwitchChannelEventLogProjection(IApplicationDbContext db) : 
         // A stable actor identity spanning every event type, so ChannelEventActorBackfill can link UserId in one
         // set-based pass without re-branching on type. Anonymous/absent actors carry no id and stay unlinked.
         WriteActor(@event.EventType, source, data);
+        if (ErasedJournalEntry.IsErased(source))
+        {
+            data[ChannelEventPersonData.ErasedKey] = true;
+            if (!data.ContainsKey("actorTwitchUserId"))
+                data[ChannelEventPersonData.AnonymousKey] = true;
+        }
 
         // The streaming platform this fact happened on (D1 — one channel, many platform connections),
         // snapshotted from the domain event's own Provider where it carries one (IProviderScopedEvent:

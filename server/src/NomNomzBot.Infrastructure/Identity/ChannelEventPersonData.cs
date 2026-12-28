@@ -21,8 +21,8 @@ namespace NomNomzBot.Infrastructure.Identity;
 /// </summary>
 internal sealed class ChannelEventPersonData
 {
-    private const string ErasedKey = "erased";
-    private const string AnonymousKey = "isAnonymous";
+    public const string ErasedKey = "erased";
+    public const string AnonymousKey = "isAnonymous";
     private const string ViewerGroup = "user";
     private const string ActorGroup = "actor";
 

@@ -45,6 +45,8 @@ public sealed class ChatMessageProjection(IApplicationDbContext db) : IProjectio
             chat is null
             || @event.BroadcasterId is not { } broadcasterId
             || string.IsNullOrEmpty(chat.MessageId)
+            // The chatter was erased.
+            || string.IsNullOrEmpty(chat.UserId)
         )
             return Result.Success();
 
