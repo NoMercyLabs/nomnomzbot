@@ -937,7 +937,7 @@ public sealed partial class TtsDispatchServiceTests
     }
 
     [Fact]
-    public async Task A_plan_without_a_monthly_TTS_total_speaks_and_meters_nothing()
+    public async Task A_plan_without_a_monthly_TTS_total_speaks_and_still_counts_the_characters()
     {
         await using SqliteConnection connection = new("DataSource=:memory:");
         await using EventStoreTestDbContext usageDb = await NewUsageDbAsync(connection);
@@ -954,7 +954,8 @@ public sealed partial class TtsDispatchServiceTests
 
         spoken.IsSuccess.Should().BeTrue(spoken.ErrorMessage);
         (await h.Db.TtsUsageRecords.CountAsync()).Should().Be(1);
-        (await usageDb.UsageRecords.CountAsync()).Should().Be(0);
+        long counted = await usageDb.UsageRecords.Select(r => r.Quantity).SingleAsync();
+        counted.Should().Be("hello world".Length);
     }
 
     private static TtsSpeakRequest SpeakAsViewer(
