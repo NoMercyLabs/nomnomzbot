@@ -238,6 +238,21 @@ public sealed partial class ErasureJournalTests
     }
 
     [Fact]
+    public async Task A_number_in_the_data_of_a_streamers_own_service_stays()
+    {
+        const string data =
+            """{"SourceName":"pulse","Fields":{"user_id":"4242"},"RawPayload":"{\"user_id\":4242}","IsTest":false}""";
+        using SharedPlatformIdFixture people = await SharedPlatformIdFixture.CreateAsync();
+        await AddAsync(people.Db, id: 1, data, eventType: "CustomDataReceivedEvent");
+
+        Result<ErasureRequestDto> erased = await Service(people)
+            .RequestErasureAsync(Erasure(people.TwitchPerson));
+
+        erased.IsSuccess.Should().BeTrue(erased.ErrorMessage);
+        (await PayloadsAsync(people.Db)).Should().Equal(data);
+    }
+
+    [Fact]
     public async Task An_erasure_whose_caller_left_ends_as_failed_so_it_can_run_again()
     {
         using SharedPlatformIdFixture people = await SharedPlatformIdFixture.CreateAsync();
