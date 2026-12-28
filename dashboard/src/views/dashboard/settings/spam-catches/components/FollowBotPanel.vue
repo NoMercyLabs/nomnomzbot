@@ -23,7 +23,7 @@ import FollowBotGroupRow from './FollowBotGroupRow.vue';
 
 const { channelId } = useCurrentChannel();
 const blocks = useFollowBotBlocks(channelId);
-const { rows, state } = usePagedRows(blocks);
+const { rows, state, total } = usePagedRows(blocks);
 const groups = computed(() => groupBySpike(rows.value, blocks.hasNextPage.value));
 </script>
 
@@ -32,9 +32,11 @@ const groups = computed(() => groupBySpike(rows.value, blocks.hasNextPage.value)
   <ListPanel
     tier="lead"
     :title="$t('dashboard.settings.spamCatches.followBots.title')"
+    :count="$t('dashboard.settings.spamCatches.followBots.count', { count: total })"
     :state="state"
     :empty-text="$t('dashboard.settings.spamCatches.followBots.empty')"
     :error-text="$t('dashboard.settings.spamCatches.followBots.loadError')"
+    :error="blocks.error.value"
     @retry="blocks.refetch()"
   >
     <FollowBotGroupRow v-for="group in groups" :key="group.batchId" :group="group" />

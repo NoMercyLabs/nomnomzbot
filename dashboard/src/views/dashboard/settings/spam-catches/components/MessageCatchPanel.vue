@@ -20,7 +20,7 @@ import MessageCatchRow from './MessageCatchRow.vue';
 
 const { channelId } = useCurrentChannel();
 const detections = useSpamDetections(channelId);
-const { rows, state } = usePagedRows(detections);
+const { rows, state, total } = usePagedRows(detections);
 </script>
 
 <template>
@@ -28,9 +28,11 @@ const { rows, state } = usePagedRows(detections);
   <ListPanel
     tier="lead"
     :title="$t('dashboard.settings.spamCatches.messages.title')"
+    :count="$t('dashboard.settings.spamCatches.messages.count', { count: total })"
     :state="state"
     :empty-text="$t('dashboard.settings.spamCatches.messages.empty')"
     :error-text="$t('dashboard.settings.spamCatches.messages.loadError')"
+    :error="detections.error.value"
     @retry="detections.refetch()"
   >
     <MessageCatchRow v-for="detection in rows" :key="detection.id" :detection="detection" />

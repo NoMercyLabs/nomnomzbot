@@ -9,6 +9,7 @@
         },
         "messages": {
           "title": "Gevangen berichten",
+          "count": "{count} bericht | {count} berichten",
           "explain": "Elk bericht dat de spamverdediging beoordeelde, met de reden. Had de bot het mis, maak het dan hier ongedaan.",
           "empty": "De spamverdediging heeft nog geen bericht gevangen.",
           "loadError": "De gevangen berichten konden niet worden geladen.",

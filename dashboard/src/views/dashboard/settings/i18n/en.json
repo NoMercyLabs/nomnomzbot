@@ -95,11 +95,7 @@
         },
         "timezone": {
           "title": "Timezone",
-          "description": "Used for schedules and for times shown in replies.",
-          "placeholder": "Not set (UTC)",
-          "detected": "Detected: {zone}",
-          "search": "Search timezones",
-          "empty": "No timezone matches."
+          "description": "Used for schedules and for times shown in replies."
         },
         "autoJoin": {
           "title": "Join chat automatically",

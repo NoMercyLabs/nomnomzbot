@@ -32,6 +32,7 @@ const allowlist = {
   'views/dashboard/channel-points/components/RewardTimers.vue': domainRow,
   'views/dashboard/chat/components/ChatShieldAlarm.vue': statusBar,
   'views/dashboard/chat/components/ChatStatusStrip.vue': statusBar,
+  'views/dashboard/chat/components/MassBanChannelsSection.vue': 'a name and its mark inside a folded section, no card in a card',
   'views/dashboard/commands/components/CommandEditor.vue': sectionTrigger,
   'views/dashboard/event-responses/components/DefaultLineList.vue': domainRow,
   'views/dashboard/event-responses/components/EventResponseTestResult.vue': domainRow,

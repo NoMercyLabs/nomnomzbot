@@ -267,10 +267,7 @@ function canDeactivate(principal: IamPrincipal): boolean {
 
 // The own row on a self-hosted bot has nothing to press: no role to assign and no Deactivate.
 function hasActions(principal: IamPrincipal): boolean {
-  if (!can('iam:manage'))
-    return false;
-
-  return !selfHosted.value || !principal.isActive || canDeactivate(principal);
+  return!selfHosted.value || !principal.isActive || canDeactivate(principal);
 }
 
 function shownRoles(principal: IamPrincipal): HeldGroup[] {
@@ -449,7 +446,7 @@ async function submit(): Promise<void> {
               </span>
             </span>
           </template>
-          <template v-if="hasActions(row)" #trailing>
+          <template v-if="can('iam:manage') && hasActions(row)" #trailing>
             <template v-if="row.isActive">
               <Button
                 v-if="!selfHosted"

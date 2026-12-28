@@ -130,6 +130,13 @@
     "makeFirst": "Maak de eerste",
     "fieldInfo": "Meer over dit veld",
     "readOnly": "Je kunt dit bekijken, maar je rol kan het niet wijzigen.",
+    "timezone": {
+      "title": "Tijdzone",
+      "placeholder": "Niet ingesteld (UTC)",
+      "detected": "Gedetecteerd: {zone}",
+      "search": "Zoek tijdzones",
+      "empty": "Geen tijdzone gevonden."
+    },
     "missingSources": {
       "titleOne": "Er ontbreekt één ding",
       "titleMany": "Er ontbreken een paar dingen",

@@ -130,6 +130,13 @@
     "makeFirst": "Make the first one",
     "fieldInfo": "More about this field",
     "readOnly": "You can view this, but your role cannot change it.",
+    "timezone": {
+      "title": "Timezone",
+      "placeholder": "Not set (UTC)",
+      "detected": "Detected: {zone}",
+      "search": "Search timezones",
+      "empty": "No timezone matches."
+    },
     "missingSources": {
       "titleOne": "One thing is missing",
       "titleMany": "Some things are missing",

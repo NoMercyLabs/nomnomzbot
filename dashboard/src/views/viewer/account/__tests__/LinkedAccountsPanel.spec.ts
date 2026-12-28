@@ -33,6 +33,7 @@ const feed = vi.hoisted(() => ({ rows: [] as unknown[] }));
 vi.mock('@/api/viewerAccount', () => ({
   useMyIdentities: () => ({
     data: ref(feed.rows),
+    error: ref(null),
     isPending: ref(false),
     isError: ref(false),
     refetch: vi.fn<() => void>(),

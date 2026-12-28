@@ -616,12 +616,13 @@ function pageWithParts(path: string, seen: Set<string> = new Set<string>()): str
 // Pages that hold a list panel but are not list pages. The design catalog shows list panels as demos (its list
 // recipe demo carries the sort); the channel console is one channel's page, its tabs are that channel's parts.
 // Banned people and Blocked terms are settings pages: the platform holds the list and pages it in its own
-// order, so a sort here would only order the rows already loaded.
+// order, so a sort here would only order the rows already loaded. Spam catches is a log the same way, newest first.
 const NOT_LIST_PAGES = new Set<string>([
   'CatalogView.vue',
   'AdminChannelConsoleView.vue',
   'BannedView.vue',
   'BlockedTermsView.vue',
+  'SpamCatchesView.vue',
 ]);
 
 const listPages = (): string[] =>
@@ -969,8 +970,9 @@ describe('template helper lists', () => {
 
 // Stoney 2026-10-18: "extract things like these into reusables". "Is there room?" is asked through
 // composables/useLayout.ts (its width table, useScreenFrom, usePhone, useFits), never with a media query or a
-// size measure written in a view. The files left are height measures and the generated shadcn sidebar.
-const ownRoomCheck = /useMediaQuery\(\s*['"`(]|useElementSize\(/;
+// size measure written in a view. The files left are height measures and the generated shadcn sidebar. A question
+// about what the person prefers (less motion, light) is not about room.
+const ownRoomCheck = /useMediaQuery\(\s*['"`(](?!\(?prefers-)|useElementSize\(/;
 const ownRoomCheckAllowlist = [
   'components/ui/sidebar/SidebarProvider.vue',
   'views/dashboard/analytics/RecapPreview.vue',
@@ -988,6 +990,7 @@ describe('room checks', () => {
     expect(ownRoomCheck.test('const phone = useMediaQuery(\'(max-width: 767px)\');')).toBe(true);
     expect(ownRoomCheck.test('const { width } = useElementSize(board);')).toBe(true);
     expect(ownRoomCheck.test('const phone = usePhone();')).toBe(false);
+    expect(ownRoomCheck.test('useMediaQuery(\'(prefers-reduced-motion: reduce)\');')).toBe(false);
   });
 
   it('asks nothing outside composables/useLayout.ts, except the files on the allowlist', () => {

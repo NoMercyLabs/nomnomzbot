@@ -9,6 +9,7 @@
         },
         "messages": {
           "title": "Caught messages",
+          "count": "{count} message | {count} messages",
           "explain": "Every message the spam defense judged, with the reason. If the bot was wrong, undo it here.",
           "empty": "The spam defense has caught no message yet.",
           "loadError": "The caught messages could not be loaded.",

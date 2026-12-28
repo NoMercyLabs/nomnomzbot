@@ -46,6 +46,7 @@ const songs = [
 vi.mock('@/api/music', () => ({
   useMusicHistory: () => ({
     data: ref(songs),
+    error: ref(null),
     isError: ref(false),
     isPending: ref(false),
     refetch: vi.fn<() => void>(),
