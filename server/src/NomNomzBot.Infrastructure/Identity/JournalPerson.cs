@@ -79,7 +79,4 @@ internal sealed class JournalPerson(
     private static bool IsUsable(string name) =>
         !string.IsNullOrWhiteSpace(name)
         && name.Trim() is not (PersonTableEraser.ErasedId or PersonTableEraser.ErasedDisplayName);
-
-    private static bool IsIdOf(IReadOnlyList<PersonAccount> accounts, string name) =>
-        accounts.Any(account => account.Id == name.Trim());
 }

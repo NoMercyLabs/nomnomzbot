@@ -20,8 +20,6 @@ namespace NomNomzBot.Infrastructure.Identity;
 internal static class JournalField
 {
     public const string ViewerGroup = "User";
-    public const string Reason = "Reason";
-    public const string MessageId = "MessageId";
 
     private static readonly FrozenSet<string> Facts = new[]
     {
@@ -42,6 +40,39 @@ internal static class JournalField
     }
         .SelectMany(line => line.Split(' '))
         .ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+
+    // Fields whose name does not end like the others, with the group they belong to.
+    private static readonly FrozenDictionary<string, string> IdGroups = new Dictionary<
+        string,
+        string
+    >
+    {
+        ["BroadcasterId"] = "Broadcaster",
+        ["TwitchBroadcasterId"] = "Broadcaster",
+        ["OwnerId"] = "EmoteOwner",
+        ["EmoteOwnerId"] = "EmoteOwner",
+        ["SourceChannelId"] = "SourceChannel",
+    }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+
+    private static readonly FrozenDictionary<string, string> NameGroups = new Dictionary<
+        string,
+        string
+    >
+    {
+        ["ProviderUsername"] = ViewerGroup,
+        [ViewerGroup] = ViewerGroup,
+        ["Sender"] = "Sender",
+        ["FromName"] = "From",
+        ["SupporterName"] = "Supporter",
+        ["SourceChannelName"] = "SourceChannel",
+        ["CreatorName"] = "Creator",
+        ["SharerName"] = "Sharer",
+        ["ResolvedByName"] = "ResolvedBy",
+        ["RequestedBy"] = "RequestedBy",
+    }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+
+    // What the one who acted wrote about the other.
+    private static readonly string[] VerdictFields = ["Reason", "ResolutionText", "DetailText"];
 
     // Longest first: the part before the ending names the person.
     private static readonly string[] IdEndings =
@@ -92,23 +123,24 @@ internal static class JournalField
 
     public static bool IsFact(string name) => Facts.Contains(name);
 
-    public static bool IsText(string name) =>
-        TextMarks.Any(mark => name.Contains(mark, StringComparison.OrdinalIgnoreCase));
+    public static bool IsVerdict(string name) => VerdictFields.Contains(name);
 
-    /// <summary>Free text of someone, where a number is only a number.</summary>
+    /// <summary>Free text of someone, where an id is only a word.</summary>
     public static bool IsSpoken(string name) =>
-        IsText(name) && !name.EndsWith("Id", StringComparison.Ordinal);
+        !name.EndsWith("Id", StringComparison.Ordinal)
+        && TextMarks.Any(mark => name.Contains(mark, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Whose id the field holds, or null when it is not the id of a person.</summary>
-    public static string? IdGroupOf(string name) =>
-        name.EndsWith("ModeratorId", StringComparison.Ordinal) switch
-        {
-            true => name[..^2],
-            false => GroupBefore(name, IdEndings),
-        };
+    public static string? IdGroupOf(string name)
+    {
+        if (name.EndsWith("ModeratorId", StringComparison.Ordinal))
+            return name[..^2];
+        return IdGroups.GetValueOrDefault(name) ?? GroupBefore(name, IdEndings);
+    }
 
     /// <summary>Whose name the field holds, or null when it is not the name of a person.</summary>
-    public static string? NameGroupOf(string name) => GroupBefore(name, NameEndings);
+    public static string? NameGroupOf(string name) =>
+        NameGroups.GetValueOrDefault(name) ?? GroupBefore(name, NameEndings);
 
     public static bool IsIn(string name, string group) =>
         IdGroupOf(name) == group
