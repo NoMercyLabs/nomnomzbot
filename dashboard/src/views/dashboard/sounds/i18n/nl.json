@@ -15,7 +15,6 @@
       "new": "Nieuwe geluidsclip",
       "trigger": "chatwoord {word}",
       "volume": "volume {volume}",
-      "seconds": "{seconds} s",
       "enabled": "{name} afspelen",
       "delete": {
         "title": "{name} verwijderen?",

@@ -33,6 +33,7 @@ import { useScreenFrom } from '@/composables/useLayout';
 import { useListSortControl } from '@/composables/useListSort';
 import { usePanelState } from '@/composables/usePanelState';
 import { errorText } from '@/lib/errors';
+import { durationText } from '@/lib/time';
 
 import SoundClipAddDialog from './SoundClipAddDialog.vue';
 import SoundClipEditor from './SoundClipEditor.vue';
@@ -40,7 +41,7 @@ import { changeFromForm, editFormFrom } from './soundClipForm';
 
 const pageSize = 50;
 
-const { t, n } = useI18n();
+const { t, n, locale } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
 
@@ -73,13 +74,13 @@ function numberOf(clip: SoundClip, key: string): number {
 }
 
 function detailOf(clip: SoundClip): string {
-  const seconds = n(Number(clip.durationMs) / 1000, { maximumFractionDigits: 1 });
+  const length = durationText(Number(clip.durationMs), locale.value);
   const word = clip.triggerWord
     ? t('dashboard.sounds.trigger', { word: clip.triggerWord })
     : '';
   const volume = t('dashboard.sounds.volume', { volume: n(Number(clip.defaultVolume)) });
 
-  return [clip.name, word, volume, t('dashboard.sounds.seconds', { seconds })]
+  return [clip.name, word, volume, length]
     .filter(Boolean)
     .join(' · ');
 }

@@ -32,6 +32,7 @@ import {
 } from '@/components/ui/table';
 import { useListSortControl } from '@/composables/useListSort';
 import { usePlatformCan } from '@/composables/usePlatformCan';
+import { DASH } from '@/lib/text';
 
 import ActAsDialog, { type ActAsChannel } from './ActAsDialog.vue';
 import TenantChannels from './TenantChannels.vue';
@@ -160,7 +161,7 @@ function startActAs({ channel }: AdminTenant): void {
           :class="row.channel ? channelsCell : undefined"
         >
           <TenantChannels v-if="row.channel" :channels="row.channels" :tiers="tiers.data.value" />
-          <span v-else class="text-muted-foreground">{{ t('dashboard.admin.console.connections.none') }}</span>
+          <span v-else class="text-muted-foreground">{{ DASH }}</span>
         </TableCell>
         <TableCell class="text-muted-foreground" :label="t('dashboard.admin.tenants.columns.lastActive')">
           <DateTime v-if="row.lastActive" :value="row.lastActive" variant="date" />

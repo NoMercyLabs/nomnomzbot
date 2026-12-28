@@ -12,6 +12,7 @@
 // The giveaway dialog edits text and switches; this file turns them into the draft the API saves, and back.
 import { readEligibility, readWeighting, type Giveaway, type GiveawayDraft } from '@/api/giveaways';
 import { boundTarget, type PickedTarget } from '@/lib/bindingTarget';
+import { toLocalInput } from '@/lib/time';
 
 export const entryModes = ['keyword', 'active_viewers'] as const;
 export const prizeModes = ['announce', 'currency', 'pipeline', 'code_pool'] as const;
@@ -47,18 +48,6 @@ const text = (value: number | string | null | undefined): string =>
     ? ''
     : String(value);
 
-const pad = (value: number): string => String(value).padStart(2, '0');
-
-// The datetime-local input reads and writes the viewer's local time without a zone.
-function localInput(iso: string | null | undefined): string {
-  if (!iso)
-    return '';
-
-  const at = new Date(iso);
-
-  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}T${pad(at.getHours())}:${pad(at.getMinutes())}`;
-}
-
 export function formFromGiveaway(giveaway: Giveaway | null) {
   const rules = readEligibility(giveaway?.eligibilityJson);
   const tickets = readWeighting(giveaway?.weightingJson);
@@ -91,7 +80,7 @@ export function formFromGiveaway(giveaway: Giveaway | null) {
     prizeTarget: boundTarget(giveaway?.target, giveaway?.prizePipelineId),
     prizeCodePoolId: text(giveaway?.prizeCodePoolId),
     requires18Plus: giveaway?.requires18Plus ?? false,
-    scheduledCloseAt: localInput(giveaway?.scheduledCloseAt),
+    scheduledCloseAt: toLocalInput(giveaway?.scheduledCloseAt),
   } as const satisfies GiveawayForm;
 }
 

@@ -23,7 +23,7 @@ import ErrorBudgetTable from './components/ErrorBudgetTable.vue';
 
 const PAGE_SIZE: number = 25;
 
-const { t, locale } = useI18n();
+const { t, n } = useI18n();
 
 const page = ref(1);
 
@@ -43,9 +43,7 @@ const target = computed<string>(() => {
   if (!first)
     return '';
 
-  const format = new Intl.NumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 2 });
-
-  return format.format(Number(first.targetSuccessRate));
+  return n(Number(first.targetSuccessRate), { style: 'percent', maximumFractionDigits: 2 });
 });
 
 const windowText = computed<string>(() =>

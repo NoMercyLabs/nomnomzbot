@@ -34,7 +34,7 @@ const props = defineProps<{
   gifter?: string | null;
 }>();
 
-const { t, locale } = useI18n();
+const { t, n, locale } = useI18n();
 const platformName = useProviderName();
 
 type LinkedIdentity = PersonProfile['identity']['linkedIdentities'][number];
@@ -106,20 +106,20 @@ const relationship = computed<KeyValueItem[]>(() => {
     {
       label: t('profile.facts.bits'),
       value: bits > 0
-        ? bits.toLocaleString(locale.value)
+        ? n(bits)
         : null,
     },
     {
       // Completed raids from the journaled channel.raid rows; zero means none were recorded, so no row.
       label: t('profile.facts.raidedUs'),
       value: raids?.timesRaidedThisChannel
-        ? Number(raids.timesRaidedThisChannel).toLocaleString(locale.value)
+        ? n(Number(raids.timesRaidedThisChannel))
         : null,
     },
     {
       label: t('profile.facts.weRaided'),
       value: raids?.timesThisChannelRaidedThem
-        ? Number(raids.timesThisChannelRaidedThem).toLocaleString(locale.value)
+        ? n(Number(raids.timesThisChannelRaidedThem))
         : null,
     },
     {

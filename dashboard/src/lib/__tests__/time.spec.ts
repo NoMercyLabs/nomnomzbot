@@ -9,7 +9,7 @@
 //  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // -----------------------------------------------------------------------------
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { addMonths, clockHours, clockLength, clockTime, formatTime } from '@/lib/time';
 
@@ -18,10 +18,29 @@ process.env.TZ = 'UTC';
 const MOMENT: Date = new Date(Date.UTC(2026, 9, 18, 14, 5, 3));
 
 describe('formatTime in the reader locale', () => {
-  it('shows the same instant as 12 hour in en and 24 hour in nl', () => {
-    expect(formatTime(MOMENT, 'time', 'en')).toBe('2:05 PM');
-    expect(formatTime(MOMENT, 'time', 'nl')).toBe('14:05');
+  it('shows a 24 hour clock without a choice, and the one of the language when that is chosen', () => {
+    expect(formatTime(MOMENT, 'time', 'en')).toBe('14:05');
     expect(formatTime(MOMENT, 'timeSeconds', 'nl')).toBe('14:05:03');
+
+    try {
+      clockHours.value = 'language';
+
+      expect(formatTime(MOMENT, 'time', 'en')).toBe('2:05 PM');
+      expect(formatTime(MOMENT, 'time', 'nl')).toBe('14:05');
+    } finally {
+      clockHours.value = '24';
+    }
+  });
+
+  it('counts a clock picked in chat before Chat is opened', async () => {
+    localStorage.clear();
+    localStorage.setItem('nnz.chat.display', JSON.stringify({ timestamps: '12' }));
+    vi.resetModules();
+
+    const fresh = await import('@/lib/time');
+
+    expect(fresh.clockHours.value).toBe('12');
+    localStorage.clear();
   });
 
   it('orders day and month and names them per locale', () => {
@@ -36,8 +55,8 @@ describe('formatTime in the reader locale', () => {
     expect(formatTime(MOMENT, 'date', 'en')).toBe('Oct\u00A018,\u00A02026');
     expect(formatTime(MOMENT, 'dateTime', 'nl')).toBe('18\u00A0okt\u00A02026, 14:05');
     expect(formatTime(MOMENT, 'weekdayDate', 'en')).toBe('Sun,\u00A0Oct\u00A018');
-    expect(clockTime('2026-10-14T01:05:00Z', MOMENT, 'en')).toMatch(/^Oct\u00A014, 1:05\sAM$/);
-    expect(clockTime('2025-10-14T01:05:00Z', MOMENT, 'en')).toMatch(/^Oct\u00A014,\u00A02025, 1:05\sAM$/);
+    expect(clockTime('2026-10-14T01:05:00Z', MOMENT, 'en')).toBe('Oct\u00A014, 01:05');
+    expect(clockTime('2025-10-14T01:05:00Z', MOMENT, 'en')).toBe('Oct\u00A014,\u00A02025, 01:05');
   });
 
   it('gives the machine value for iso, whatever the locale', () => {
@@ -72,12 +91,12 @@ describe('forced clocks and short month', () => {
       expect(formatTime(MOMENT, 'time', 'nl')).toContain('2:05');
       expect(formatTime(MOMENT, 'dateTime', 'nl')).not.toContain('14:05');
     } finally {
-      clockHours.value = 'language';
+      clockHours.value = '24';
     }
   });
 
   it('writes a weekday with the time and a short month with its year', () => {
-    expect(formatTime(MOMENT, 'weekdayTime', 'en')).toMatch(/^Sun,?\s2:05\sPM$/);
+    expect(formatTime(MOMENT, 'weekdayTime', 'en')).toMatch(/^Sun,?\s14:05$/);
     expect(formatTime(MOMENT, 'monthYearShort', 'en')).toBe('Oct\u00A02026');
   });
 });

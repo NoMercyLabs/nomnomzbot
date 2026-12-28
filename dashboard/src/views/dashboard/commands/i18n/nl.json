@@ -6,7 +6,9 @@
       "back": "Terug naar de lijst",
       "starters": {
         "intro": "Of begin met een van deze. Je past het antwoord daarna aan.",
-        "discord": { "reply": "Kom bij de community op Discord: {link}" },
+        "discord": {
+          "reply": "Kom bij de community op Discord: {link}"
+        },
         "link": {
           "title": "Zet je link in !{name}",
           "help": "Het commando werkt in de chat zodra je het maakt.",
@@ -15,11 +17,21 @@
           "action": "Commando maken",
           "invalid": "Vul een webadres in, bijvoorbeeld de uitnodigingslink van je server."
         },
-        "hydrate": { "reply": "Tijd voor een slok water. Blijf drinken, chat!" },
-        "lurk": { "reply": "Lurken mag hier gewoon. Bedankt voor de steun!" },
-        "rules": { "reply": "Wees aardig, geen spam, niet meekijken met tips tenzij erom gevraagd. Veel plezier!" },
-        "schedule": { "reply": "Streams staan op de dagen in het schema onder de video." },
-        "socials": { "reply": "Vind me overal: {link}" }
+        "hydrate": {
+          "reply": "Tijd voor een slok water. Blijf drinken, chat!"
+        },
+        "lurk": {
+          "reply": "Lurken mag hier gewoon. Bedankt voor de steun!"
+        },
+        "rules": {
+          "reply": "Wees aardig, geen spam, niet meekijken met tips tenzij erom gevraagd. Veel plezier!"
+        },
+        "schedule": {
+          "reply": "Streams staan op de dagen in het schema onder de video."
+        },
+        "socials": {
+          "reply": "Vind me overal: {link}"
+        }
       },
       "tabs": {
         "custom": "Kanaalcommando's",
@@ -100,8 +112,8 @@
         "description": "Omschrijving",
         "limits": "Activering en wachttijd",
         "limitsNone": "Geen wachttijd",
-        "limitChat": "{count} s chat",
-        "limitPerson": "{count} s per persoon",
+        "limitChat": "{length} chat",
+        "limitPerson": "{length} per persoon",
         "chatCooldown": "Wachttijd voor de chat (seconden)",
         "chatCooldownHelp": "Hoe lang niemand het kan gebruiken na een keer.",
         "personCooldown": "Wachttijd per persoon (seconden)",
@@ -211,7 +223,7 @@
           "Editor": "Editor",
           "Broadcaster": "Streamer"
         },
-        "summary": "{role} · {cooldown}s chat · {userCooldown}s per persoon",
+        "summary": "{role} · {cooldown} chat · {userCooldown} per persoon",
         "alwaysOn": "Altijd aan · {settings}",
         "usingDefault": "Gebruikt de standaard",
         "back": "Terug naar standaard",

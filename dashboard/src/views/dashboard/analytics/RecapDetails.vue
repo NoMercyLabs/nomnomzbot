@@ -18,13 +18,13 @@ import type { StreamRecap } from '@/api/streamRecaps';
 import { useTime } from '@/composables/useTime';
 import { numberOrNull } from '@/lib/number';
 import { highestFirst, sortedByText } from '@/lib/order';
+import { DASH } from '@/lib/text';
 
 const props = defineProps<{ recap: StreamRecap }>();
 
 const { t, n } = useI18n();
 const time = useTime();
 const page = 'dashboard.analytics.recaps.details';
-const DASH = '–';
 
 type Entry = { name: string; value: string };
 type Group = { heading: string; entries: Entry[] };

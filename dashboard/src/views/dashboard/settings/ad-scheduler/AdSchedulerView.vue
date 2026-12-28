@@ -45,7 +45,7 @@ import { errorKey, outcomeKey, reasonSentence } from './adWords';
 const MANAGE = 'ads:policy:manage';
 const MODES = ['Off', 'WarnOnly', 'DelayOnly', 'Full'] as const satisfies readonly AdSchedulerMode[];
 
-const { t, locale } = useI18n();
+const { t, n, locale } = useI18n();
 const { channelId } = useCurrentChannel();
 const { can } = useCan();
 const { saveOff } = useOffReason();
@@ -104,7 +104,7 @@ const lastDecisionText = computed<string>(() => {
 
 // The contract types a double as number or string, so the rate is read as a number first.
 function rate(value: number | string): string {
-  return Number(value).toFixed(1);
+  return n(Number(value), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
 function nextAdText(iso: string | null | undefined): string {

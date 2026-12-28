@@ -1743,7 +1743,7 @@ describe('CommandsView built-in rows', () => {
 
     expect(
       plain.querySelector('[data-slot="summary-row-text"] > span:nth-child(2)')?.textContent,
-    ).toBe('Everyone · 30s chat · 60s each');
+    ).toBe('Everyone · 30 sec chat · 60 sec each');
 
     expect(plain.querySelector('[data-slot="summary-row-meta"]')?.textContent).toBe(
       'Using the default',
@@ -1753,10 +1753,10 @@ describe('CommandsView built-in rows', () => {
 
     expect(
       changed.querySelector('[data-slot="summary-row-text"] > span:nth-child(2)')?.textContent,
-    ).toBe('Broadcaster · 20s chat · 0s each');
+    ).toBe('Broadcaster · 20 sec chat · 0 sec each');
 
     expect(changed.querySelector('[data-slot="summary-row-meta"]')?.textContent).toBe(
-      'Overrides the default (Moderator · 10s chat · 0s each)',
+      'Overrides the default (Moderator · 10 sec chat · 0 sec each)',
     );
   });
 
@@ -1904,7 +1904,7 @@ describe('CommandsView switches in the All list', () => {
 
     expect(
       permit.querySelector('[data-slot="summary-row-text"] > span:nth-child(2)')?.textContent,
-    ).toBe('Always on · Moderator · 0s chat · 0s each');
+    ).toBe('Always on · Moderator · 0 sec chat · 0 sec each');
 
     expect(builtinBody('!mydata').parentElement!.querySelector('button[role="switch"]')).toBeNull();
   });

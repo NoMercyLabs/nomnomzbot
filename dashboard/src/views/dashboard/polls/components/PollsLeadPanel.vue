@@ -105,7 +105,7 @@ const predictionVariant = computed<'default' | 'outline'>(() =>
 function detail(block: LeadBlock, bar: LeadBar): string {
   const parts = [
     t('dashboard.polls.votes', { count: bar.votes, shown: n(bar.votes) }),
-    `${n(bar.percent)}%`,
+    n(bar.percent / 100, { style: 'percent', maximumFractionDigits: 3 }),
   ];
 
   if (block.kind === 'prediction') {

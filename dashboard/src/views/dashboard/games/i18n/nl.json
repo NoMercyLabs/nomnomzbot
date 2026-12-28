@@ -20,7 +20,7 @@
         "error": "De spellenlijst kon niet worden geladen.",
         "start": "Start",
         "keywords": "Chatwoorden: {words}",
-        "lobby": "Lobby {seconds} s",
+        "lobby": "Lobby {length}",
         "playerRange": "{min} tot {max} spelers",
         "entryFee": "Inleg"
       },

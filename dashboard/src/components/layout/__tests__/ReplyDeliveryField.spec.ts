@@ -167,7 +167,7 @@ describe('the reply look section', () => {
       },
     });
 
-    expect(custom.find('[data-reply-look-trigger]').text()).toBe('LookSuccess, Large, 20 s');
+    expect(custom.find('[data-reply-look-trigger]').text()).toBe('LookSuccess, Large, 20 sec');
   });
 
   it('emits only the part that changed: a large size alone is a look with just the size', async () => {

@@ -424,7 +424,6 @@
       "look": {
         "label": "Look",
         "summaryDefault": "Default",
-        "seconds": "{count} s",
         "highlight": {
           "label": "Highlight",
           "help": "The color of the line's left edge and its soft background. The default adds none.",

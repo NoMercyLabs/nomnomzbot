@@ -20,7 +20,7 @@
         "error": "The game list could not be loaded.",
         "start": "Start",
         "keywords": "Chat words: {words}",
-        "lobby": "Lobby {seconds} s",
+        "lobby": "Lobby {length}",
         "playerRange": "{min} to {max} players",
         "entryFee": "Entry fee"
       },

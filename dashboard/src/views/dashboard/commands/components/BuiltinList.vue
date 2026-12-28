@@ -21,11 +21,12 @@ import SummaryRow from '@/components/layout/SummaryRow.vue';
 import { useCurrentChannel } from '@/composables/useCurrentChannel';
 import { usePanelState } from '@/composables/usePanelState';
 import { byText } from '@/lib/order';
+import { durationText, formatLength } from '@/lib/time';
 
 defineProps<{ selected: string | null }>();
 const emit = defineEmits<{ pick: [name: string] }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { channelId } = useCurrentChannel();
 const builtins = useBuiltins(channelId);
 const toggle = useToggleBuiltin(channelId);
@@ -45,11 +46,17 @@ type Settings = {
   userCooldown: number;
 };
 
+// No cooldown reads "0 sec"; a run's length under a second would read "0 ms".
+const wait = (seconds: number): string =>
+  seconds === 0
+    ? formatLength(seconds, locale.value)
+    : durationText(seconds * 1000, locale.value);
+
 const settingsLine = ({ role, cooldown, userCooldown }: Settings): string =>
   t('dashboard.commands.builtin.summary', {
     role: t(`dashboard.commands.builtin.roles.${role}`),
-    cooldown,
-    userCooldown,
+    cooldown: wait(cooldown),
+    userCooldown: wait(userCooldown),
   });
 
 const defaultsOf = (row: BuiltinCommand) =>

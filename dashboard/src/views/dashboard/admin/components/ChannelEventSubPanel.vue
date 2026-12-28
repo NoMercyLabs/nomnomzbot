@@ -28,6 +28,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { usePanelState } from '@/composables/usePanelState';
+import { DASH } from '@/lib/text';
 
 const props = defineProps<{ channelId: string }>();
 
@@ -83,7 +84,7 @@ function stateLabel(row: ChannelEventSub): string {
             {{ row.transport }}
           </TableCell>
           <TableCell class="text-sm wrap-anywhere" :label="t('dashboard.admin.console.eventsub.columns.error')">
-            {{ row.lastError ?? t('dashboard.admin.console.eventsub.none') }}
+            {{ row.lastError ?? DASH }}
           </TableCell>
           <TableCell class="text-sm" :label="t('dashboard.admin.console.eventsub.columns.updated')">
             <DateTime :value="row.updatedAt" variant="dateTime" />

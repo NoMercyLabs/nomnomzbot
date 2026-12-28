@@ -14,6 +14,7 @@
 // A slider drag shows at once; one write goes out when the drag pauses, and a refusal puts the old level back.
 import { useDebounceFn } from '@vueuse/core';
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { toastObsError } from '../obsToast';
 import AudioDelayEditor from './AudioDelayEditor.vue';
 
@@ -39,6 +40,7 @@ const minDb = -100;
 const maxDb = 26;
 const writeDelayMs = 150;
 
+const { n } = useI18n();
 const { channelId } = useCurrentChannel();
 
 const inputs = useObsInputs(channelId, () =>
@@ -122,7 +124,7 @@ function moveSlider(input: ObsInput, value: number[] | undefined): void {
 }
 
 function decibels(value: number): string {
-  return value.toFixed(1);
+  return n(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 </script>
 

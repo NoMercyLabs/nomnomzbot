@@ -76,7 +76,7 @@ export const chatDisplayDefaults = {
   hintNewAccount: true,
   hintMessageType: true,
   newAccountDays: '7',
-  timestamps: 'language',
+  timestamps: '24',
   badges: true,
   avatars: false,
   pronouns: true,

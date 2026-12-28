@@ -27,7 +27,7 @@ const props = defineProps<{
   display: ChatDisplay;
 }>();
 
-const { t, te, locale } = useI18n();
+const { t, te, n } = useI18n();
 
 // Twitch's fixed reward and Power-up types have a name here; a streamer's own title shows as written.
 const fixedKinds = new Set<Redemption['kind']>(['automatic_reward', 'power_up']);
@@ -41,7 +41,7 @@ const title = computed<string>(() => {
 });
 
 const cost = computed<string>(() => {
-  const amount = props.redemption.cost.toLocaleString(locale.value);
+  const amount = n(props.redemption.cost);
 
   return t(`dashboard.chat.redemption.cost.${props.redemption.costUnit}`, { amount });
 });

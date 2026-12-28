@@ -90,7 +90,7 @@ describe('the now playing card in a narrow or wide panel', () => {
     expect(labels).toHaveLength(2);
 
     expect(labels.map((label) =>
-      label.text())).toEqual(['0:01', '62:05']);
+      label.text())).toEqual(['0:01', '1:02:05']);
 
     for (const label of labels) {
       expect(label.classes()).toContain('shrink-0');

@@ -45,8 +45,8 @@
           "limitsNone": "No limits",
           "limitStream": "{count} per stream",
           "limitViewer": "{count} per viewer",
-          "limitCooldown": "{count}s cooldown",
-          "limitTimer": "{count}s timer",
+          "limitCooldown": "{length} cooldown",
+          "limitTimer": "{length} timer",
           "enabledSwitch": "Enabled",
           "fields": {
             "title": "Name",
