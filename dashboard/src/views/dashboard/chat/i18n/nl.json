@@ -174,7 +174,7 @@
           "hintFirstEver": "Eerste keer dat de bot deze kijker ziet",
           "hintFirstOfDay": "Eerste bericht van de dag",
           "hintFirstOfStream": "Eerste bericht van de stream",
-          "hintNewAccount": "Chatters nieuw op Twitch",
+          "hintNewAccount": "Kijkers nieuw op Twitch",
           "newAccountDays": "Nieuw op Twitch betekent minder dan",
           "hintMessageType": "Twitch-berichten: gemarkeerd, alleen-subs en intro's"
         },
@@ -182,7 +182,7 @@
           "commands": "Uit verbergt elk commando en het antwoord van de bot.",
           "htmlAsText": "Toont de code van een HTML-bericht in plaats van het te tekenen.",
           "relayed": "Toont de kopieën die een relay-bot van een ander platform plaatst. Gecombineerde chat toont de originelen al.",
-          "attention": "Vastgehouden berichten en gemarkeerde chatters staan in de chat tot ze zijn afgehandeld. De beoordelingslijst houdt ze hoe dan ook.",
+          "attention": "Vastgehouden berichten en gemarkeerde kijkers staan in de chat tot ze zijn afgehandeld. De beoordelingslijst houdt ze hoe dan ook.",
           "streamStart": "Een live stream begint met een lijn en een leeg beeld. De eerdere chat staat erboven; scroll omhoog om hem te lezen.",
           "previewImages": "De afbeelding laadt rechtstreeks van de gelinkte site."
         },
@@ -234,8 +234,8 @@
           "chatfilterHeld": "Vastgehouden door je chatfilter: {category}",
           "chatfilterFlagged": "Gemarkeerd door je chatfilter, staat nog in de chat: {category}",
           "accountagegate": "Vastgehouden: nieuw account of nieuwe volger",
-          "suspicioususer": "Twitch markeerde deze chatter als {category}",
-          "heatthreshold": "De chatter ging over de hittegrens",
+          "suspicioususer": "Twitch markeerde deze kijker als {category}",
+          "heatthreshold": "De kijker ging over de hittegrens",
           "viewerreport": "Een kijker meldde het",
           "botflag": "De bot markeerde het",
           "other": "Vastgehouden ter beoordeling"
@@ -367,8 +367,8 @@
         "title": "Kijker",
         "close": "Kijker sluiten",
         "clearFocus": "Focus op {name} wissen",
-        "empty": "Kies een chatter in de feed om diegene hier te zien.",
-        "error": "Deze chatter kon niet worden geladen.",
+        "empty": "Kies een kijker in de feed om diegene hier te zien.",
+        "error": "Deze kijker kon niet worden geladen.",
         "profile": "Profiel",
         "earned": "{count} verdiend",
         "latest": "Laatste berichten hier",
@@ -614,7 +614,7 @@
         },
         "kind": {
           "emoji": "Emoji",
-          "chatter": "Chatter"
+          "chatter": "Kijker"
         },
         "slash": {
           "reason": {

@@ -35,10 +35,10 @@
         "empty": "Nog geen volgers in deze periode."
       },
       "chatters": {
-        "title": "Chatters",
+        "title": "Kijkers in de chat",
         "description": "Verschillende mensen die chatten, per dag.",
         "descriptionYear": "Verschillende mensen die chatten, per maand. Iedereen telt één keer per maand.",
-        "series": "Chatters",
+        "series": "Kijkers in de chat",
         "takeaway": "Op één dag chatten er hooguit {count} mensen.",
         "empty": "Nog niemand chatte in deze periode."
       },
@@ -117,7 +117,7 @@
           "none": "Geen",
           "peak": "Piek kijkers",
           "messages": "Chatberichten",
-          "chatters": "Chatters",
+          "chatters": "Kijkers in de chat",
           "gifted": "Cadeau gedaan",
           "subscribed": "Geabonneerd op Twitch",
           "sections": {
@@ -125,7 +125,7 @@
             "subs": "Twitch-abonnementen",
             "followers": "Nieuwe volgers",
             "raids": "Raids binnen",
-            "chatters": "Top chatters",
+            "chatters": "Actiefste kijkers",
             "songs": "Nummerverzoeken",
             "bits": "Bits",
             "redemptions": "Beloningen",
@@ -142,13 +142,13 @@
         "unknown": "Onbekend",
         "average": "Je gemiddelde stream duurde {length}.",
         "busiest": "De drukste chat was op {date}, met {count} regels.",
-        "brought": "{chatters} chatters, {follows} nieuwe volgers",
+        "brought": "{chatters} kijkers in de chat, {follows} nieuwe volgers",
         "columns": {
           "started": "Begonnen",
           "length": "Duur",
           "category": "Categorie",
           "lines": "Chatregels",
-          "chatters": "Chatters",
+          "chatters": "Kijkers in de chat",
           "follows": "Nieuwe volgers",
           "peak": "Meeste kijkers"
         }

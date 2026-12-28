@@ -257,7 +257,7 @@ public static class FirstPartyWidgetCatalogue
             // Full screen: the theme pack's 1920x1080 stage scales to the source. One widget, two game types.
             ObsSetup: FullCanvas,
             Name: "Drop Game",
-            Description: "Chatters type !drop and try to land on the target.",
+            Description: "Viewers type !drop and try to land on the target.",
             DefaultSettings: FirstPartyWidgetSettings.DefaultsOf("drop_game"),
             DefaultEventSubscriptions: ["game.lobby", "game.running", "game.resolved"]
         ),

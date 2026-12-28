@@ -55,7 +55,7 @@
         "allowlist": {
           "title": "Approved hosts",
           "description": "An outbound webhook can only post to a host on this list. A host you switch off stays here but is refused.",
-          "empty": "No approved hosts yet. Add the host of your server before you add an outbound webhook.",
+          "empty": "No approved hosts yet. Add the host of your server before you create an outbound webhook.",
           "loadFailed": "The approved hosts could not be loaded.",
           "hostLabel": "Host",
           "hostPlaceholder": "hooks.example.com",

@@ -9,8 +9,8 @@
 -->
 <resources>
     <string name="template_helper_random_chatter">Een willekeurige kijker die deze stream in de chat heeft gepraat: {random.chatter}</string>
-    <string name="template_helper_random_chatter_notMe">Een willekeurige chatter van deze stream, nooit de kijker die het startte: {random.chatter.notMe}</string>
-    <string name="template_helper_random_chatter_mention">Een willekeurige chatter van deze stream met een @ ervoor, zodat die kijker een melding krijgt: {random.chatter.mention}</string>
+    <string name="template_helper_random_chatter_notMe">Een willekeurige kijker die deze stream heeft gechat, nooit degene die het startte: {random.chatter.notMe}</string>
+    <string name="template_helper_random_chatter_mention">Een willekeurige kijker die deze stream heeft gechat, met een @ ervoor, zodat die kijker een melding krijgt: {random.chatter.mention}</string>
     <string name="template_helper_random_quote">Een willekeurige quote van het kanaal met nummer, auteur en datum: {random.quote}</string>
     <string name="template_helper_quote">Eén quote van het kanaal op nummer, bijvoorbeeld #12 "tekst": {quote:12}</string>
     <string name="template_helper_quote_text">De woorden van een quote op nummer: {quote.text:12}</string>
@@ -23,5 +23,5 @@
     <string name="template_helper_var_name">Leest een waarde die {set:naam=waarde} eerder in dit antwoord bewaarde: {var.naam}</string>
     <string name="template_helper_include_cmd">Toont het antwoord van een ander commando van het kanaal, ingevuld voor dezelfde kijker: {include.cmd:naam}</string>
     <string name="template_helper_include_builtin">Toont het antwoord van een ingebouwd commando dat alleen informatie leest die elke kijker mag zien, bijvoorbeeld uptime: {include.builtin:uptime}</string>
-    <string name="template_helper_include_list">Toont één item van een keuzelijst op positie, geteld vanaf 1: {include.list:naam|positie}</string>
+    <string name="template_helper_include_list">Toont één item van een willekeurige reactie op positie, geteld vanaf 1: {include.list:naam|positie}</string>
 </resources>

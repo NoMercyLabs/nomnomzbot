@@ -27,7 +27,7 @@
     <string name="template_helper_platform_links">De links naar elk gekoppeld kanaal, zonder https: twitch.tv/samplechannel · kick.com/samplechannel</string>
     <string name="template_helper_platform_followers_twitch">Het aantal Twitch-volgers: 1,234</string>
     <string name="template_helper_platform_messages_stream">De chatberichten op één platform sinds de stream begon, bijvoorbeeld kick: 120</string>
-    <string name="template_helper_platform_chatters_stream">De verschillende chatters op één platform sinds de stream begon, bijvoorbeeld youtube: 6</string>
+    <string name="template_helper_platform_chatters_stream">De verschillende kijkers die op één platform hebben gechat sinds de stream begon, bijvoorbeeld youtube: 6</string>
     <string name="template_helper_platform_top">Het live platform met de meeste kijkers: Twitch</string>
     <string name="template_helper_platform_connected">De platforms die de streamer heeft gekoppeld: Twitch, Kick, YouTube</string>
     <string name="template_helper_platform_count">Hoeveel platforms de streamer heeft gekoppeld: 3</string>

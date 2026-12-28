@@ -47,9 +47,9 @@
     <string name="template_helper_activity_chatters_active">Different people who chatted in the last minutes, for example activity.chatters.active:10 (1 to 60): 12</string>
     <string name="template_helper_activity_chatters_lurkers">People connected to chat who have not chatted: 18</string>
     <string name="template_helper_activity_top_today">The person who chatted most today</string>
-    <string name="template_helper_activity_top_today_count">How many messages the top chatter of today sent: 140</string>
+    <string name="template_helper_activity_top_today_count">How many messages the most active viewer of today sent: 140</string>
     <string name="template_helper_activity_top_stream">The person who chatted most this stream, with the count: ViewerOne (140)</string>
-    <string name="template_helper_activity_top_list">The top chatters of this stream with their counts, for example activity.top.list:3 (1 to 25): ViewerOne 140, ViewerTwo 96</string>
+    <string name="template_helper_activity_top_list">The most active viewers of this stream with their counts, for example activity.top.list:3 (1 to 25): ViewerOne 140, ViewerTwo 96</string>
     <string name="template_helper_activity_top_hour">The person who chatted most in the last hour</string>
     <string name="template_helper_activity_random_recent">A random person who chatted in the last minutes, for example activity.random.recent:5 (1 to 60)</string>
     <string name="template_helper_activity_last_chatter">The last person who chatted, other than the person who triggered this</string>

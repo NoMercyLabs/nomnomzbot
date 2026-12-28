@@ -38,7 +38,7 @@
         "permission": "Who may play it",
         "trigger": "Chat word",
         "triggerHelp": "A word with no spaces and no prefix. Chat plays the clip by typing it. Leave empty for none.",
-        "create": "Add sound clip",
+        "create": "Create sound clip",
         "save": "Save sound clip",
         "problem": {
           "fileRequired": "Choose an audio file.",

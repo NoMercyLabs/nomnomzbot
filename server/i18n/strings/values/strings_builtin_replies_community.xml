@@ -50,7 +50,7 @@
     <string name="builtin_reply_quote_accountunresolved_label">Account not found</string>
     <string name="builtin_reply_quote_accountunresolved_description">The bot cannot find the account of the person who asks.</string>
     <string name="builtin_reply_quote_noaddpermission_label">May not add</string>
-    <string name="builtin_reply_quote_noaddpermission_description">A viewer without the right tries to add a quote.</string>
+    <string name="builtin_reply_quote_noaddpermission_description">A viewer without the right tries to create a quote.</string>
     <string name="builtin_reply_quote_noeditpermission_label">May not edit</string>
     <string name="builtin_reply_quote_noeditpermission_description">A viewer without the right tries to edit a quote.</string>
     <string name="builtin_reply_quote_nodeletepermission_label">May not delete</string>

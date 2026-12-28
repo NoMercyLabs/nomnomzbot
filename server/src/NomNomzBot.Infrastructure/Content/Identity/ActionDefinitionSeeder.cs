@@ -299,7 +299,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
         );
         M(
             "commands:write",
-            "Add, change and delete commands, and switch built-in commands on or off.",
+            "Create, change and delete commands, and switch built-in commands on or off.",
             Mod
         );
         MFloor(
@@ -312,7 +312,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
         // broadcaster may open each to moderators, or grant it to one named user.
         MFloor(
             "pipelines:write",
-            "Add, change, delete and run pipelines, which act as the streamer.",
+            "Create, change, delete and run pipelines, which act as the streamer.",
             Editor,
             Mod
         );
@@ -325,18 +325,26 @@ public sealed class ActionDefinitionSeeder : ISeeder
         );
         M("eventresponses:write", "Change, test and reset what the bot does on an event.", Mod);
         MFloor("chattriggers:read", "See the chat words that make the bot reply.", Mod, Vip);
-        M("chattriggers:write", "Add, change and delete chat words that make the bot reply.", Mod);
+        M(
+            "chattriggers:write",
+            "Create, change and delete chat words that make the bot reply.",
+            Mod
+        );
         MFloor(
             "voicetriggers:read",
             "See the spoken phrases the bot listens for and the listener link.",
             Mod,
             Vip
         );
-        M("voicetriggers:write", "Add, change and delete spoken phrases the bot listens for.", Mod);
+        M(
+            "voicetriggers:write",
+            "Create, change and delete spoken phrases the bot listens for.",
+            Mod
+        );
         MFloor("chatpolls:read", "See the chat polls with their choices and results.", Mod, Vip);
         MFloor("chatpolls:write", "Open and close a poll in chat.", Mod, Vip);
         MFloor("timers:read", "See the messages the bot posts on a timer.", Mod, Vip);
-        M("timers:write", "Add, change, delete, pause and bring back timed messages.", Mod);
+        M("timers:write", "Create, change, delete, pause and bring back timed messages.", Mod);
 
         // Bundles (marketplace.md §5) — export/import at Editor (imported code is sandboxed + disabled,
         // destructive actions bound by the importer's own runtime roles, D4); publish is Broadcaster-only.
@@ -417,7 +425,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
         );
         M(
             "discord:config:write",
-            "Add, change and delete the Discord messages and the live role.",
+            "Create, change and delete the Discord messages and the live role.",
             LeadModerator,
             grant: false
         );
@@ -483,7 +491,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
             "Send a viewer a warning they must accept before they chat again.",
             Mod
         );
-        M("moderation:note:write", "Add, change and delete private notes about a viewer.", Mod);
+        M("moderation:note:write", "Create, change and delete private notes about a viewer.", Mod);
         M(
             "moderation:history:read",
             "See earlier actions such as bans, for the channel or one viewer.",
@@ -503,7 +511,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
         );
         M(
             "moderation:filter:write",
-            "Add, change and delete chat filters and rules.",
+            "Create, change and delete chat filters and rules.",
             LeadModerator
         );
         M(
@@ -776,7 +784,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
         M("live-ops:schedule:read", "See the stream schedule and its calendar file.", Mod);
         M(
             "live-ops:schedule:write",
-            "Add, change and delete planned streams and schedule settings.",
+            "Create, change and delete planned streams and schedule settings.",
             Mod
         );
         M("live-ops:marker:create", "Put a marker in the stream to find a moment later.", Mod);
@@ -837,7 +845,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
         M("webhooks:inbound:read", "See the links other services use to send events in.", Mod);
         M(
             "webhooks:inbound:write",
-            "Add, change and delete links other services send events to.",
+            "Create, change and delete links other services send events to.",
             Editor
         );
         M(
@@ -847,7 +855,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
         );
         M(
             "webhooks:outbound:write",
-            "Add, change, test and delete places the bot sends events to.",
+            "Create, change, test and delete places the bot sends events to.",
             Editor
         );
         M("egress:allowlist:read", "See which websites the channel's scripts may contact.", Mod);
@@ -864,7 +872,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
         );
         MFloor(
             "widget:write",
-            "Add, change and delete widgets, and replace the overlay link.",
+            "Create, change and delete widgets, and replace the overlay link.",
             Editor,
             Mod
         );
@@ -966,7 +974,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
         M("economy:config:read", "See how the channel's points are set up.", Mod);
         M("economy:config:write", "Change how the channel's points are set up.", Mod);
         M("economy:earning-rules:read", "See how viewers can earn points.", Mod);
-        M("economy:earning-rules:write", "Add and change the ways viewers earn points.", Mod);
+        M("economy:earning-rules:write", "Create and change the ways viewers earn points.", Mod);
         M(
             "economy:earning-rules:delete",
             "Delete a rule, so that activity no longer gives viewers points.",
@@ -999,7 +1007,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
         M("economy:leaderboards:config:read", "See how the leaderboards are set up.", Mod);
         M(
             "economy:leaderboards:config:write",
-            "Add leaderboards and choose what each one ranks.",
+            "Create leaderboards and choose what each one ranks.",
             Mod
         );
         M(
@@ -1042,7 +1050,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
             Mod,
             Vip
         );
-        M("reward:manage", "Add, change and delete rewards, and control their timers.", Editor);
+        M("reward:manage", "Create, change and delete rewards, and control their timers.", Editor);
         M(
             "reward:sync",
             "Copy rewards to and from Twitch, or create one there again.",
@@ -1056,7 +1064,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
         // FLOOR — it can never be lowered to VIP. The DELETE route carries quotes:delete; POST/PUT carry
         // quotes:write.
         M("quotes:read", "Read the saved quotes, or draw a random one.", Vip);
-        M("quotes:write", "Add new quotes and fix existing ones.", Vip);
+        M("quotes:write", "Create new quotes and fix existing ones.", Vip);
         M("quotes:delete", "Delete a saved quote for good.", Mod);
 
         // Pick-lists (the generic {list.pick.<name>} primitive) — mirrors Quotes: reading + curating
@@ -1064,7 +1072,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
         // VIP can help build lists; deleting is low-but-real data loss, so picklists:delete stays Moderator with
         // a Moderator floor. The DELETE route carries picklists:delete; POST/PUT carry picklists:write.
         MFloor("picklists:read", "See the lists of random replies and try a pick.", Mod, Vip);
-        MFloor("picklists:write", "Add and change lists of random replies.", Mod, Vip);
+        MFloor("picklists:write", "Create and change lists of random replies.", Mod, Vip);
         M("picklists:delete", "Delete a list of random replies.", Mod);
 
         // Giveaways (giveaways.md §6) — running a giveaway (open/close/draw/redraw) is live-ops work, so
@@ -1083,7 +1091,7 @@ public sealed class ActionDefinitionSeeder : ISeeder
         // Pulsoid, webhooks). Read + write (create/update/delete/test) both default to Moderator — bot-internal
         // tooling, reversible (S-MOD-PERMS).
         M("customdata:read", "See the outside data feeds, such as a heart rate sensor.", Mod);
-        M("customdata:write", "Add, change, test and delete outside data feeds.", Mod);
+        M("customdata:write", "Create, change, test and delete outside data feeds.", Mod);
 
         // Per-viewer data store (per-viewer-data.md §5) — a viewer's custom key/values (death counters,
         // quest flags). Browsing and hand-editing what pipelines wrote both default to Moderator (S-MOD-PERMS).

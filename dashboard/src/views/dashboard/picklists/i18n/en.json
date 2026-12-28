@@ -33,7 +33,7 @@
         "descriptionLabel": "Description",
         "items": "Entries",
         "itemsHelp": "One entry per line. Up to {items} entries.",
-        "create": "Add random response",
+        "create": "Create random response",
         "problem": {
           "nameRequired": "Type a name.",
           "nameTooLong": "The name may have at most {name} characters.",

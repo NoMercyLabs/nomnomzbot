@@ -126,7 +126,7 @@ public sealed partial class PickListTemplateInstaller(
                 ct
             );
         if (row is null)
-            return Result.Failure("The installed pick list no longer exists.", "NOT_FOUND");
+            return Result.Failure("The installed random response no longer exists.", "NOT_FOUND");
 
         // The name is the {list.pick.name} key the channel's pipelines reference, so the copy keeps the name
         // it was installed under; only the entries and description follow the new version.
@@ -152,7 +152,7 @@ public sealed partial class PickListTemplateInstaller(
     {
         string name = payload.Name.Trim();
         if (name.Length == 0)
-            return Failure("A pick list template needs a name.");
+            return Failure("A random response template needs a name.");
         if (name.Length > MaxNameLength)
             return Failure($"The list name is longer than {MaxNameLength} characters.");
         if (!NamePattern().IsMatch(name))
@@ -164,9 +164,9 @@ public sealed partial class PickListTemplateInstaller(
 
         List<string> items = [.. payload.Items.Where(i => !string.IsNullOrWhiteSpace(i))];
         if (items.Count == 0)
-            return Failure("A pick list template needs at least one entry.");
+            return Failure("A random response template needs at least one entry.");
         if (items.Count > MaxItems)
-            return Failure($"A pick list holds at most {MaxItems} entries.");
+            return Failure($"A random response holds at most {MaxItems} entries.");
         if (items.Any(i => i.Trim().Length > MaxItemLength))
             return Failure($"An entry is longer than {MaxItemLength} characters.");
         return Result.Success();

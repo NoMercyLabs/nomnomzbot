@@ -35,10 +35,10 @@
         "empty": "No follows in this range yet."
       },
       "chatters": {
-        "title": "Chatters",
+        "title": "Viewers in chat",
         "description": "Different people who chatted, per day.",
         "descriptionYear": "Different people who chatted, per month. Each person counts once a month.",
-        "series": "Chatters",
+        "series": "Viewers in chat",
         "takeaway": "At most {count} people chatted on one day.",
         "empty": "Nobody chatted in this range yet."
       },
@@ -117,7 +117,7 @@
           "none": "None",
           "peak": "Peak viewers",
           "messages": "Chat messages",
-          "chatters": "Chatters",
+          "chatters": "Viewers in chat",
           "gifted": "Gifted",
           "subscribed": "Subscribed on Twitch",
           "sections": {
@@ -125,7 +125,7 @@
             "subs": "Twitch subscriptions",
             "followers": "New followers",
             "raids": "Raids in",
-            "chatters": "Top chatters",
+            "chatters": "Most active viewers",
             "songs": "Song requests",
             "bits": "Bits",
             "redemptions": "Redemptions",
@@ -142,13 +142,13 @@
         "unknown": "Not known",
         "average": "Your average stream ran {length}.",
         "busiest": "The busiest chat was on {date}, with {count} lines.",
-        "brought": "{chatters} chatters, {follows} new follows",
+        "brought": "{chatters} viewers in chat, {follows} new follows",
         "columns": {
           "started": "Started",
           "length": "Length",
           "category": "Category",
           "lines": "Chat lines",
-          "chatters": "Chatters",
+          "chatters": "Viewers in chat",
           "follows": "New follows",
           "peak": "Peak viewers"
         }

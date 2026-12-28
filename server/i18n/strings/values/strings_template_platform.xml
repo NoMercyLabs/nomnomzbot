@@ -28,7 +28,7 @@
     <string name="template_helper_platform_links">The links to every connected channel, without https: twitch.tv/samplechannel · kick.com/samplechannel</string>
     <string name="template_helper_platform_followers_twitch">The Twitch follower count: 1,234</string>
     <string name="template_helper_platform_messages_stream">The chat messages on one platform since the stream started, for example kick: 120</string>
-    <string name="template_helper_platform_chatters_stream">The different chatters on one platform since the stream started, for example youtube: 6</string>
+    <string name="template_helper_platform_chatters_stream">The different viewers who chatted on one platform since the stream started, for example youtube: 6</string>
     <string name="template_helper_platform_top">The live platform with the most viewers: Twitch</string>
     <string name="template_helper_platform_connected">The platforms the streamer connected: Twitch, Kick, YouTube</string>
     <string name="template_helper_platform_count">How many platforms the streamer connected: 3</string>

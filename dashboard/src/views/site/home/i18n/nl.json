@@ -153,7 +153,7 @@
           "scene": { "kind": "list", "rows": [
             { "text": "Now Playing", "sub": "Lofi Hours · gevraagd door pixel_fox", "action": "Live" },
             { "text": "crumb_tv heeft een sub op Twitch", "sub": "Melding gespeeld · voorgelezen", "action": "Live" },
-            { "text": "Raid-terugblik", "sub": "38 raiders, topchatter nite_owl22", "action": "Live" },
+            { "text": "Raid-terugblik", "sub": "38 raiders, actiefste kijker nite_owl22", "action": "Live" },
             { "text": "Chatbox", "sub": "Thema: Ink, rechtsonder", "action": "Live" }
           ] }
         },
@@ -183,7 +183,7 @@
             "extrasLabel": "Ook geteld:",
             "extras": [
               "Elke stream apart",
-              "Topchatters",
+              "Actiefste kijkers",
               "Gebruikte commando's",
               "Ingewisselde beloningen",
               "Verzoeknummers",

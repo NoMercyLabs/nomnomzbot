@@ -584,7 +584,7 @@
       "time_utc": "De huidige UTC-tijd",
       "date": "De datum van vandaag",
       "botname": "De weergavenaam van de bot",
-      "random_user": "Een willekeurige chatter die momenteel in het kanaal is",
+      "random_user": "Een willekeurige kijker die momenteel in het kanaal is",
       "random_number": "Een willekeurig geheel getal van 1 tot en met N (bijv. {'{'}random.number.100{'}'})",
       "random_number_range": "Een willekeurig geheel getal tussen een minimum en een maximum, met een optionele stap (bijv. {'{'}random.number.50.990.10{'}'})",
       "roll": "Een benoemde willekeurige worp, een keer per bericht getrokken: naam, minimum, maximum en een optionele stap (bijv. {'{'}roll.pct.60.98{'}'})",
@@ -943,7 +943,7 @@
     },
     "suspicious": {
       "title": "Twitch-vlag voor verdachte gebruikers",
-      "explain": "Twitch kan een chatter extra in de gaten houden of hun berichten vasthouden tot een moderator ze bekijkt.",
+      "explain": "Twitch kan een kijker extra in de gaten houden of hun berichten vasthouden tot een moderator ze bekijkt.",
       "none": "Geen vlag.",
       "error": "De vlag kon niet laden.",
       "status": {

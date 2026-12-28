@@ -5393,7 +5393,7 @@
     <string name="widget_raid_recap_holdSeconds_label">Show time (seconds)</string>
     <string name="widget_raid_recap_showSubs_label">Show subscriptions</string>
     <string name="widget_raid_recap_showRaids_label">Show raids</string>
-    <string name="widget_raid_recap_showChatters_label">Show top chatters</string>
+    <string name="widget_raid_recap_showChatters_label">Show most active viewers</string>
     <string name="widget_raid_recap_showSongs_label">Show song requesters</string>
     <string name="widget_raid_recap_showBits_label">Show bits</string>
     <string name="widget_raid_recap_showFollowers_label">Show new followers</string>
@@ -5412,7 +5412,7 @@
     <string name="widget_raid_recap_metrics_option_redemptions">Redemptions</string>
     <string name="widget_raid_recap_metrics_option_songRequesters">Song requesters</string>
     <string name="widget_raid_recap_metrics_option_chat">Chat activity</string>
-    <string name="widget_raid_recap_metrics_option_topChatters">Top chatters</string>
+    <string name="widget_raid_recap_metrics_option_topChatters">Most active viewers</string>
     <string name="widget_raid_recap_metrics_option_commandsRun">Commands run</string>
     <string name="widget_raid_recap_labels_label">Texts</string>
     <string name="widget_raid_recap_labels_help">The words on the screen, as JSON. Keys such as title, kpi.duration and block.subs.</string>
@@ -5852,7 +5852,7 @@
     <string name="template_helper_gendered_term">A gendered term matching the person pronouns (e.g. guy/gal)</string>
     <string name="template_helper_name">The name shown - the @mention target if present, otherwise the triggering user</string>
     <string name="template_helper_link">A profile link - the @mention target if present, otherwise the triggering user</string>
-    <string name="template_helper_list_pick">A random entry from a named pick-list (e.g. {list.pick.jokes})</string>
+    <string name="template_helper_list_pick">A random entry from a named random response (e.g. {list.pick.jokes})</string>
     <string name="template_helper_object">The object-case pronoun (e.g. them)</string>
     <string name="template_helper_possessive">The possessive pronoun (e.g. their)</string>
     <string name="template_helper_present_tense">The present-tense to-be form (e.g. is/are)</string>
@@ -5863,7 +5863,7 @@
     <string name="template_helper_roll_read">The value of a named roll again, so one roll can show in many places (e.g. {roll.pct})</string>
     <string name="template_helper_roll_complement">100 minus a named roll, for two percentages that add up to 100 (e.g. {roll.pct.complement})</string>
     <string name="template_helper_random_pick">A random pick from a dot-separated list (e.g. {random.pick.a.b.c})</string>
-    <string name="template_helper_random_user">A random chatter currently in the channel</string>
+    <string name="template_helper_random_user">A random viewer currently in the channel</string>
     <string name="template_helper_status">The stream live status (live or offline)</string>
     <string name="template_helper_stream_game">The stream current game/category</string>
     <string name="template_helper_stream_is_live">Whether the stream is currently live</string>
@@ -6804,7 +6804,7 @@
     <string name="widget_gallery_labels_name">Labels</string>
     <string name="widget_gallery_labels_description">One live number or name, such as your latest follower or sub count.</string>
     <string name="widget_gallery_drop_game_name">Drop Game</string>
-    <string name="widget_gallery_drop_game_description">Chatters type !drop and try to land on the target.</string>
+    <string name="widget_gallery_drop_game_description">Viewers type !drop and try to land on the target.</string>
     <string name="widget_gallery_raffle_name">Raffle</string>
     <string name="widget_gallery_raffle_description">Shows who joined the raffle, the pot, and the winner.</string>
     <string name="widget_gallery_event_ticker_name">Event Ticker</string>

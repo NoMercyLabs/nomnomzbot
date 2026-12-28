@@ -46,8 +46,8 @@
     <string name="template_helper_stream_messages">How many chat messages this stream has</string>
     <string name="template_helper_stream_chatters_unique">How many different people chatted this stream</string>
     <string name="template_helper_stream_commandsRun">How many commands ran this stream</string>
-    <string name="template_helper_stream_topChatter">The chatter with the most messages this stream</string>
-    <string name="template_helper_stream_topChatters">The top chatters of this stream, as many as you ask for</string>
+    <string name="template_helper_stream_topChatter">The viewer with the most messages this stream</string>
+    <string name="template_helper_stream_topChatters">The most active viewers of this stream, as many as you ask for</string>
     <string name="template_helper_stream_topCommand">The command that ran most this stream, with its count</string>
     <string name="template_helper_stream_last_endedAt">The date the last finished stream ended</string>
     <string name="template_helper_stream_last_since">How long ago the last finished stream ended, in words</string>

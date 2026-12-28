@@ -15,7 +15,7 @@
           "title": "Right now",
           "rate": "Chat messages per minute",
           "average": "({count} recent average)",
-          "chatters": "Different chatters",
+          "chatters": "Different viewers in chat",
           "nextAd": "Next ad",
           "lastDecision": "Last decision",
           "none": "None yet",

@@ -71,7 +71,7 @@ public sealed class PickFromListAction : ICommandAction
         string? list = action.GetString("list");
         if (string.IsNullOrWhiteSpace(list))
             return ActionResult.Failure(
-                "pick_from_list requires a 'list' parameter (a pick-list name)."
+                "pick_from_list requires a 'list' parameter (the name of a random response)."
             );
 
         string variable =

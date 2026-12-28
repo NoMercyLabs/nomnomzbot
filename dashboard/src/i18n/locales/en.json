@@ -584,7 +584,7 @@
       "time_utc": "The current UTC time",
       "date": "Today date",
       "botname": "The bot display name",
-      "random_user": "A random chatter currently in the channel",
+      "random_user": "A random viewer currently in the channel",
       "random_number": "A random whole number from 1 up to N (e.g. {'{'}random.number.100{'}'})",
       "random_number_range": "A random whole number between a minimum and a maximum, with an optional step (e.g. {'{'}random.number.50.990.10{'}'})",
       "roll": "A named random roll, drawn once per message: name, minimum, maximum and an optional step (e.g. {'{'}roll.pct.60.98{'}'})",
@@ -943,7 +943,7 @@
     },
     "suspicious": {
       "title": "Twitch suspicious-user flag",
-      "explain": "Twitch can watch a chatter closely or hold their messages for a moderator to review.",
+      "explain": "Twitch can watch a viewer closely or hold their messages for a moderator to review.",
       "none": "No flag.",
       "error": "The flag could not load.",
       "status": {

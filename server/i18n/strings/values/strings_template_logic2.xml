@@ -10,8 +10,8 @@
 -->
 <resources>
     <string name="template_helper_random_chatter">A random viewer who has chatted this stream: {random.chatter}</string>
-    <string name="template_helper_random_chatter_notMe">A random chatter this stream, never the viewer who triggered it: {random.chatter.notMe}</string>
-    <string name="template_helper_random_chatter_mention">A random chatter this stream with an @ in front, so they get a mention: {random.chatter.mention}</string>
+    <string name="template_helper_random_chatter_notMe">A random viewer who has chatted this stream, never the one who triggered it: {random.chatter.notMe}</string>
+    <string name="template_helper_random_chatter_mention">A random viewer who has chatted this stream, with an @ in front, so they get a mention: {random.chatter.mention}</string>
     <string name="template_helper_random_quote">A random quote of the channel with its number, author and date: {random.quote}</string>
     <string name="template_helper_quote">One quote of the channel by its number, for example #12 "text": {quote:12}</string>
     <string name="template_helper_quote_text">The words of a quote by its number: {quote.text:12}</string>
@@ -24,5 +24,5 @@
     <string name="template_helper_var_name">Reads a value that {set:name=value} kept earlier in this reply: {var.name}</string>
     <string name="template_helper_include_cmd">Prints the reply of another command of the channel, filled in for the same viewer: {include.cmd:name}</string>
     <string name="template_helper_include_builtin">Prints the reply of a built-in command that only reads information any viewer may see, for example uptime: {include.builtin:uptime}</string>
-    <string name="template_helper_include_list">Prints one entry of a pick list by its position, counted from 1: {include.list:name|position}</string>
+    <string name="template_helper_include_list">Prints one entry of a random response by its position, counted from 1: {include.list:name|position}</string>
 </resources>

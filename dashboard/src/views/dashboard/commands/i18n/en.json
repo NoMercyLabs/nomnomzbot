@@ -9,10 +9,10 @@
         "discord": { "reply": "Join the community on Discord: {link}" },
         "link": {
           "title": "Add your link to !{name}",
-          "help": "The command works in chat as soon as you add it.",
+          "help": "The command works in chat as soon as you create it.",
           "label": "Your link",
           "placeholder": "your link",
-          "action": "Add command",
+          "action": "Create command",
           "invalid": "Enter a web address, such as the invite link of your server."
         },
         "hydrate": { "reply": "Time for a sip of water. Stay hydrated, chat!" },

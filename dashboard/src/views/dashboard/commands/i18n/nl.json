@@ -9,10 +9,10 @@
         "discord": { "reply": "Kom bij de community op Discord: {link}" },
         "link": {
           "title": "Zet je link in !{name}",
-          "help": "Het commando werkt in de chat zodra je het toevoegt.",
+          "help": "Het commando werkt in de chat zodra je het maakt.",
           "label": "Jouw link",
           "placeholder": "jouw link",
-          "action": "Commando toevoegen",
+          "action": "Commando maken",
           "invalid": "Vul een webadres in, bijvoorbeeld de uitnodigingslink van je server."
         },
         "hydrate": { "reply": "Tijd voor een slok water. Blijf drinken, chat!" },
