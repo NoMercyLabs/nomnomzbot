@@ -84,8 +84,7 @@ public sealed class SetWidgetSettingAction(IChannelRegistry channels, IWidgetSer
             );
 
         string typed = action.GetText("value");
-        // Words nobody typed after the command stay as written; a text setting would show them on stream.
-        if (typed.Contains("{args"))
+        if (UnfilledWords.In(typed))
             return Failed(
                 Result.Failure("No value was typed after the command.", "VALIDATION_FAILED")
             );

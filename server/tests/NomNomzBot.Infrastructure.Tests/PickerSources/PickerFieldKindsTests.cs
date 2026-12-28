@@ -95,6 +95,7 @@ public sealed class PickerFieldKindsTests
             { "unpermit", "role_or_capability", PipelineActionFieldKind.PermitToken },
             { "vts_request", "request_type", PipelineActionFieldKind.VtsRequestType },
             { "vts_color_tint", "art_mesh_tag", PipelineActionFieldKind.VtsArtMeshTag },
+            { "set_widget_setting", "setting", PipelineActionFieldKind.WidgetSetting },
         };
 
     /// <summary>Fields that name a thing and also accept a template: the step form shows a picker or a template.</summary>
@@ -108,7 +109,6 @@ public sealed class PickerFieldKindsTests
             { "playlist_add", "track_uri", PipelineActionFieldKind.MusicTrack },
             { "wait_for_event", "event_name", PipelineActionFieldKind.EventName },
             { "widget_event", "event_type", PipelineActionFieldKind.WidgetEventType },
-            { "set_widget_setting", "setting", PipelineActionFieldKind.WidgetSetting },
         };
 
     [Theory]
