@@ -12,10 +12,12 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using NomNomzBot.Application.Common.Models;
+using NomNomzBot.Application.Contracts.Twitch;
 using NomNomzBot.Application.Moderation.Dtos;
 using NomNomzBot.Application.Moderation.Services;
 using NomNomzBot.Domain.Moderation.Entities;
 using NomNomzBot.Infrastructure.Moderation;
+using NomNomzBot.Infrastructure.Moderation.MassBan;
 using NomNomzBot.Infrastructure.Tests.Identity;
 using NSubstitute;
 
@@ -75,6 +77,78 @@ internal static class MassBanTestActions
         batch.CreatedAt = world.Clock.GetUtcNow().UtcDateTime;
         await world.Db.SaveChangesAsync();
         return nuked;
+    }
+
+    /// <summary>Lets the days pass and deletes the lists and nukes that ended 90 days before.</summary>
+    public static async Task TrimAfterAsync(this MassBanTestWorld world, int days)
+    {
+        world.Clock.Advance(TimeSpan.FromDays(days));
+        await SharedBanListRetention.TrimAsync(
+            world.Db,
+            world.Clock.GetUtcNow().UtcDateTime.AddDays(-90),
+            CancellationToken.None
+        );
+        world.Db.ChangeTracker.Clear();
+    }
+
+    /// <summary>Takes a list back and lets the worker finish it.</summary>
+    public static async Task TakeListBackAsync(this MassBanTestWorld world, Guid batchId)
+    {
+        Result<MassBanTakeBackDto> pressed = await world
+            .TakeBack()
+            .RequestAsync(MassBanTestWorld.Operator, batchId);
+        pressed.IsSuccess.Should().BeTrue(pressed.ErrorMessage);
+        await world.TakeBack().RunAsync(maxAccounts: 50);
+        world.Db.ChangeTracker.Clear();
+    }
+
+    /// <summary>
+    /// Lets Twitch remember its bans: a second ban of an account is refused and an unban frees it. Returns the
+    /// accounts that are banned now.
+    /// </summary>
+    public static HashSet<string> RememberBans(this MassBanTestWorld world)
+    {
+        HashSet<string> banned = [];
+        world
+            .Moderation.BanAsOperatorAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<string?>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(call =>
+                banned.Add(call.ArgAt<string>(2)) switch
+                {
+                    true => Result.Success(
+                        new TwitchBanResult(
+                            call.ArgAt<string>(1),
+                            "mod",
+                            call.ArgAt<string>(2),
+                            world.Clock.GetUtcNow(),
+                            null
+                        )
+                    ),
+                    false => Result.Failure<TwitchBanResult>(
+                        "Twitch request failed (400).",
+                        TwitchErrorCodes.TwitchError,
+                        "The user specified in the user_id field is already banned."
+                    ),
+                }
+            );
+        world
+            .Moderation.UnbanAsOperatorAsync(
+                Arg.Any<Guid>(),
+                Arg.Any<string>(),
+                Arg.Any<string>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(call =>
+            {
+                banned.Remove(call.ArgAt<string>(2));
+                return Result.Success();
+            });
+        return banned;
     }
 
     public static LowTrustStatusService Flags(this MassBanTestWorld world) =>

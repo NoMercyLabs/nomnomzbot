@@ -186,11 +186,22 @@ public sealed class MassBanTakeBackService(
             .. slice
                 .Where(target =>
                     bannedAt.TryGetValue(target.TwitchUserId, out DateTime at)
-                    && (at < batch.RequestedAt || at > target.ProcessedAt + OwnBanReportDelay)
+                    && (
+                        at < EarliestOwnBan(batch, target)
+                        || at > target.ProcessedAt + OwnBanReportDelay
+                    )
                 )
                 .Select(target => target.TwitchUserId),
         ];
     }
+
+    // A ban this list took over from an older one was placed before this list was asked for.
+    private static DateTime EarliestOwnBan(MassBanBatch batch, MassBanBatchTarget target) =>
+        target.ProcessedAt switch
+        {
+            { } placedAt when placedAt < batch.RequestedAt => placedAt - OwnBanReportDelay,
+            _ => batch.RequestedAt,
+        };
 
     // Another list that still stands holds the account too: it takes over, so taking that one back frees it.
     private async Task<bool> HandToOtherListAsync(
@@ -215,7 +226,7 @@ public sealed class MassBanTakeBackService(
             );
         if (other is null)
             return false;
-        other.Error = null;
+        other.TakeOver(target.ProcessedAt ?? batch.RequestedAt);
         return true;
     }
 

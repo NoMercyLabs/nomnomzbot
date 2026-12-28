@@ -31,6 +31,7 @@ public sealed class MassBanTakeBackTests
     private const string BannedBefore = "1001";
     private const string Refused = "1002";
     private const string Listed = "1003";
+    private const string NewHere = "1004";
 
     [Fact]
     public async Task One_press_lifts_what_the_list_did_and_keeps_an_older_ban_and_the_refusal()
@@ -120,4 +121,71 @@ public sealed class MassBanTakeBackTests
         left.TwitchUserId.Should().Be(Refused);
         left.Error.Should().Contain("Not a moderator.");
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_ban_goes_with_the_last_list_that_holds_it(bool firstIsDeleted)
+    {
+        MassBanTestWorld world = new();
+        Guid ownId = world.OwnChannel(Own, "stoney");
+        HashSet<string> banned = world.RememberBans();
+        Guid first = await BanListAsync(world, Listed);
+        BanSeen(world, ownId, Listed);
+        world.Clock.Advance(TimeSpan.FromDays(50));
+        // A list that holds nobody new is not made, so this one names another account too.
+        Guid second = await BanListAsync(world, Listed, NewHere);
+
+        if (firstIsDeleted)
+            await world.TrimAfterAsync(days: 41);
+        else
+            await world.TakeListBackAsync(first);
+        banned.Should().BeEquivalentTo(Listed, NewHere);
+
+        await world.TakeListBackAsync(second);
+        banned.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_ban_by_hand_stays_when_the_last_list_that_met_it_is_taken_back(
+        bool bannedBeforeTheFirstList
+    )
+    {
+        MassBanTestWorld world = new();
+        Guid ownId = world.OwnChannel(Own, "stoney");
+        HashSet<string> banned = world.RememberBans();
+        if (bannedBeforeTheFirstList)
+        {
+            banned.Add(Listed);
+            BanSeen(world, ownId, Listed);
+            world.Clock.Advance(TimeSpan.FromMinutes(1));
+        }
+        await BanListAsync(world, Listed, BannedBefore);
+        world.Clock.Advance(TimeSpan.FromDays(10));
+        // The moderator freed the account and banned it again; the report of the unban was lost.
+        if (!bannedBeforeTheFirstList)
+            BanSeen(world, ownId, Listed);
+        world.Clock.Advance(TimeSpan.FromDays(40));
+        Guid second = await BanListAsync(world, Listed, NewHere);
+
+        await world.TrimAfterAsync(days: 41);
+        await world.TakeListBackAsync(second);
+
+        banned.Should().BeEquivalentTo(Listed, BannedBefore);
+    }
+
+    private static async Task<Guid> BanListAsync(MassBanTestWorld world, params string[] accounts)
+    {
+        await world.RunListAsync(accounts);
+        return await world
+            .Db.MassBanBatches.OrderByDescending(batch => batch.RequestedAt)
+            .Select(batch => batch.Id)
+            .FirstAsync();
+    }
+
+    // Twitch reports every ban with an event; this is what the bot keeps of it.
+    private static void BanSeen(MassBanTestWorld world, Guid channelId, string account) =>
+        world.AddBanHistory(channelId, account, ModerationHistoryEntryKinds.Ban, minutesAgo: 0);
 }

@@ -89,22 +89,23 @@ internal static class SharedBanListRetention
             ],
             ct
         );
-        if (batch.Action != MassBanAction.Restrict)
-            return;
-
-        List<MassBanBatchTarget> held = [.. batch.Targets.Where(target => target.Banned)];
         EndedRequest ended = new(
             batch.Id,
             batch.ChannelTwitchId,
+            batch.Action,
             batch.RequestedAt,
-            Held: [.. held.Select(target => target.TwitchUserId)],
-            Placed:
-            [
-                .. held.Where(target => target.Error != MassBanTargetMark.HeldBefore)
-                    .Select(target => target.TwitchUserId),
-            ]
+            Placed: batch
+                .Targets.Where(target =>
+                    target.Banned && target.Error != MassBanTargetMark.HeldBefore
+                )
+                .ToDictionary(
+                    target => target.TwitchUserId,
+                    target => target.ProcessedAt ?? batch.RequestedAt
+                )
         );
-        await MarkStandingRestrictionsAsync(db, ended, knownChannelId, ct);
+        List<string> last = await HandOverAsync(db, ended, ct);
+        if (batch.Action == MassBanAction.Restrict)
+            await MarkStandingRestrictionsAsync(db, knownChannelId, last, ct);
     }
 
     private static Task<Guid?> FindChannelAsync(
@@ -118,27 +119,41 @@ internal static class SharedBanListRetention
             .Select(channel => (Guid?)channel.Id)
             .FirstOrDefaultAsync(ct);
 
-    // The restriction outlives its list, so the flag itself has to say where it came from. Another list that holds
-    // the account still sees a lift; its own end sets the mark.
-    private static async Task MarkStandingRestrictionsAsync(
+    // A later list found the account held by the ended request, so it takes over, as in a take-back. A list that came
+    // before the request found a ban or restriction of the channel itself. Returns the accounts no other list holds.
+    private static async Task<List<string>> HandOverAsync(
         IApplicationDbContext db,
         EndedRequest ended,
-        Guid channelId,
         CancellationToken ct
     )
     {
-        List<string> held = ended.Held;
+        List<string> placed = [.. ended.Placed.Keys];
         List<MassBanBatchTarget> heldElsewhere = await db
             .MassBanBatches.Where(other =>
                 other.Id != ended.Id
                 && other.ChannelTwitchId == ended.ChannelTwitchId
-                && other.Action == MassBanAction.Restrict
+                && other.Action == ended.Action
             )
             .SelectMany(other => other.Targets)
-            .Where(target => target.Banned && held.Contains(target.TwitchUserId))
+            .Where(target => target.Banned && placed.Contains(target.TwitchUserId))
             .ToListAsync(ct);
-        HandOver(ended, heldElsewhere);
-        List<string> last = [.. held.Except(heldElsewhere.Select(target => target.TwitchUserId))];
+        IEnumerable<MassBanBatchTarget> later = heldElsewhere.Where(target =>
+            target.Error == MassBanTargetMark.HeldBefore && target.ProcessedAt >= ended.RequestedAt
+        );
+        foreach (MassBanBatchTarget target in later)
+            target.TakeOver(ended.Placed[target.TwitchUserId]);
+        return [.. placed.Except(heldElsewhere.Select(target => target.TwitchUserId))];
+    }
+
+    // The restriction outlives its list, so the flag itself has to say where it came from. An account that another
+    // list holds is not among these: its own end sets the mark.
+    private static async Task MarkStandingRestrictionsAsync(
+        IApplicationDbContext db,
+        Guid channelId,
+        List<string> last,
+        CancellationToken ct
+    )
+    {
         List<ChannelLowTrustStatus> standing = await db
             .ChannelLowTrustStatuses.IgnoreQueryFilters()
             .Where(flag =>
@@ -149,20 +164,6 @@ internal static class SharedBanListRetention
             .ToListAsync(ct);
         foreach (ChannelLowTrustStatus flag in standing)
             flag.PlacedBySharedList = true;
-    }
-
-    // A later list found the account restricted by the ended request, so it takes over, as in a take-back. A list
-    // that came before the request found a restriction of the channel itself.
-    private static void HandOver(EndedRequest ended, List<MassBanBatchTarget> heldElsewhere)
-    {
-        HashSet<string> placed = [.. ended.Placed];
-        IEnumerable<MassBanBatchTarget> takenOver = heldElsewhere.Where(target =>
-            target.Error == MassBanTargetMark.HeldBefore
-            && target.ProcessedAt >= ended.RequestedAt
-            && placed.Contains(target.TwitchUserId)
-        );
-        foreach (MassBanBatchTarget target in takenOver)
-            target.Error = null;
     }
 
     private static async Task<int> TrimNukesAsync(
@@ -188,9 +189,7 @@ internal static class SharedBanListRetention
                     && record.Data.Contains(nukeMark)
                     && record.Data.Contains(RestrictLegMark)
                 );
-            // A nuke that was taken back holds nobody; a restriction that stands now is the channel's own.
-            if (nuke.Status != NetworkNukeStatus.Reverted)
-                await KeepNukedAsync(db, nuke, legs, ct);
+            await KeepNukedAsync(db, nuke, legs, ct);
             await legs.ExecuteDeleteAsync(ct);
             await db
                 .NetworkNukeBatches.IgnoreQueryFilters()
@@ -212,33 +211,33 @@ internal static class SharedBanListRetention
         {
             NetworkNukeService.NukeActionData? leg =
                 JsonSerializer.Deserialize<NetworkNukeService.NukeActionData>(data);
-            if (leg is not { ChannelTwitchId: { } channelTwitchId })
+            if (leg is not { ChannelTwitchId: { } channelTwitchId } || !leg.StillHolds(nuke.Status))
                 continue;
             if (await FindChannelAsync(db, channelTwitchId, ct) is not { } channelId)
                 continue;
 
-            List<string> account = [leg.TargetUserId];
             EndedRequest ended = new(
                 nuke.Id,
                 channelTwitchId,
+                MassBanAction.Restrict,
                 nuke.CreatedAt,
-                Held: account,
-                Placed: account
+                Placed: new() { [leg.TargetUserId] = nuke.CreatedAt }
             );
-            await MarkStandingRestrictionsAsync(db, ended, channelId, ct);
+            List<string> last = await HandOverAsync(db, ended, ct);
+            await MarkStandingRestrictionsAsync(db, channelId, last, ct);
         }
         await db.SaveChangesAsync(ct);
     }
 
     /// <summary>
-    /// A list or a nuke that is about to go, in one channel. <see cref="Held"/> are the accounts it holds there,
-    /// <see cref="Placed"/> the ones it restricted itself.
+    /// A list or a nuke that is about to go, in one channel. <see cref="Placed"/> are the accounts it banned or
+    /// restricted there itself, with the moment; one that was held before it came is the channel's own.
     /// </summary>
     private sealed record EndedRequest(
         Guid Id,
         string ChannelTwitchId,
+        string Action,
         DateTime RequestedAt,
-        List<string> Held,
-        List<string> Placed
+        Dictionary<string, DateTime> Placed
     );
 }

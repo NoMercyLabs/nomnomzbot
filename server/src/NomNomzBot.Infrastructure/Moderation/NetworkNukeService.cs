@@ -337,13 +337,15 @@ public sealed class NetworkNukeService(
         foreach (RecordEntity leg in legs)
         {
             Result undone = await UndoLegAsync(batch, leg, actorUserId, ct);
-            if (undone.IsFailure)
-                logger.LogWarning(
-                    "Network un-nuke {BatchId}: leg failed in {ChannelId}: {Error}",
-                    batch.Id,
-                    leg.BroadcasterId,
-                    undone.ErrorMessage
-                );
+            if (undone.IsSuccess)
+                continue;
+            MarkTakeBackFailed(leg);
+            logger.LogWarning(
+                "Network un-nuke {BatchId}: leg failed in {ChannelId}: {Error}",
+                batch.Id,
+                leg.BroadcasterId,
+                undone.ErrorMessage
+            );
         }
 
         batch.Status = NetworkNukeStatus.Reverted;
@@ -351,6 +353,15 @@ public sealed class NetworkNukeService(
         batch.RevertedAt = clock.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync(ct);
         return Result.Success(ToDto(batch));
+    }
+
+    // The caller saves, so the mark and the end of the nuke land together.
+    private static void MarkTakeBackFailed(RecordEntity leg)
+    {
+        if (JsonSerializer.Deserialize<NukeActionData>(leg.Data) is not { } data)
+            return;
+        data.TakeBackFailed = true;
+        leg.Data = JsonSerializer.Serialize(data);
     }
 
     // A restrict leg is lifted with the token of the moderator who placed it; the origin leg is unbanned.
@@ -481,6 +492,16 @@ public sealed class NetworkNukeService(
 
         /// <summary>The Twitch channel a restrict leg acted in; null on the origin ban leg.</summary>
         public string? ChannelTwitchId { get; set; }
+
+        /// <summary>The nuke was taken back, but Twitch refused to free the account here.</summary>
+        public bool TakeBackFailed { get; set; }
+
+        /// <summary>
+        /// Whether the nuke still answers for this account. After a take-back only a known refusal does: any other
+        /// ban or restriction is the channel's own.
+        /// </summary>
+        public bool StillHolds(string nukeStatus) =>
+            nukeStatus != NetworkNukeStatus.Reverted || TakeBackFailed;
     }
 
     private static NetworkNukeBatchDto ToDto(NetworkNukeBatch b) =>

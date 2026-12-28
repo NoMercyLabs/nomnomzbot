@@ -198,14 +198,15 @@ public sealed class SharedRestrictionService(
             )
             .Select(record => record.Data)
             .ToListAsync(ct);
-        HashSet<Guid?> here =
+        ILookup<Guid?, NetworkNukeService.NukeActionData> here = records
+            .Select(data => JsonSerializer.Deserialize<NetworkNukeService.NukeActionData>(data))
+            .OfType<NetworkNukeService.NukeActionData>()
+            .Where(leg => leg.ChannelTwitchId == channelTwitchId)
+            .ToLookup(leg => leg.NetworkNukeBatchId);
+        List<NetworkNukeBatch> reached =
         [
-            .. records
-                .Select(data => JsonSerializer.Deserialize<NetworkNukeService.NukeActionData>(data))
-                .Where(leg => leg?.ChannelTwitchId == channelTwitchId)
-                .Select(leg => leg?.NetworkNukeBatchId),
+            .. nukes.Where(nuke => here[nuke.Id].Any(leg => leg.StillHolds(nuke.Status))),
         ];
-        List<NetworkNukeBatch> reached = [.. nukes.Where(nuke => here.Contains(nuke.Id))];
         List<Guid?> askers = [.. reached.Select(nuke => nuke.InitiatedByUserId)];
         Dictionary<Guid, string> names = await db
             .Users.Where(user => askers.Contains(user.Id))
