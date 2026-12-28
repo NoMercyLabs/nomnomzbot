@@ -56,7 +56,7 @@ public sealed class BillingTierChangeImmediacyTests
             string metricKey,
             long requestedQuantity,
             CancellationToken ct = default
-        ) => throw new NotSupportedException();
+        ) => Task.FromResult(Result.Success(new QuotaCheckDto(true, metricKey, 0, -1, -1)));
 
         public Task<Result<IReadOnlyList<UsageMetricDto>>> GetCurrentUsageAsync(
             Guid broadcasterId,

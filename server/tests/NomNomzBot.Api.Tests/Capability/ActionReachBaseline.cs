@@ -25,6 +25,7 @@ public static class ActionReachBaseline
     private static readonly ActionReach Content = ActionReach.Without(NoStepReason.BuildingContent);
     private static readonly ActionReach Money = ActionReach.Without(NoStepReason.MoneyOrPlan);
     private static readonly ActionReach OwnData = ActionReach.Without(NoStepReason.OwnData);
+    private static readonly ActionReach ReadFirst = ActionReach.Without(NoStepReason.ReadFirst);
     private static readonly ActionReach Missing208 = ActionReach.Missing(StepPlanRow.Rest);
 
     public static IReadOnlyDictionary<string, ActionReach> Routes { get; } =
@@ -227,6 +228,9 @@ public static class ActionReachBaseline
             { "POST moderation/nuke", Missing208 },
             { "POST moderation/nuke/confirmation", Missing208 },
             { "POST moderation/nuke/{}/revert", Missing208 },
+            // A person looks at who is held back before they let a raid wave go.
+            { "POST moderation/raid-waves/{}/members/{}/release", ReadFirst },
+            { "POST moderation/raid-waves/{}/release", ReadFirst },
             { "POST moderation/reports", Missing208 },
             { "PATCH moderation/reports/{}", Missing208 },
             { "POST moderation/rules", Content },

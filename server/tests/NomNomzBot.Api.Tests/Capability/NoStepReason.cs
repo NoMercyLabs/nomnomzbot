@@ -29,6 +29,11 @@ public enum NoStepReason
     /// <summary>A choice or a copy of a person's own data, made by that person.</summary>
     OwnData,
 
+    /// <summary>
+    /// Changes or decides about one saved note or report. A person reads it first; no trigger can name which one.
+    /// </summary>
+    ReadFirst,
+
     /// <summary>A step is missing. The entry names the plan row that adds it.</summary>
     NotBuiltYet,
 }
