@@ -111,7 +111,7 @@ describe('SupportContactPanel', () => {
     const page = await open();
 
     expect(field(page).value).toBe('https://example.com/help');
-    expect(page.get('[data-support-save]').attributes('disabled')).toBeDefined();
+    expect(page.get('[data-editor-save]').attributes('disabled')).toBeDefined();
   });
 
   it('saves the trimmed address and keeps it', async () => {
@@ -162,6 +162,6 @@ describe('SupportContactPanel', () => {
 
     expect(field(page).value).toBe('https://example.com/help');
     expect(field(page).disabled).toBe(true);
-    expect(page.find('[data-support-save]').exists()).toBe(false);
+    expect(page.find('[data-editor-save]').exists()).toBe(false);
   });
 });

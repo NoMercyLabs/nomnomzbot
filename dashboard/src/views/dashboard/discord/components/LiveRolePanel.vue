@@ -24,6 +24,7 @@ import {
   type DiscordConnection,
   type DiscordRole,
 } from '@/api/discord';
+import EditorFooter from '@/components/layout/EditorFooter.vue';
 import InlineNotice from '@/components/layout/InlineNotice.vue';
 import RowGroup from '@/components/layout/RowGroup.vue';
 import SettingRow from '@/components/layout/SettingRow.vue';
@@ -91,19 +92,20 @@ const failure = computed<Error | null>(() => save.error.value ?? remove.error.va
 const busy = computed<boolean>(() => save.isPending.value || remove.isPending.value);
 // The role goes to the streamer's own Discord account, which the server knows from the install.
 // A refusal stays in the mutation error, which the panel shows.
-const { draft, submit } = useSettingsDraft<LiveRoleForm | null>({
+const {
+  draft,
+  dirty,
+  submit,
+  discard,
+} = useSettingsDraft<LiveRoleForm | null>({
   saved: savedForm,
   writable: () => writable.value,
-  canSend: (form) => form.roleId !== '',
+  canSend: (form) => form.roleId !== '' && !busy.value,
   send: async (form) => {
     await save.mutateAsync(form);
   },
   refused: () => undefined,
 });
-
-const canSave = computed<boolean>(
-  () => writable.value && (draft.value?.roleId ?? '') !== '' && !busy.value,
-);
 
 // Why the last change of the role on Discord failed; the server clears it once a change works.
 const changeFailedReason = computed<string | null>(() => {
@@ -131,7 +133,13 @@ function removeRule(): void {
 </script>
 
 <template>
-  <form v-if="draft" class="flex flex-col gap-4" data-live-role-panel @submit.prevent="submit">
+  <form
+    v-if="draft"
+    id="live-role-form"
+    class="flex flex-col gap-4"
+    data-live-role-panel
+    @submit.prevent="submit"
+  >
     <StatusBadge v-if="applied" tone="ok" :label="t('dashboard.discord.liveRole.applied')" data-live-applied />
 
     <InlineNotice v-if="changeFailedReason" tone="error" :title="changeFailedTitle" data-live-change-failed>
@@ -160,6 +168,7 @@ function removeRule(): void {
     <RowGroup>
       <SettingRow
         v-model="draft.enabled"
+        waits
         data-field="live-enabled"
         :title="t('dashboard.discord.liveRole.enabled')"
         :description="applied ? t('dashboard.discord.liveRole.appliedHelp') : t('dashboard.discord.liveRole.enabledHelp')"
@@ -171,27 +180,28 @@ function removeRule(): void {
       {{ errorText(failure, t) }}
     </InlineNotice>
 
-    <div v-if="writable" class="flex items-center justify-end gap-2">
-      <Button
-        v-if="stored !== null && !applied"
-        type="button"
-        variant="ghost"
-        :loading="remove.isPending.value"
-        :disabled="busy"
-        data-remove-live-role
-        @click="removeRule"
-      >
-        {{ t('dashboard.discord.liveRole.remove') }}
-      </Button>
-      <Button
-        type="submit"
-        :loading="save.isPending.value"
-        :disabled="!canSave"
-        :disabled-reason="draft.roleId === '' ? $t('common.off.pick') : undefined"
-        data-save-live-role
-      >
-        {{ t('dashboard.discord.editor.save') }}
-      </Button>
-    </div>
+    <EditorFooter
+      v-if="writable"
+      form="live-role-form"
+      :dirty="dirty"
+      :save-reason="draft.roleId === '' ? $t('common.off.pick') : undefined"
+      :saving="save.isPending.value"
+      @discard="discard"
+    >
+      <template #extra>
+        <Button
+          v-if="stored !== null && !applied"
+          type="button"
+          variant="ghost"
+          size="sm"
+          :loading="remove.isPending.value"
+          :disabled="busy"
+          data-remove-live-role
+          @click="removeRule"
+        >
+          {{ t('dashboard.discord.liveRole.remove') }}
+        </Button>
+      </template>
+    </EditorFooter>
   </form>
 </template>
