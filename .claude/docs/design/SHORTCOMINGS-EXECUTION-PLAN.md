@@ -664,7 +664,6 @@ In build order. One lane is built from top to bottom.
 #### Step 5, lane "menu and words"
 
 - **WP-XTR-23** Fix wrong text in the plan: libraries, bot language, browser speech, scaling question, list counts, Gallery meaning. Size S. Needs: none. Done when: plan line 539 is marked parked with the 2026-12-07 quote; line 926 says the streamer picks the language per channel; the speech row names the server-audio-only rule; line 924 is removed because the Redis layer is built; the list count says use the script; Gallery rows say Gallery = in-bot scenes and widgets (with X-06). Rows: C-03, C-04, C-05, C-10, C-11, C-12, L924 S035-QUESTION. Files: .claude/docs/design/SHORTCOMINGS-EXECUTION-PLAN.md.
-- **WP-UI-103** Overview stands first in the admin menu and the rest is sorted. Size S. Needs: WP-UI-46. Done when: navigationOrder.spec.ts checks that Overview is first and the rest is A to Z. Rows: UI-11e. Files: dashboard/src/layouts/dashboard/adminNavigation.ts.
 
 #### Step 5, lane "both editors"
 
